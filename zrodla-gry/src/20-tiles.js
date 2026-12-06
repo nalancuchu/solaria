@@ -7,6 +7,7 @@
 //   H  ściana     D  drzwi    L ściana labu   S tabliczka   F płotek   W fontanna
 //   Wnętrza: o podłoga  O jasna podłoga  r dywan  X ściana  E wyjście  K półka
 //            k lada/kuchnia  V telewizor  b łóżko  t stół  p roślinka  Q maszyna
+//   %  duży wiatrak (2×2 pola)
 //   Teren:  v ^ < >  murek (zeskok tylko w tę stronę)   :  głęboki piasek   I  lód   l  pusty pień (tunel)
 // =====================================================================
 const TILE = 32;
@@ -124,6 +125,7 @@ function drawUpper(g, m, x, y) {
     case 'Y': spr(g, 'tree_oliwka'); return;
     case 'A': spr(g, 'rock'); return;
     case '&': spr(g, `deco_${th.deco}`); return;
+    case '%': if (tileOf(m, x - 1, y) !== '%' && tileOf(m, x, y + 1) !== '%') spr(g, 'mill_big'); return;   // lewy dolny róg wiatraka 2×2
     case 'j': spr(g, 'bush'); return;
     case 'l': spr(g, 'hollow'); return;
     case 'S': spr(g, 'signpost'); return;
@@ -138,7 +140,7 @@ function drawUpper(g, m, x, y) {
 }
 const LEDGE_SPR = { v: 'd', '^': 'u', '<': 'l', '>': 'r' };
 const LEDGE_DIR = { v: 'down', '^': 'up', '<': 'left', '>': 'right' };
-const SOLID = new Set(['v', '^', '<', '>', 'l', '~', 'j', '#', 'T', 'Y', 'A', '&', 'H', 'R', 'U', 'C', 'Z', 'M', 'D', 'L', 'F', 'W', 'S', 'B',
+const SOLID = new Set(['%', 'v', '^', '<', '>', 'l', '~', 'j', '#', 'T', 'Y', 'A', '&', 'H', 'R', 'U', 'C', 'Z', 'M', 'D', 'L', 'F', 'W', 'S', 'B',
                        'X', 'K', 'k', 'V', 'b', 't', 'p', 'Q', 'E', 'q']);
 
 // Mapa jest rysowana raz, przy pierwszym wejściu

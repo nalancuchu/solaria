@@ -404,6 +404,33 @@ def deco(kind):
     return over(sh, s.render(outer_of(main)))
 
 
+def mill_big():
+    """Duży wiatrak na 2×2 pola (64×104: 40 px skrzydeł i dachu wystaje nad podstawę)."""
+    W, H = 64, 104
+    s = Spr(W, H, 2); sh = shadow(W, H, 32, 100, 26, 5)
+    wall, roof, wood = '#f6f2e6', '#d86a42', '#a07850'
+    s.add(s.poly([(14, 101), (19, 46), (45, 46), (50, 101)]), wall)                 # wieża
+    s.add(s.rect(14, 97, 50, 101), '#c8bca4', hl=False)                             # cokół
+    s.add(s.ell(32, 92, 6, 6) | s.rect(26, 92, 38, 101), '#8a5030')                 # drzwi
+    s.add(s.ell(32, 64, 3.5, 4.5), '#4a6a8a', hl=False)                             # okienko
+    s.add(s.ell(25, 79, 2.5, 3.2) | s.ell(39, 79, 2.5, 3.2), '#4a6a8a', hl=False)
+    s.add(s.poly([(15, 48), (32, 24), (49, 48)]), roof)                             # dach
+    s.add(s.rect(14, 46, 50, 50), dark(roof, 0.85), hl=False)
+    hub = (32, 38)
+    for k in range(4):                                                              # skrzydła (X)
+        a = math.radians(45 + 90 * k); ux, uy = math.cos(a), math.sin(a); px, py = -uy, ux
+        tip = (hub[0] + ux * 31, hub[1] + uy * 31)
+        r0, r1 = 8, 30
+        blade = [(hub[0] + ux * r0, hub[1] + uy * r0), (hub[0] + ux * r1, hub[1] + uy * r1),
+                 (hub[0] + ux * r1 + px * 7, hub[1] + uy * r1 + py * 7), (hub[0] + ux * r0 + px * 5, hub[1] + uy * r0 + py * 5)]
+        s.add(s.poly(blade), '#f0e4c8', shade=False)
+        for f in (0.45, 0.7):                                                       # kratka na płótnie
+            q = r0 + (r1 - r0) * f
+            s.add(s.line([(hub[0] + ux * q, hub[1] + uy * q), (hub[0] + ux * q + px * (5 + 2 * f), hub[1] + uy * q + py * (5 + 2 * f))], 1), wood, outline=False, shade=False)
+        s.add(s.line([hub, tip], 2.6), wood, shade=False)
+    s.add(s.ell(hub[0], hub[1], 3.2, 3.2), '#5a3a22')
+    return over(sh, s.render(outer_of(wall)))
+
 # ------------------------------------------------------------------ przeszkody terenu
 def ledge_tile(t, d):
     """Murek/skarpa: z tego pola można tylko zeskoczyć w stronę d (v ^ < >)."""
@@ -900,6 +927,7 @@ def main(out_dir):
     for k in ('pomarancza', 'oliwka', 'las', 'noc', 'sosna', 'palma'): A.add(f'tree_{k}', tree(k), 0, -8)
     for v in range(2): A.add(f'rockwall_{v}', rock_wall(v))
     A.add('bush', bush()); A.add('rock', rock())
+    A.add('mill_big', mill_big(), 0, -72)
     A.add('ice', ice_tile()); A.add('boulder', boulder()); A.add('hollow', hollow_log())
     for mask in range(16):
         for k, col in ROOFS.items(): A.add(f'roof_{k}_{mask}', roof_tile(col, mask, k))

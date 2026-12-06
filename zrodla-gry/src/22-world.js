@@ -1154,3 +1154,53 @@ MAPS.city12.npcs.push('legend_solarion');
 
 // rozmiary map
 for (const id in MAPS) { const m = MAPS[id]; m.id = id; m.w = m.rows[0].length; m.h = m.rows.length; m.items = m.items || []; }
+
+// =====================================================================
+//  DUŻE WIATRAKI (kraina wiatraków): każdy & zamienia się w wiatrak 2×2,
+//  ale tylko tam, gdzie nie zasłoni ścieżki, postaci ani przedmiotu i nie odetnie żadnego pola
+// =====================================================================
+function placeMills(m, want = 0) {
+  const W = m.w, H = m.h, rows = m.rows.map(r => r.split(''));
+  const spots = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (rows[y][x] === '&') { spots.push([x, y]); rows[y][x] = '.'; }
+  const busy = new Set([...m.npcs.map(id => NPCS[id].x + ',' + NPCS[id].y), ...(m.items || []).map(i => i.x + ',' + i.y),
+    ...(m.bushes || []).map(b => b.x + ',' + b.y), ...Object.keys(m.texts || {}), ...Object.keys(m.warps), ...Object.keys(m.winds || {}),
+    ...(m.boulders || []).map(b => b.x + ',' + b.y)]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? '#' : rows[y][x];
+  const walk = (x, y) => { const c = at(x, y); return !SOLID.has(c) || !!LEDGE_DIR[c] || !!m.warps[x + ',' + y]; };
+  const reach = () => {   // pola osiągalne z przejść na brzegu mapy
+    const seen = new Set(), q = [];
+    for (const k in m.warps) { const [x, y] = k.split(',').map(Number); if (walk(x, y)) { seen.add(k); q.push([x, y]); } }
+    while (q.length) { const [x, y] = q.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+        if (!seen.has(k) && walk(nx, ny)) { seen.add(k); q.push([nx, ny]); } } }
+    return seen;
+  };
+  const ground = c => c === '.' || c === ',';
+  const sky = c => c === '.' || c === ',' || c === '#' || c === 'T' || c === 'Y';   // nad wiatrakiem: ziemia albo drzewa
+  const tryAt = (bx, by) => {   // lewy dolny róg wiatraka 2×2
+    const foot = [[bx, by], [bx + 1, by], [bx, by - 1], [bx + 1, by - 1]];
+    if (bx < 1 || by - 3 < 0 || bx + 2 > W - 1 || by > H - 3) return false;
+    if (!foot.every(([x, y]) => ground(at(x, y)) && !busy.has(x + ',' + y))) return false;
+    // wokół zostaje wolne miejsce: żadnej ścieżki, przejścia, postaci ani drugiego wiatraka tuż obok
+    for (let y = by - 2; y <= by + 1; y++) for (let x = bx - 1; x <= bx + 2; x++)
+      if (isPathCh(at(x, y)) || at(x, y) === '%' || ROOF_CH.includes(at(x, y)) || WALL_CH.includes(at(x, y)) || busy.has(x + ',' + y)) return false;
+    // pod spodem nie rośnie drzewo (korona zasłoniłaby podstawę)
+    for (let x = bx; x <= bx + 1; x++) if (!ground(at(x, by + 1)) && at(x, by + 1) !== '"') return false;
+    // dach i skrzydła wystają 2 pola w górę: nie mogą zasłaniać trawy, ścieżki ani postaci
+    for (let y = by - 3; y <= by - 2; y++) for (let x = bx; x <= bx + 1; x++) if (!sky(at(x, y)) || busy.has(x + ',' + y)) return false;
+    const before = reach();
+    foot.forEach(([x, y]) => { rows[y][x] = '%'; });
+    if (reach().size === before.size - foot.filter(([x, y]) => before.has(x + ',' + y)).length) return true;
+    foot.forEach(([x, y]) => { rows[y][x] = '.'; });
+    return false;
+  };
+  let placed = 0;
+  for (const [sx, sy] of spots)
+    if ([[sx, sy], [sx - 1, sy], [sx, sy + 1], [sx - 1, sy + 1]].some(([bx, by]) => tryAt(bx, by))) placed++;
+  // za mało wiatraków (np. w Molinos): poszukaj innych bezpiecznych miejsc
+  for (let y = 3; y < H && placed < want; y++) for (let x = 1; x < W && placed < want; x++) if (tryAt(x, y)) placed++;
+  m.rows = rows.map(r => r.join(''));
+  return placed;
+}
+for (const id in MAPS) if (MAPS[id].theme === 'wiatraki') placeMills(MAPS[id], /^city\d+$/.test(id) ? 3 : 0);

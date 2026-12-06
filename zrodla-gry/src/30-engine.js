@@ -24,6 +24,7 @@ const TILE_TEXT = {
   Q: ['Maszyna mruga kolorowymi światełkami. Bip, bip!'],
   Y: ['Drzewo oliwne. Ma pewnie ze sto lat!'],
   A: ['Wielki głaz. Ani drgnie.'],
+  '%': ['Wielki wiatrak. Skrzydła skrzypią i mielą mąkę na chleb.'],
   U: ['Dom Uzdrowiciela. Tu wyleczysz swoje Solki.'],
   C: ['Sklep. Kupisz tu Solkule i soki.'],
   Z: ['Arena! Tu walczy się o odznaki.'],
