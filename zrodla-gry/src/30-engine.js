@@ -86,6 +86,7 @@ let banner = 3.5;
 let warp = null;
 let bumped = null;
 let firstVisit = true;
+let pushLock = 0;
 
 // Zapisy: 5 miejsc. Miejsce 1 to dawny zapis (ten sam klucz co wcześniej).
 const SLOT_COUNT = 5;
@@ -104,7 +105,12 @@ function fixState() {
   state.bag = Object.assign(fresh, state.bag || {});
   for (const k of ['beaten', 'seen', 'caught', 'taken', 'flags']) state[k] = state[k] || {};
   state.badges = state.badges || [];
-  state.worldVer = 2;
+  state.worldVer = 3;
+  if (!state.visited) seedVisited();
+  // przedmioty fabularne dla zapisów sprzed dłuższych tras
+  if (state.gotBag && !state.flags.paczka && !state.bag.paczka && !state.bag.mapa) state.bag.paczka = 1;
+  if (state.badges.length >= 3 && !state.bag.latarenka) { state.bag.latarenka = 1; state.flags.latarenka = true; }
+  if (state.beaten.cien_r5b && !state.flags.lampiony && !state.bag.lampiony) state.bag.lampiony = 1;
   if (typeof state.money !== 'number') state.money = 1000;
   if (typeof state.expShare !== 'boolean') state.expShare = true;
   state.team = (state.team || []).filter(m => CREATURES[m.id]);
@@ -141,11 +147,16 @@ function startSlot(i, name) {
       }
       if (best) [s.x, s.y] = best;
     }
+    // zapis z trasy, której już nie ma (stara kraina): wróć do ostatniego Domu Uzdrowiciela
+    if (!MAPS[s.map] || ((s.state.worldVer || 0) < 3 && /^route([2-9]|1[01])$/.test(s.map))) {
+      const r = s.state.respawn && MAPS[s.state.respawn.map] ? s.state.respawn : { map: 'town', x: 14, y: 8, dir: 'down' };
+      Object.assign(s, { map: r.map, x: r.x, y: r.y, dir: r.dir });
+    }
     if (MAPS[s.map] && !SOLID.has(tileOf(MAPS[s.map], s.x, s.y))) { cur = MAPS[s.map]; P.x = s.x; P.y = s.y; P.dir = s.dir || 'down'; }
     firstVisit = false;
   }
   fixState();
-  P.px = P.x * TILE; P.py = P.y * TILE;
+  P.px = P.x * TILE; P.py = P.y * TILE; resetBoulders(cur);
   mode = 'world'; banner = 3.5;
   save();
   if (firstVisit) openDialog([`Dzień dobry, ${saveName}! Dziś wielki dzień – dostaniesz swojego pierwszego Solka!`,
@@ -159,7 +170,28 @@ const visible = n => !(n.hideIf && n.hideIf()) && (!n.showIf || n.showIf());
 function npcsHere() { return cur.npcs.map(id => NPCS[id]).filter(visible); }
 function npcAt(x, y) { return npcsHere().find(n => n.x === x && n.y === y); }
 function itemAt(x, y) { return cur.items.find(i => i.x === x && i.y === y && !state.taken[i.key]); }
-function blocked(x, y) { return SOLID.has(tileOf(cur, x, y)) || !!npcAt(x, y) || !!itemAt(x, y); }
+function blocked(x, y) { return SOLID.has(tileOf(cur, x, y)) || !!npcAt(x, y) || !!itemAt(x, y) || !!boulderAt(x, y); }
+// Głazy do przepychania: wracają na miejsce po każdym wejściu na mapę
+function resetBoulders(m) { m.bpos = (m.boulders || []).map(b => ({ x: b.x, y: b.y })); }
+function boulderAt(x, y) { return (cur.bpos || []).find(b => b.x === x && b.y === y); }
+function boulderFree(x, y) {
+  const c = tileOf(cur, x, y);
+  return !SOLID.has(c) && c !== 'I' && c !== 'N' && c !== 'n' && !npcAt(x, y) && !itemAt(x, y) && !boulderAt(x, y) && !cur.warps[x + ',' + y];
+}
+// Czy da się samemu (bez zeskoku) wejść na pole – do ślizgania i wiatru
+function canSlide(x, y) { return !blocked(x, y) && !cur.warps[x + ',' + y]; }
+// Pole, na które ślizg/wiatr zepchnie bohaterkę (albo null)
+function forcedDir(lastDir) {
+  const here = tileOf(cur, P.x, P.y);
+  if (here === 'I' && lastDir) { const [dx, dy] = DV[lastDir]; if (canSlide(P.x + dx, P.y + dy)) return lastDir; }
+  const w = cur.winds && cur.winds[P.x + ',' + P.y];
+  if (w) { const [dx, dy] = DV[w]; if (canSlide(P.x + dx, P.y + dy)) return w; }
+  return null;
+}
+function startMove(d, kind) {
+  const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
+  P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = P.x + dx * n; P.ty = P.y + dy * n; P.mdir = d; P.kind = kind || 'walk';
+}
 
 // =====================================================================
 //  OKIENKA Z TEKSTEM
@@ -281,7 +313,10 @@ function action() {
   if (bush) return pickBush(bush);
   if (cur.id === 'lab' && BALLS[key]) return lookAtBall(BALLS[key]);
   if (cur.boxAt === key) return openDialog(cur.texts[key], { onEnd: openBox });
-  if (cur.texts[key]) return openDialog(cur.texts[key]);
+  if (cur.texts[key]) {
+    const t = typeof cur.texts[key] === 'function' ? cur.texts[key]() : cur.texts[key];
+    return Array.isArray(t) ? openDialog(t) : openDialog(t.lines, t.opts || {});
+  }
   if (tile === 'B' && !state.leoBattle) return openDialog(closedRouteText());
   if (tile === '~') return goFishing();
   const t = TILE_TEXT[tile];
@@ -460,10 +495,14 @@ function update(dt) {
       resetMovedNpcs();
       cur = MAPS[to.map]; P.x = to.x; P.y = to.y; P.dir = to.dir; P.moving = false;
       P.px = P.x * TILE; P.py = P.y * TILE;
+      resetBoulders(cur);
       if (prev.name !== cur.name) banner = 2.5;
       save();
     }
-    if (warp.t >= 2) warp = null;
+    if (warp.t >= 2) {
+      warp = null;
+      if (cur.onEnter) { const t = cur.onEnter(); if (t) openDialog(t); }
+    }
     return;
   }
   if (trans) return updateTrans(dt);
@@ -484,12 +523,18 @@ function update(dt) {
   if (banner > 0 && !dialog) banner -= dt;
   if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
 
+  for (const b of cur.bpos || []) if (b.anim) { b.anim.t += dt * 5; if (b.anim.t >= 1) b.anim = null; }
+  if (pushLock > 0) { pushLock -= dt; return; }
   if (P.moving) {
-    const speed = running ? 8 : 4.5;   // kafelki na sekundę
-    P.t += dt * speed; P.walk += dt * speed;
+    const sand = tileOf(cur, P.tx, P.ty) === ':' || tileOf(cur, P.fx, P.fy) === ':';
+    const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running ? 8 : 4.5;   // kafelki na sekundę
+    P.t += dt * speed; if (P.kind === 'walk') P.walk += dt * speed;
     if (P.t >= 1) {
       P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; save();
       P.px = P.x * TILE; P.py = P.y * TILE;
+      const f = forcedDir(P.mdir);
+      if (f) { startMove(f, 'slide'); return; }
+      P.kind = 'walk';
       if (afterStep()) return;
     } else { P.px = (P.fx + (P.tx - P.fx) * P.t) * TILE; P.py = (P.fy + (P.ty - P.fy) * P.t) * TILE; }
   }
@@ -519,12 +564,22 @@ function update(dt) {
       }
       return;
     }
+    // murek: zeskok o dwa pola w jego stronę
+    if (LEDGE_DIR[tileOf(cur, nx, ny)] === d && canSlide(nx + dx, ny + dy)) { held.length = 0; return startMove(d, 'jump'); }
+    // głaz: przepchnij, jeśli za nim jest miejsce
+    const bo = boulderAt(nx, ny);
+    if (bo) {
+      P.walk = 0;
+      if (boulderFree(nx + dx, ny + dy)) { bo.anim = { fx: bo.x, fy: bo.y, t: 0 }; bo.x += dx; bo.y += dy; pushLock = 0.22; }
+      else if (bumped !== key) { bumped = key; held.length = 0; openDialog(['Głaz ani drgnie. Za nim nie ma miejsca.']); }
+      return;
+    }
     if (blocked(nx, ny)) {
       P.walk = 0;
       if (tileOf(cur, nx, ny) === 'B' && bumped !== key) { bumped = key; held.length = 0; openDialog(closedRouteText()); }
       return;
     }
-    P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = nx; P.ty = ny;
+    startMove(d, 'walk');
   }
 }
 
@@ -604,6 +659,11 @@ function render(time) {
     drawBall(bx * TILE - camX, by * TILE - camY);
   }
   for (const it of cur.items) if (!state.taken[it.key]) drawBall(it.x * TILE - camX, it.y * TILE - camY + 6, ITEMS[it.item].ball ? it.item : null);
+  for (const b of cur.bpos || []) {
+    const k = b.anim ? b.anim.t : 1, bx = b.anim ? b.anim.fx + (b.x - b.anim.fx) * k : b.x, by = b.anim ? b.anim.fy + (b.y - b.anim.fy) * k : b.y;
+    spr(ctx, 'boulder', Math.round(bx * TILE - camX), Math.round(by * TILE - camY));
+  }
+  if (cur.winds) drawWinds(time, camX, camY);
   // krzaki z jagodami: owoce widać, kiedy krzak odrósł
   for (const bu of cur.bushes || []) if (bushReady(bu)) {
     const col = ITEMS[bu.berry].berry, sx = bu.x * TILE - camX, sy = bu.y * TILE - camY;
@@ -616,7 +676,7 @@ function render(time) {
     const [dx, dy] = walking ? DV[n.dir] : [0, 0], w = walking ? cutscene.w : 0;
     return { n, px: (n.x + dx * w) * TILE, py: (n.y + dy * w) * TILE, dir: n.dir, frame: walking ? [0, 1, 0, 2][Math.floor(cutscene.w * 4) % 4] : 0 };
   });
-  people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
+  people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving && P.kind === 'walk' ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
   people.sort((a, b) => a.py - b.py);
   for (const p of people) {
     const sx = Math.round(p.px - camX), sy = Math.round(p.py - camY);
@@ -636,7 +696,8 @@ function render(time) {
     }
     ctx.fillStyle = 'rgba(20,16,40,.25)';
     ctx.beginPath(); ctx.ellipse(sx + 16, sy + 26, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.drawImage((p.player ? playerSprites() : spritesOf(p.n))[p.dir + p.frame], sx, sy - 12);
+    const hop = p.player && P.moving && P.kind === 'jump' ? Math.round(Math.sin(P.t * Math.PI) * 12) : 0;
+    ctx.drawImage((p.player ? playerSprites() : spritesOf(p.n))[p.dir + p.frame], sx, sy - 12 - hop);
     if (p.player) {
       const stX = P.moving && P.t > 0.5 ? P.tx : P.x, stY = P.moving && P.t > 0.5 ? P.ty : P.y;
       if (tileOf(cur, stX, stY) === '"') {
@@ -644,6 +705,10 @@ function render(time) {
       }
     }
   }
+  if (cur.dim) { ctx.fillStyle = cur.dim; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); }
+  if (cur.fireflies) drawFireflies(time, camX, camY);
+  if (cur.mist) drawMist(time, camX, camY);
+  if (cur.dark) drawDark(camX, camY);
   if (cur.theme === 'noc' || cur.theme === 'grota') { ctx.fillStyle = cur.theme === 'noc' ? 'rgba(20,20,70,.22)' : 'rgba(30,10,40,.18)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); }
   if (cur.theme === 'snieg') {
     ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -686,6 +751,50 @@ function render(time) {
     ctx.fillStyle = `rgba(0,0,0,${Math.max(0, warp.t < 1 ? warp.t : 2 - warp.t)})`;
     ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   }
+}
+
+// --- efekty terenu ---
+function drawWinds(time, camX, camY) {
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5;
+  for (const k in cur.winds) {
+    const [x, y] = k.split(',').map(Number), sx = x * TILE - camX, sy = y * TILE - camY;
+    if (sx < -TILE || sy < -TILE || sx > SCREEN_W || sy > SCREEN_H) continue;
+    const [dx, dy] = DV[cur.winds[k]];
+    for (let i = 0; i < 2; i++) {
+      const o = ((time * 70 + hash(x, y, i) * 32) % 40) - 4, a = 6 + hash(x, y, i + 3) * 18;
+      const px = sx + (dx ? (dx > 0 ? o : 32 - o) : a), py = sy + (dy ? (dy > 0 ? o : 32 - o) : a);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - dx * 9, py - dy * 9); ctx.stroke();
+    }
+  }
+}
+function drawFireflies(time, camX, camY) {
+  for (const [x, y] of cur.fireflies) for (let i = 0; i < 3; i++) {
+    const a = 0.5 + 0.5 * Math.sin(time * 3 + hash(x, y, i) * 9);
+    const fx = x * TILE - camX + 6 + hash(x, y, i + 1) * 20 + Math.sin(time * 1.3 + i) * 4;
+    const fy = y * TILE - camY + 2 + hash(x, y, i + 2) * 16 + Math.cos(time * 1.7 + i) * 4;
+    ctx.fillStyle = `rgba(255,240,120,${0.25 * a})`; ctx.fillRect(fx - 2, fy - 2, 6, 6);
+    ctx.fillStyle = `rgba(255,250,190,${0.9 * a})`; ctx.fillRect(fx, fy, 2, 2);
+  }
+}
+let fxCanvas = null;
+function overlayWithHole(color, r0, r1) {
+  if (!fxCanvas) { fxCanvas = document.createElement('canvas'); fxCanvas.width = SCREEN_W; fxCanvas.height = SCREEN_H; }
+  const g = fxCanvas.getContext('2d'), camX = camAxis(P.px, cur.w * TILE, SCREEN_W), camY = camAxis(P.py, cur.h * TILE, SCREEN_H);
+  const cx = P.px - camX + 16, cy = P.py - camY + 10;
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, SCREEN_W, SCREEN_H);
+  g.fillStyle = color; g.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  g.globalCompositeOperation = 'destination-out';
+  const gr = g.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.drawImage(fxCanvas, 0, 0);
+}
+// Grota: bez Latarenki widać tylko kawałek wokół bohaterki
+function drawDark() { state.bag.latarenka ? overlayWithHole('rgba(10,4,20,.45)', 110, 260) : overlayWithHole('rgba(8,4,16,.95)', 24, 64); }
+// Mgła: gęstnieje i rzednie, kiedy zawieje wiatr
+function drawMist(time) {
+  const clear = Math.max(0, Math.sin(time * 0.45)) ** 3;
+  overlayWithHole(`rgba(222,226,238,${(0.9 - clear * 0.55).toFixed(3)})`, 30 + clear * 60, 96 + clear * 120);
 }
 
 function drawDialog(time) {

@@ -403,6 +403,49 @@ def deco(kind):
         s.dots([(13, 17, '#222222'), (18, 17, '#222222'), (16, 27, '#222222'), (16, 31, '#222222')])
     return over(sh, s.render(outer_of(main)))
 
+
+# ------------------------------------------------------------------ przeszkody terenu
+def ledge_tile(t, d):
+    """Murek/skarpa: z tego pola można tylko zeskoczyć w stronę d (v ^ < >)."""
+    g = THEMES[t]['ground']; a = ground_tile(t, 0)
+    lip = dark(g, 0.72); edge = dark(g, 0.45); top = light(g, 0.3)
+    a[19:20, :, :3] = top; a[20:26, :, :3] = lip; a[24:26, :, :3] = dark(g, 0.6); a[26:27, :, :3] = edge
+    a[27:30, :, :3] = a[27:30, :, :3] * 0.82 + np.array(dark(g, 0.5)) * 0.18
+    for x in range(3, 32, 8): a[21:23, x:x + 3, :3] = dark(g, 0.62)
+    k = {'v': 0, '>': 1, '^': 2, '<': 3}[d]
+    return np.ascontiguousarray(np.rot90(a, k))
+
+def sand_tile(t):
+    """Głęboki piasek: nie da się po nim biec."""
+    g = dark(THEMES[t]['ground'], 0.9); a = flat(g); dk, lt = dark(g, 0.8), light(g, 0.3)
+    for y0 in (5, 15, 25):
+        for x in range(32):
+            y = y0 + int(round(1.5 * math.sin((x + y0) / 3.0)))
+            setpx(a, x, y, dk); setpx(a, x, y - 1, lt)
+    return a
+
+def ice_tile():
+    a = flat('#cfeaf6'); s = Spr(T, T, 0)
+    s.add(s.line([(4, 22), (12, 14)], 1.2) | s.line([(20, 30), (30, 20)], 1.2), '#ffffff', outline=False, shade=False)
+    s.add(s.line([(18, 6), (22, 10), (27, 9)], 1) | s.line([(3, 6), (7, 8)], 1), '#9ccbe4', outline=False, shade=False)
+    return over(a, s.render(None))
+
+def boulder():
+    s = Spr(T, T, 2); sh = shadow(T, T, 16, 28, 13, 3.5); col = '#9a8e80'
+    s.add(s.ell(16, 17, 13, 11.5), col)
+    s.add(s.line([(10, 12), (14, 16), (12, 21)], 1) | s.line([(20, 20), (24, 17)], 1), dark(col, 0.6), outline=False, shade=False)
+    return over(sh, s.render(outer_of(col)))
+
+def hollow_log():
+    """Pusty pień – wejście do tunelu w lesie."""
+    s = Spr(T, T, 2); sh = shadow(T, T, 16, 28.5, 14, 3); col = '#8a5a34'
+    s.add(s.ell(16, 26, 13, 4.5) | s.rect(3, 9, 29, 26), col)
+    s.add(s.ell(16, 9, 13, 4.5), '#c8945c', hl=False)
+    s.add(s.ell(16, 9, 8, 2.4) & ~s.ell(16, 9, 6, 1.4), '#a8743c', outline=False, shade=False)
+    s.add(s.poly([(9, 27), (9, 19), (12, 15), (20, 15), (23, 19), (23, 27)]), '#2a1a10', outline=False, shade=False)
+    s.add(s.rect(6, 23, 8, 26) | s.rect(25, 13, 27, 18), '#5a9a3a', outline=False, shade=False)
+    return over(sh, s.render(outer_of(col)))
+
 # ------------------------------------------------------------------ budynki
 WALLC = '#f6f2ea'
 ROOFS = {'R': '#d4643c', 'U': '#e0525a', 'C': '#3aa6b8', 'M': '#6a8cc0'}
@@ -719,6 +762,28 @@ def icon(item, types):
         main = '#8a5a30'
         s.add(s.line([(5, 19), (18, 4)], 2), '#9a6a3a'); s.add(s.line([(18, 4), (19, 17)], 1), '#dcd6c8', outline=False, shade=False)
         s.add(s.ell(19, 18, 1.8, 1.8), '#ff4a4a', outline=False)
+    elif it['key'] == 'paczka':
+        main = '#b07a40'; s.add(s.rect(4, 7, 20, 20), '#c8945c')
+        s.add(s.rect(11, 7, 13, 20) | s.rect(4, 12, 20, 14), '#e8d8b0', outline=False, shade=False)
+    elif it['key'] == 'list':
+        main = '#d8d0c0'; s.add(s.rect(3, 6, 21, 18), '#f6f2ea', hl=False)
+        s.add(s.line([(3, 6), (12, 13), (21, 6)], 1), '#a89a80', outline=False, shade=False)
+        s.add(s.ell(12, 13, 2, 2), '#d43a3a', outline=False)
+    elif it['key'] in ('latarenka', 'lampiony'):
+        two = it['key'] == 'lampiony'; main = '#5a3216'
+        for cx, col in (((8, '#ff5a3a'), (17, '#ffd84a')) if two else ((12, '#ffd84a'),)):
+            s.add(s.rect(cx - 1, 3, cx + 1, 6), '#5a3216', outline=False, shade=False)
+            s.add(s.ell(cx, 13, 5 if two else 6, 6.5), col)
+            s.dots([(cx - 2, 10, '#fff6d0')])
+    elif it['key'] == 'odlamek':
+        main = '#d9559a'; s.add(s.poly([(12, 2), (15, 9), (22, 11), (15, 14), (12, 22), (9, 14), (2, 11), (9, 9)]), '#ffd447')
+        s.dots([(10, 9, '#ffffff')])
+    elif it['key'] == 'mapa':
+        main = '#c8b07a'
+        s.add(s.poly([(3, 6), (9, 4), (15, 6), (21, 4), (21, 19), (15, 21), (9, 19), (3, 21)]), '#f2e2b0', hl=False)
+        s.add(s.line([(9, 4), (9, 19)], 0.7) | s.line([(15, 6), (15, 21)], 0.7), '#c8b07a', outline=False, shade=False)
+        s.add(s.line([(5, 15), (8, 11), (12, 13), (17, 9)], 1), '#d43a3a', outline=False, shade=False)
+        s.add(s.ell(17, 9, 1.6, 1.6), '#3a7ad8', outline=False)
     elif it.get('heal'):            # sok
         big = it['heal'] >= 60; main = '#ffa53a'
         s.add(s.rect(7 - big, 7 - big * 2, 17 + big, 21), '#ffa53a')
@@ -828,11 +893,14 @@ def main(out_dir):
             A.add(f'pc_{t}_{corner}', inner_corner(d['ground'], dark(d['path'], 0.62), corner))
             A.add(f'wc_{t}_{corner}', inner_corner(d['ground'], dark('#4aa8e8', 0.55), corner))
         A.add(f'tall_{t}', tall_tile(t)); A.add(f'tallf_{t}', tall_front(t))
+        for dd, nm in (('v', 'd'), ('^', 'u'), ('<', 'l'), ('>', 'r')): A.add(f'ledge_{t}_{nm}', ledge_tile(t, dd))
+        A.add(f'sand_{t}', sand_tile(t))
         for v in range(2): A.add(f'fl_{t}_{v}', flowers_tile(t, v))
         A.add(f'deco_{d["deco"]}', deco(d['deco']), 0, -8)
     for k in ('pomarancza', 'oliwka', 'las', 'noc', 'sosna', 'palma'): A.add(f'tree_{k}', tree(k), 0, -8)
     for v in range(2): A.add(f'rockwall_{v}', rock_wall(v))
     A.add('bush', bush()); A.add('rock', rock())
+    A.add('ice', ice_tile()); A.add('boulder', boulder()); A.add('hollow', hollow_log())
     for mask in range(16):
         for k, col in ROOFS.items(): A.add(f'roof_{k}_{mask}', roof_tile(col, mask, k))
         for col in GYMS: A.add(f'roof_Z{col[1:]}_{mask}', roof_tile(col, mask, 'Z'))
@@ -861,6 +929,7 @@ def main(out_dir):
     for c in BERRIES:
         ic[f'berry_{c[1:]}'] = {'berry': c}; A.add(f'bb_{c[1:]}', berry(c))
     ic['sok'] = {'heal': 20}; ic['duzysok'] = {'heal': 60}; ic['odzywka'] = {}; ic['wedka'] = {}
+    for k in ('paczka', 'list', 'latarenka', 'lampiony', 'odlamek', 'mapa'): ic[k] = {}
     for k, it in ic.items(): it['key'] = k; A.add(f'icon_{k}', icon(it, TYPES))
     for t in BATTLE:
         B.add(f'bg_{t}', battle_bg(t)); B.add(f'pad_{t}_72', battle_pad(t, 72)); B.add(f'pad_{t}_82', battle_pad(t, 82))

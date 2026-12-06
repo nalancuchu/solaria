@@ -244,7 +244,8 @@ function giveXp(m, gain, quiet) {
   }
 }
 function xpGain(foe) {
-  return Math.floor((CREATURES[foe.id].baseExp * foe.level / 4 + 10) * (battle.wild ? 1 : 1.5));
+  // jak w Pokemonach: baza × poziom / 7 (trenerzy ×1,5)
+  return Math.floor((CREATURES[foe.id].baseExp * foe.level / 7 + 10) * (battle.wild ? 1 : 1.5));
 }
 function foeFainted() {
   const b = battle;

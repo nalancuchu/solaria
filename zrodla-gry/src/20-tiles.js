@@ -7,6 +7,7 @@
 //   H  ściana     D  drzwi    L ściana labu   S tabliczka   F płotek   W fontanna
 //   Wnętrza: o podłoga  O jasna podłoga  r dywan  X ściana  E wyjście  K półka
 //            k lada/kuchnia  V telewizor  b łóżko  t stół  p roślinka  Q maszyna
+//   Teren:  v ^ < >  murek (zeskok tylko w tę stronę)   :  głęboki piasek   I  lód   l  pusty pień (tunel)
 // =====================================================================
 const TILE = 32;
 const VIEW_W = 15, VIEW_H = 11;
@@ -77,6 +78,9 @@ function drawBase(g, m, x, y) {
       spr(g, `w_${t}_${maskOf(m, x, y, w, true)}`); innerCorners(g, m, x, y, w, `wc_${t}_`, true); return;
     }
     case '"': case 'B': spr(g, `tall_${t}`); return;
+    case 'v': case '^': case '<': case '>': spr(g, `ledge_${t}_${LEDGE_SPR[c]}`); return;
+    case ':': spr(g, `sand_${t}`); return;
+    case 'I': spr(g, 'ice'); return;
     case '#': if (OT.themes[t].tree === 'skala') { spr(g, `rockwall_${hash(x, y, 5) < 0.15 ? 1 : 0}`); return; } break;
     case 'R': case 'U': case 'C': case 'M': case 'Z': {
       drawGround(g, x, y);
@@ -113,6 +117,7 @@ function drawBase(g, m, x, y) {
 // druga warstwa: to, co stoi (drzewa wystają w górę nad sąsiedni kafelek)
 function drawUpper(g, m, x, y) {
   const c = tileOf(m, x, y), th = OT.themes[themeOf(m)];
+  if (m.wallMap === x + ',' + y) return drawWallMap(g);
   switch (c) {
     case '#': if (th.tree !== 'skala') spr(g, `tree_${th.tree}`); return;
     case 'T': spr(g, 'tree_pomarancza'); return;
@@ -120,6 +125,7 @@ function drawUpper(g, m, x, y) {
     case 'A': spr(g, 'rock'); return;
     case '&': spr(g, `deco_${th.deco}`); return;
     case 'j': spr(g, 'bush'); return;
+    case 'l': spr(g, 'hollow'); return;
     case 'S': spr(g, 'signpost'); return;
     case 'W': if (tileOf(m, x - 1, y) !== 'W' && tileOf(m, x, y - 1) !== 'W') spr(g, 'fountain'); return;
     case 'U': case 'C': {   // znak na dole dachu, pośrodku budynku
@@ -130,7 +136,9 @@ function drawUpper(g, m, x, y) {
     }
   }
 }
-const SOLID = new Set(['~', 'j', '#', 'T', 'Y', 'A', '&', 'H', 'R', 'U', 'C', 'Z', 'M', 'D', 'L', 'F', 'W', 'S', 'B',
+const LEDGE_SPR = { v: 'd', '^': 'u', '<': 'l', '>': 'r' };
+const LEDGE_DIR = { v: 'down', '^': 'up', '<': 'left', '>': 'right' };
+const SOLID = new Set(['v', '^', '<', '>', 'l', '~', 'j', '#', 'T', 'Y', 'A', '&', 'H', 'R', 'U', 'C', 'Z', 'M', 'D', 'L', 'F', 'W', 'S', 'B',
                        'X', 'K', 'k', 'V', 'b', 't', 'p', 'Q', 'E', 'q']);
 
 // Mapa jest rysowana raz, przy pierwszym wejściu

@@ -303,6 +303,7 @@ MODE_KEYS.bag = e => {
   if (it.hold) return openDialog([`${it.name}: ${it.desc}`, 'Dać go Solkowi do niesienia?'], { choice: ['Tak, wybierz Solka', 'Nie'], onChoice: i => { if (i === 0) holdIt(); } });
   if (it.berry && !it.levelUp) return openDialog([`${it.name}: ${it.desc}`, 'Co zrobić z jagodą?'], { choice: ['Nakarm teraz', 'Daj do niesienia', 'Nic'],
     onChoice: i => { if (i === 0) openTeam('bag', false, id); if (i === 1) holdIt(); } });
+  if (id === 'mapa') return openWorldMap('bag');
   if (it.keyItem) return openDialog([`${it.name}: ${it.desc}`]);
   if (it.tm) { openTeam('bag', false, id); team.tm = true; return; }
   if (it.cure) return openDialog(['Lekarstw używa się w walce, w Plecaku.', 'Po walce stany i tak same mijają.', 'Borówkę możesz też dać Solkowi do niesienia: zje ją sam, kiedy dostanie zły stan.']);
@@ -334,7 +335,7 @@ function renderBag(time) {
 }
 function itemIconName(k) {
   const it = ITEMS[k];
-  if (k === 'wedka' || k === 'odzywka' || k === 'sok' || k === 'duzysok') return k;
+  if (['wedka', 'odzywka', 'sok', 'duzysok', 'paczka', 'list', 'latarenka', 'lampiony', 'odlamek', 'mapa'].includes(k)) return k;
   if (it.tm) return 'tm_' + OT.typeKeys[MOVES[it.tm].type];
   if (it.berry) return 'berry_' + it.berry.slice(1).toLowerCase();
   if (it.hold) return it.boostType ? 'hold_' + OT.typeKeys[it.boostType] : 'hold';

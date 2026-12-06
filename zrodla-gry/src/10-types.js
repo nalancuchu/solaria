@@ -231,6 +231,15 @@ TM_LIST.forEach(([k, mv, types, price, minBadges]) => {
     desc: `Uczy ruchu ${M.name} (${M.type}, ${M.status ? M.desc.toLowerCase().replace(/\.$/, '') : 'moc ' + M.power}). Zwój się nie zużywa.` };
 });
 ITEMS.wedka = { name: 'Wędka', price: 0, keyItem: true, desc: 'Stań przy wodzie, odwróć się do niej i naciśnij Enter, żeby łowić.' };
+// przedmioty z zadań na trasach
+Object.assign(ITEMS, {
+  paczka:    { name: 'Paczka Profesora', price: 0, keyItem: true, desc: 'Paczka od profesor Floresty dla Kartografki Almy z Alcantary.' },
+  mapa:      { name: 'Mapa Solarii',     price: 0, keyItem: true, desc: 'Mapa całej krainy od Kartografki Almy. Pokazuje, gdzie jesteś.' },
+  list:      { name: 'List do Latarnika', price: 0, keyItem: true, desc: 'List z obserwatorium w Lunie. Trzeba go zanieść Latarnikowi Faro w Port Marisol.' },
+  latarenka: { name: 'Latarenka',        price: 0, keyItem: true, desc: 'Prezent od Latarnika Faro. Rozjaśnia ciemne groty.' },
+  lampiony:  { name: 'Lampiony Festynu', price: 0, keyItem: true, desc: 'Lampiony ukradzione przez Klub Cienia. Trzeba je oddać do Fiesty.' },
+  odlamek:   { name: 'Gwiezdny Odłamek', price: 0, keyItem: true, desc: 'Świecący odłamek gwiazdy. Astronomka z Gwiezdnej Polany zbiera je do teleskopu.' },
+});
 // za ile sklep odkupi przedmiot (0 = nie da się sprzedać)
 function sellPrice(k) {
   const it = ITEMS[k];

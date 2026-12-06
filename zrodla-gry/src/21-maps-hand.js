@@ -82,6 +82,20 @@ const MAPS = {
       'Y.......==.........Y',
       'Y..,....==....YYY..Y',
       'Y.......======.....Y',
+      'Y............==....Y',
+      'Y....""""""..==....Y',
+      'Y....""""""..==..,.Y',
+      'Y....""""""..==....Y',
+      'Y......========....Y',
+      'Y....."""".........Y',
+      'Yvvvvvv""vvvvvvvvvvY',
+      'Y.....""""."""""...Y',
+      'Y..Y...==.."""""...Y',
+      'Y......==.."""""...Y',
+      'Y......=========...Y',
+      'Y............==....Y',
+      'Y.YY.........==....Y',
+      'Y............==..j.Y',
       'YYYY.........==....Y',
       'Y..."""""....==....Y',
       'Y..."""""....==....Y',
@@ -107,12 +121,12 @@ const MAPS = {
 // Gdzie leżą Solkule na stole w laboratorium
 const BALLS = { '5,3': 'oliwek', '6,3': 'torus', '7,3': 'pulpi' };
 // Krzaki z jagodami na Trasie 1 i w Naranji
-MAPS.route1.bushes = [{ x: 17, y: 11, berry: 'malinka', key: 'route1_b0' }, { x: 2, y: 17, berry: 'borowka', key: 'route1_b1' }];
+MAPS.route1.bushes = [{ x: 17, y: 11, berry: 'malinka', key: 'route1_b0' }, { x: 2, y: 31, berry: 'borowka', key: 'route1_b1' }, { x: 17, y: 26, berry: 'malinka', key: 'route1_b2' }];
 MAPS.town.bushes = [{ x: 27, y: 19, berry: 'malinka', key: 'town_b0' }];
 for (const id of ['route1', 'town']) for (const bu of MAPS[id].bushes) MAPS[id].rows[bu.y] = MAPS[id].rows[bu.y].slice(0, bu.x) + 'j' + MAPS[id].rows[bu.y].slice(bu.x + 1);
 // Przejścia między miasteczkiem a Trasą 1 (otwarte po walce z Leo)
 for (let x = 12; x <= 17; x++) {
-  MAPS.town.warps[x + ',0'] = { map: 'route1', x: x - 5, y: 26, dir: 'up', need: () => !!state.leoBattle };
-  MAPS.route1.warps[(x - 5) + ',27'] = { map: 'town', x, y: 1, dir: 'down' };
+  MAPS.town.warps[x + ',0'] = { map: 'route1', x: x - 5, y: 40, dir: 'up', need: () => !!state.leoBattle };
+  MAPS.route1.warps[(x - 5) + ',41'] = { map: 'town', x, y: 1, dir: 'down' };
 }
-MAPS.route1.items = [{ x: 18, y: 1, item: 'listek', key: 'route1_i0' }];
+MAPS.route1.items = [{ x: 18, y: 1, item: 'listek', key: 'route1_i0' }, { x: 3, y: 15, item: 'sok', key: 'route1_i1' }];
