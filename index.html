@@ -5331,13 +5331,19 @@ function drawDialog(time) {
 }
 // Klawisze dla trybów innych niż chodzenie (uzupełniane w kolejnych plikach)
 const MODE_KEYS = {};
-// Wspólne strzałki w pionowych listach
-function listNav(e, sel, n, cols = 1) {
+// Wspólne strzałki w pionowych listach. Lista jest zapętlona: z pierwszej pozycji
+// strzałka w górę idzie na ostatnią, z ostatniej w dół na pierwszą. Przytrzymany
+// klawisz zatrzymuje się na końcu listy, przeskok robi dopiero nowe wciśnięcie.
+function listNav(e, sel, n) {
   const d = KEY_DIR[e.code];
   if (!d || n <= 0) return sel;
-  if (d === 'up') sel -= cols; if (d === 'down') sel += cols;
-  if (cols > 1 && d === 'left') sel -= 1; if (cols > 1 && d === 'right') sel += 1;
-  return Math.max(0, Math.min(n - 1, sel));
+  return wrapStep(sel, d === 'down' ? 1 : d === 'up' ? -1 : 0, n, e.repeat);
+}
+function wrapStep(sel, step, n, held) {
+  if (!step || n <= 0) return sel;
+  const next = sel + step;
+  if (next >= 0 && next < n) return next;
+  return held ? sel : (next + n) % n;
 }
 // Dialog używany też w trybach menu (klawisze dialogu)
 function dialogKey(e) {
@@ -5724,8 +5730,10 @@ MODE_KEYS.battle = function battleKey(e) {
   if (d) {
     const col = b.sel % 2, row = Math.floor(b.sel / 2);
     let s = b.sel;
-    if (d === 'left' && col === 1) s--; if (d === 'right' && col === 0) s++;
-    if (d === 'up' && row === 1) s -= 2; if (d === 'down' && row === 0) s += 2;
+    // siatka 2×2 też się zapętla: z prawej kolumny w prawo wraca na lewą, z dołu w dół na górę
+    if (d === 'left' || d === 'right') s = row * 2 + (1 - col);
+    if (d === 'up' || d === 'down') s = (1 - row) * 2 + col;
+    if (s >= n && (d === 'up' || d === 'down')) s = col;   // brak pozycji pod spodem (np. 3 ruchy)
     if (s >= 0 && s < n) b.sel = s;
   }
   if (isBack(e) && b.menu !== 'main') { b.menu = 'main'; b.sel = 0; }
@@ -6119,8 +6127,7 @@ MODE_KEYS.team = e => {
   if (team.view === 'stats') {
     if (isBack(e) || isOk(e) || e.code === 'KeyM') team.view = 'list';
     const d = KEY_DIR[e.code];
-    if (d === 'up') team.sel = Math.max(0, team.sel - 1);
-    if (d === 'down') team.sel = Math.min(n - 1, team.sel + 1);
+    team.sel = listNav(e, team.sel, n);
     return;
   }
   if (team.view === 'give') {   // wybór przedmiotu do noszenia
@@ -6344,8 +6351,7 @@ const album = { sel: 0, top: 0 };
 const ALBUM_ROWS = 12;
 MODE_KEYS.album = e => {
   const d = KEY_DIR[e.code];
-  if (d === 'up') album.sel = Math.max(0, album.sel - 1);
-  if (d === 'down') album.sel = Math.min(DEX.length - 1, album.sel + 1);
+  if (d === 'up' || d === 'down') album.sel = listNav(e, album.sel, DEX.length);
   if (d === 'left') album.sel = Math.max(0, album.sel - ALBUM_ROWS);
   if (d === 'right') album.sel = Math.min(DEX.length - 1, album.sel + ALBUM_ROWS);
   if (album.sel < album.top) album.top = album.sel;

@@ -843,13 +843,19 @@ function drawDialog(time) {
 }
 // Klawisze dla trybów innych niż chodzenie (uzupełniane w kolejnych plikach)
 const MODE_KEYS = {};
-// Wspólne strzałki w pionowych listach
-function listNav(e, sel, n, cols = 1) {
+// Wspólne strzałki w pionowych listach. Lista jest zapętlona: z pierwszej pozycji
+// strzałka w górę idzie na ostatnią, z ostatniej w dół na pierwszą. Przytrzymany
+// klawisz zatrzymuje się na końcu listy, przeskok robi dopiero nowe wciśnięcie.
+function listNav(e, sel, n) {
   const d = KEY_DIR[e.code];
   if (!d || n <= 0) return sel;
-  if (d === 'up') sel -= cols; if (d === 'down') sel += cols;
-  if (cols > 1 && d === 'left') sel -= 1; if (cols > 1 && d === 'right') sel += 1;
-  return Math.max(0, Math.min(n - 1, sel));
+  return wrapStep(sel, d === 'down' ? 1 : d === 'up' ? -1 : 0, n, e.repeat);
+}
+function wrapStep(sel, step, n, held) {
+  if (!step || n <= 0) return sel;
+  const next = sel + step;
+  if (next >= 0 && next < n) return next;
+  return held ? sel : (next + n) % n;
 }
 // Dialog używany też w trybach menu (klawisze dialogu)
 function dialogKey(e) {

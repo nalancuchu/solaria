@@ -126,8 +126,7 @@ MODE_KEYS.team = e => {
   if (team.view === 'stats') {
     if (isBack(e) || isOk(e) || e.code === 'KeyM') team.view = 'list';
     const d = KEY_DIR[e.code];
-    if (d === 'up') team.sel = Math.max(0, team.sel - 1);
-    if (d === 'down') team.sel = Math.min(n - 1, team.sel + 1);
+    team.sel = listNav(e, team.sel, n);
     return;
   }
   if (team.view === 'give') {   // wybór przedmiotu do noszenia
@@ -351,8 +350,7 @@ const album = { sel: 0, top: 0 };
 const ALBUM_ROWS = 12;
 MODE_KEYS.album = e => {
   const d = KEY_DIR[e.code];
-  if (d === 'up') album.sel = Math.max(0, album.sel - 1);
-  if (d === 'down') album.sel = Math.min(DEX.length - 1, album.sel + 1);
+  if (d === 'up' || d === 'down') album.sel = listNav(e, album.sel, DEX.length);
   if (d === 'left') album.sel = Math.max(0, album.sel - ALBUM_ROWS);
   if (d === 'right') album.sel = Math.min(DEX.length - 1, album.sel + ALBUM_ROWS);
   if (album.sel < album.top) album.top = album.sel;

@@ -376,8 +376,10 @@ MODE_KEYS.battle = function battleKey(e) {
   if (d) {
     const col = b.sel % 2, row = Math.floor(b.sel / 2);
     let s = b.sel;
-    if (d === 'left' && col === 1) s--; if (d === 'right' && col === 0) s++;
-    if (d === 'up' && row === 1) s -= 2; if (d === 'down' && row === 0) s += 2;
+    // siatka 2×2 też się zapętla: z prawej kolumny w prawo wraca na lewą, z dołu w dół na górę
+    if (d === 'left' || d === 'right') s = row * 2 + (1 - col);
+    if (d === 'up' || d === 'down') s = (1 - row) * 2 + col;
+    if (s >= n && (d === 'up' || d === 'down')) s = col;   // brak pozycji pod spodem (np. 3 ruchy)
     if (s >= 0 && s < n) b.sel = s;
   }
   if (isBack(e) && b.menu !== 'main') { b.menu = 'main'; b.sel = 0; }
