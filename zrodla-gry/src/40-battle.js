@@ -15,6 +15,8 @@ function startBattle(opts) {
   const me = state.team.find(m => m.hp > 0) || state.team[0];
   const foe = opts.foes[0];
   battle = Object.assign({ me, foe, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
+    // ostatnie wybory gracza: kursor wraca na nie w kolejnej turze
+    last: { main: 0, moves: new Map(), bag: null, bagIdx: 0 },
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
     theme: cur.theme || (cur.floorColor ? 'hala' : 'gaj'), floorColor: cur.floorColor,
     view: { me, foe }, stages: { me: freshStages(), foe: freshStages() }, showStages: { me: freshStages(), foe: freshStages() }, showCond: { me: null, foe: null }, sashUsed: new Set() }, opts);
@@ -369,7 +371,10 @@ MODE_KEYS.battle = function battleKey(e) {
     b.sel = listNav(e, b.sel, ownedItems().length);
     b.sel = Math.max(0, Math.min(b.sel, ownedItems().length - 1));
     if (isBack(e)) { b.menu = 'main'; b.sel = 2; }
-    if (isOk(e) && !e.repeat && ownedItems().length) useItem(ownedItems()[b.sel]);
+    if (isOk(e) && !e.repeat && ownedItems().length) {
+      b.last.bag = ownedItems()[b.sel]; b.last.bagIdx = b.sel;
+      useItem(ownedItems()[b.sel]);
+    }
     return;
   }
   const n = b.menu === 'main' ? 4 : movesOf(b.me).length;
@@ -384,11 +389,12 @@ MODE_KEYS.battle = function battleKey(e) {
   }
   if (isBack(e) && b.menu !== 'main') { b.menu = 'main'; b.sel = 0; }
   if (!isOk(e) || e.repeat) return;
-  if (b.menu === 'moves') return playTurn(movesOf(b.me)[b.sel]);
+  if (b.menu === 'moves') { b.last.moves.set(b.me, b.sel); return playTurn(movesOf(b.me)[b.sel]); }
   const choice = MAIN_MENU[b.sel];
-  if (choice === 'Atak') { b.menu = 'moves'; b.sel = 0; }
+  b.last.main = b.sel;
+  if (choice === 'Atak') { b.menu = 'moves'; b.sel = Math.min(b.last.moves.get(b.me) || 0, movesOf(b.me).length - 1); }
   if (choice === 'Drużyna') openTeam('battle');
-  if (choice === 'Plecak') { if (!ownedItems().length) { b.menu = null; return say('Plecak jest pusty!'); } b.menu = 'bag'; b.sel = 0; }
+  if (choice === 'Plecak') { if (!ownedItems().length) { b.menu = null; return say('Plecak jest pusty!'); } b.menu = 'bag'; b.sel = bagStartSel(b); }
   if (choice === 'Uciekaj') {
     b.menu = null;
     if (b.wild) { say('Udało się uciec!'); push({ end: 'run' }); }
@@ -396,12 +402,18 @@ MODE_KEYS.battle = function battleKey(e) {
   }
 };
 
+// Kursor w plecaku: na ostatnio użytym przedmiocie, a gdy się skończył – w tym samym miejscu listy
+function bagStartSel(b) {
+  const list = ownedItems(), i = list.indexOf(b.last.bag);
+  return i >= 0 ? i : Math.max(0, Math.min(b.last.bagIdx, list.length - 1));
+}
+
 function updateBattle(dt) {
   const b = battle;
   b.intro = Math.min(1, b.intro + dt * 1.5);
   if (!b.cur) {
     b.cur = b.queue.shift() || null;
-    if (!b.cur) { if (!b.menu) { b.menu = 'main'; b.sel = 0; } return; }
+    if (!b.cur) { if (!b.menu) { b.menu = 'main'; b.sel = b.last ? b.last.main : 0; } return; }
     b.cur.t = 0; b.cur.shown = 0;
   }
   const it = b.cur;
