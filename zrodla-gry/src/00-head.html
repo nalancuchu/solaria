@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Solaria – przygoda ze Solkami</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2b3a; color: #f5ead0;
+    font-family: "Trebuchet MS", Verdana, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges;
+    width: min(96vw, calc((100vh - 70px) * 480 / 352)); height: auto;
+    border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.5); background: #000; }
+  .help { font-size: 15px; opacity: .9; text-align: center; }
+  kbd { background: #f5ead0; color: #1d2b3a; border-radius: 4px; padding: 1px 6px;
+    font-family: inherit; font-weight: bold; }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="704"></canvas>
+<div class="help">
+  <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> chodzenie ·
+  <kbd>Enter</kbd> lub <kbd>Spacja</kbd> rozmowa i wybór ·
+  <kbd>Esc</kbd> wstecz ·
+  przytrzymaj <kbd>Shift</kbd>, żeby biec · <kbd>M</kbd> menu
+</div>
+<script>
+"use strict";
+// =====================================================================
+//  SOLARIA – przygoda ze Solkami
+//  Cała gra jest w tym jednym pliku. Wystarczy go otworzyć w przeglądarce.
+//  (Plik jest składany z kawałków w folderze src/ – patrz build.sh)
+// =====================================================================
