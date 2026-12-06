@@ -332,29 +332,16 @@ function renderBag(time) {
   footer('Enter – użyj · Esc – wróć');
   if (dialog) drawDialog(time);
 }
-function drawItemIcon(k, x, y) {
-  if (k === 'wedka') { rect(ctx, x - 7, y + 6, 2, 3, '#5a3216'); ctx.strokeStyle = '#7a4a25'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y + 6); ctx.lineTo(x + 6, y - 8); ctx.stroke();
-    ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 6, y - 8); ctx.lineTo(x + 7, y + 5); ctx.stroke(); circle(ctx, x + 7, y + 6, 2, '#e8453a'); return; }
-  if (ITEMS[k].tm) {   // zwój w kolorze żywiołu ruchu
-    const col = TYPE_COLORS[MOVES[ITEMS[k].tm].type];
-    rect(ctx, x - 7, y - 6, 14, 12, '#f6ecd0'); rect(ctx, x - 8, y - 7, 3, 14, col); rect(ctx, x + 5, y - 7, 3, 14, col);
-    rect(ctx, x - 4, y - 3, 8, 1, '#a08a60'); rect(ctx, x - 4, y, 8, 1, '#a08a60'); rect(ctx, x - 4, y + 3, 6, 1, '#a08a60'); return;
-  }
-  if (ITEMS[k].hold) {   // woreczek z kolorem żywiołu
-    const col = ITEMS[k].boostType ? TYPE_COLORS[ITEMS[k].boostType] : '#b07a10';
-    circle(ctx, x, y + 1, 7, col); rect(ctx, x - 3, y - 8, 6, 4, col); rect(ctx, x - 4, y - 5, 8, 2, '#fff3d6'); circle(ctx, x - 2, y - 1, 2, 'rgba(255,255,255,.6)'); return;
-  }
-  if (ITEMS[k].berry) { circle(ctx, x - 3, y + 2, 5, ITEMS[k].berry); circle(ctx, x + 3, y + 1, 5, ITEMS[k].berry); circle(ctx, x - 4, y, 1.5, 'rgba(255,255,255,.7)'); rect(ctx, x - 1, y - 8, 2, 5, '#3a8a3a'); rect(ctx, x + 1, y - 8, 5, 2, '#5ab05a'); return; }
-  if (ITEMS[k].cure) {   // buteleczka z lekarstwem
-    const col = { poison: '#8e5bd0', burn: '#e0562a', para: '#d4a800', sleep: '#6a7f99', freeze: '#3aa3d0', all: '#f2b630' }[ITEMS[k].cure];
-    rect(ctx, x - 5, y - 4, 10, 11, col); rect(ctx, x - 2, y - 8, 4, 4, '#d8d0c0'); rect(ctx, x - 3, y - 2, 3, 5, 'rgba(255,255,255,.5)'); return;
-  }
-  if (k === 'odzywka') { circle(ctx, x, y, 8, '#ffd447'); rect(ctx, x - 1, y - 5, 2, 10, '#e8761a'); rect(ctx, x - 5, y - 1, 10, 2, '#e8761a'); return; }
-  const big = k === 'duzysok';
-  rect(ctx, x - (big ? 6 : 5), y - (big ? 8 : 6), big ? 12 : 10, big ? 16 : 13, '#ffa53a');
-  rect(ctx, x - (big ? 6 : 5), y - (big ? 8 : 6), big ? 12 : 10, 3, '#fff3d6');
-  rect(ctx, x + 1, y - (big ? 12 : 10), 2, 5, '#3aa35b');
+function itemIconName(k) {
+  const it = ITEMS[k];
+  if (k === 'wedka' || k === 'odzywka' || k === 'sok' || k === 'duzysok') return k;
+  if (it.tm) return 'tm_' + OT.typeKeys[MOVES[it.tm].type];
+  if (it.berry) return 'berry_' + it.berry.slice(1).toLowerCase();
+  if (it.hold) return it.boostType ? 'hold_' + OT.typeKeys[it.boostType] : 'hold';
+  if (it.cure) return 'cure_' + it.cure;
+  return it.heal >= 60 ? 'duzysok' : 'sok';
 }
+function drawItemIcon(k, x, y) { spr(ctx, 'icon_' + itemIconName(k), Math.round(x - 12), Math.round(y - 12)); }
 
 // =====================================================================
 //  ALBUM SOLKÓW (150)

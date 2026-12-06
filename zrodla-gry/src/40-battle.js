@@ -448,13 +448,19 @@ function renderBattle(time) {
   ctx.imageSmoothingEnabled = false;
   let bg = BATTLE_BG[b.theme] || BATTLE_BG.gaj;
   if (b.theme === 'hala') bg = ['#f5ead0', '#fffaf0', b.floorColor[0], b.floorColor[1], b.floorColor[0]];
-  const sky = ctx.createLinearGradient(0, 0, 0, 260);
-  sky.addColorStop(0, bg[0]); sky.addColorStop(1, bg[1]);
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-  ctx.fillStyle = bg[2]; ctx.fillRect(0, 150, SCREEN_W, 200);
-  if (b.theme === 'noc') { ctx.fillStyle = '#fff'; for (let i = 0; i < 30; i++) ctx.fillRect(hash(i, 9) * SCREEN_W, hash(i, 8) * 140, 2, 2); }
-  const pad = (x, y, rx) => { ctx.fillStyle = bg[3]; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-                              ctx.fillStyle = bg[4]; ctx.beginPath(); ctx.ellipse(x, y - 3, rx - 6, rx * 0.22 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
+  const bgSpr = OT.bgPlace['bg_' + b.theme];
+  let pad;
+  if (bgSpr) {   // tło krainy z atlasu (pasy nieba jak na Game Boyu, płaskie wzgórza, podesty z obrysem)
+    ctx.drawImage(OT.bgImg, bgSpr[0], bgSpr[1], bgSpr[2], bgSpr[3], 0, 0, bgSpr[2], bgSpr[3]);
+    pad = (x, y, rx) => { const p = OT.bgPlace[`pad_${b.theme}_${rx}`]; ctx.drawImage(OT.bgImg, p[0], p[1], p[2], p[3], Math.round(x - p[2] / 2), Math.round(y - p[3] / 2), p[2], p[3]); };
+  } else {       // hala (wnętrze): proste pasy w kolorach podłogi
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? bg[1] : bg[0]; ctx.fillRect(0, i * 25, SCREEN_W, 25); }
+    ctx.fillStyle = bg[2]; ctx.fillRect(0, 150, SCREEN_W, 202);
+    ctx.fillStyle = bg[3]; ctx.fillRect(0, 150, SCREEN_W, 2);
+    pad = (x, y, rx) => { ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.ellipse(x, y, rx + 1, rx * 0.24 + 1, 0, 0, Math.PI * 2); ctx.fill();
+                          ctx.fillStyle = bg[3]; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+                          ctx.fillStyle = bg[4]; ctx.beginPath(); ctx.ellipse(x, y - 2, rx - 6, rx * 0.24 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
+  }
   const slide = (1 - b.intro) * 300;
   pad(350 + slide, 128, 72); pad(130 - slide, 252, 82);
   const drawMon = (side, c, cx, bottom, size, flip) => {

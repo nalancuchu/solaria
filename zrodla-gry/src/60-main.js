@@ -25,4 +25,4 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+OT.ready.then(() => requestAnimationFrame(loop));   // najpierw grafika, potem gra

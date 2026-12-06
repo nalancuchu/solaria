@@ -35,52 +35,42 @@ function closedRouteText() {
 }
 
 // =====================================================================
-//  OBRAZKI POSTACI (16×16, każdy piksel = 2×2 na ekranie)
-//  h włosy, s skóra, e oczy, r bluzka, b spodnie, k buty
+//  OBRAZKI POSTACI – z atlasu (per_*), przemalowane na kolory postaci.
+//  h włosy, s skóra, r bluzka, b spodnie, k buty (e – oczy, zawsze ciemne)
+//  Każda część ma kolor-klucz; jej cień (×0,8), blask (+45%) i obrys (×0,5)
+//  liczy się tymi samymi wzorami co w generatorze, więc da się je podmienić.
 // =====================================================================
-const HEAD_DOWN = ['................', '.....hhhhhh.....', '....hhhhhhhh....', '...hhhhhhhhhh...',
-                   '...hhsssssshh...', '...hsessssesh...', '...hssssssssh...', '...hhsssssshh...'];
-const HEAD_UP   = ['................', '.....hhhhhh.....', '....hhhhhhhh....', '...hhhhhhhhhh...',
-                   '...hhhhhhhhhh...', '...hhhhhhhhhh...', '...hhhhhhhhhh...', '....hhhhhhhh....'];
-const HEAD_SIDE = ['................', '.....hhhhhh.....', '....hhhhhhhh....', '...hhhhhhhhhh...',
-                   '...hhhhhsssss...', '...hhhhsssses...', '...hhhhssssss...', '....hhhsssss....'];
-const BODY = {
-  down: { long: ['...hhrrrrrrhh...', '...hrrrrrrrrh...'], short: ['.....rrrrrr.....', '....rrrrrrrr....'],
-          rest: ['...srrrrrrrrs...', '...srrrrrrrrs...'] },
-  up:   { long: ['...hhhhhhhhhh...', '...hhhhhhhhhh...'], short: ['.....rrrrrr.....', '....rrrrrrrr....'],
-          rest: ['...srrrrrrrrs...', '...srrrrrrrrs...'] },
-  side: { long: ['...hhrrrrrr.....', '...hrrrrrrrr....'], short: ['.....rrrrrr.....', '....rrrrrrrr....'],
-          rest: ['....rrrssrrr....', '....rrrssrrr....'] },
-};
-const LEGS_FRONT = [
-  ['....bbbbbbbb....', '....bbb..bbb....', '....sss..sss....', '....kkk..kkk....'],
-  ['....bbbbbbbb....', '....bbb..bbb....', '....sss..kkk....', '....kkk.........'],
-  ['....bbbbbbbb....', '....bbb..bbb....', '....kkk..sss....', '.........kkk....'],
-];
-const LEGS_SIDE = [
-  ['....bbbbbbbb....', '.....bbbbbb.....', '.....ss..ss.....', '.....kk..kk.....'],
-  ['....bbbbbbbb....', '....bbb..bbb....', '...ss......ss...', '...kk......kk...'],
-  ['....bbbbbbbb....', '.....bbbbbb.....', '......ssss......', '......kkkk......'],
-];
-function pixelArt(rows, pal, flip, px) {
-  const c = document.createElement('canvas'); c.width = 16 * px; c.height = rows.length * px;
-  const g = c.getContext('2d');
-  rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (pal[ch]) rect(g, (flip ? 15 - x : x) * px, y * px, px, px, pal[ch]);
-  }));
-  return c;
-}
+const keyRgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(v => v + v).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); };
+const shadeRgb = (c, f) => c.map(v => Math.floor(v * f));
+const lightRgb = (c, f) => c.map(v => Math.floor(v + (255 - v) * f));
+const VARIANTS = [c => c, c => shadeRgb(c, 0.8), c => lightRgb(c, 0.45), c => shadeRgb(c, 0.5)];
 function makeCharacter(pal, long) {
-  const out = {}, hair = long ? 'long' : 'short';
-  for (let f = 0; f < 3; f++) {
-    out['down' + f]  = pixelArt([...HEAD_DOWN, ...BODY.down[hair], ...BODY.down.rest, ...LEGS_FRONT[f]], pal, false, 2);
-    out['up' + f]    = pixelArt([...HEAD_UP, ...BODY.up[hair], ...BODY.up.rest, ...LEGS_FRONT[f]], pal, false, 2);
-    out['right' + f] = pixelArt([...HEAD_SIDE, ...BODY.side[hair], ...BODY.side.rest, ...LEGS_SIDE[f]], pal, false, 2);
-    out['left' + f]  = pixelArt([...HEAD_SIDE, ...BODY.side[hair], ...BODY.side.rest, ...LEGS_SIDE[f]], pal, true, 2);
+  const swap = new Map();
+  for (const part of ['h', 's', 'r', 'b', 'k']) {
+    const key = keyRgb(OT.keys[part]), to = keyRgb(pal[part] || '#888888');
+    for (const f of VARIANTS) { const k = f(key); swap.set((k[0] << 16) | (k[1] << 8) | k[2], f(to)); }
   }
+  const out = {};
+  for (const [dir, src, flip] of [['down', 'down', 0], ['up', 'up', 0], ['right', 'side', 0], ['left', 'side', 1]])
+    for (let f = 0; f < 3; f++) {
+      const p = OT.place[`per_${long ? 1 : 0}_${src}${f}`];
+      const c = document.createElement('canvas'); c.width = p[2]; c.height = p[3];
+      const g = c.getContext('2d');
+      if (flip) { g.translate(p[2], 0); g.scale(-1, 1); }
+      g.drawImage(OT.img, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]);
+      const d = g.getImageData(0, 0, p[2], p[3]), a = d.data;
+      for (let i = 0; i < a.length; i += 4) {
+        if (!a[i + 3]) continue;
+        const to = swap.get((a[i] << 16) | (a[i + 1] << 8) | a[i + 2]);
+        if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; }
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0);
+      out[dir + f] = c;
+    }
   return out;
 }
-const PLAYER_SPRITES = makeCharacter({ h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e0443a', b: '#3a5bd0', k: '#333' }, true);
+let PLAYER_SPRITES = null;
+const playerSprites = () => PLAYER_SPRITES || (PLAYER_SPRITES = makeCharacter({ h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e0443a', b: '#3a5bd0', k: '#333' }, true));
 function spritesOf(n) { return n.sprites || (n.sprites = makeCharacter(n.pal, n.long)); }
 
 // =====================================================================
@@ -571,12 +561,8 @@ const BALL_COLORS = { solkula: ['#e8761a', '#ffa53a'], superkula: ['#2a6ad0', '#
   szybkakula: ['#d4a800', '#fff06a'], nocnakula: ['#1a2050', '#5a5aa0'], sieckula: ['#1f8a8a', '#5fd0c8'],
   leczkula: ['#d04a8a', '#ff9ac8'], zlotakula: ['#b07a10', '#ffe066'] };
 function drawBall(sx, sy, kind) {   // Solkula: każdy rodzaj ma swój kolor
-  const [dark, light] = BALL_COLORS[kind] || BALL_COLORS.solkula;
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(sx + 16, sy + 20, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-  circle(ctx, sx + 16, sy + 13, 7, dark); circle(ctx, sx + 16, sy + 12, 6, light);
-  ctx.fillStyle = '#fff3d6'; ctx.fillRect(sx + 9, sy + 13, 14, 2);
-  circle(ctx, sx + 13, sy + 9, 1.8, '#ffffff');
-  ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.ellipse(sx + 18, sy + 5, 3.5, 1.8, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(20,16,40,.25)'; ctx.fillRect(sx + 10, sy + 19, 12, 2); ctx.fillRect(sx + 11, sy + 21, 10, 1);
+  spr(ctx, `ball_${BALL_COLORS[kind] ? kind : 'solkula'}`, sx + 8, sy + 5);
 }
 function hpBar(x, y, w, h, frac) {
   frac = Math.max(0, Math.min(1, frac));
@@ -621,7 +607,7 @@ function render(time) {
   // krzaki z jagodami: owoce widać, kiedy krzak odrósł
   for (const bu of cur.bushes || []) if (bushReady(bu)) {
     const col = ITEMS[bu.berry].berry, sx = bu.x * TILE - camX, sy = bu.y * TILE - camY;
-    [[9, 11], [19, 9], [14, 17], [22, 18], [8, 20]].forEach(([dx, dy]) => { circle(ctx, sx + dx, sy + dy, 3, col); circle(ctx, sx + dx - 1, sy + dy - 1, 1, 'rgba(255,255,255,.7)'); });
+    [[6, 9], [17, 6], [11, 15], [19, 15], [5, 18]].forEach(([dx, dy]) => spr(ctx, `bb_${col.slice(1).toLowerCase()}`, sx + dx, sy + dy));
   }
 
   // postacie (od góry do dołu, żeby się dobrze zasłaniały)
@@ -648,17 +634,13 @@ function render(time) {
       ctx.drawImage(img, sx - 8, sy - 20 + bob, 48, 48);
       continue;
     }
-    ctx.fillStyle = 'rgba(0,0,0,.22)';
-    ctx.beginPath(); ctx.ellipse(sx + 16, sy + 26, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.drawImage((p.player ? PLAYER_SPRITES : spritesOf(p.n))[p.dir + p.frame], sx, sy - 6);
+    ctx.fillStyle = 'rgba(20,16,40,.25)';
+    ctx.beginPath(); ctx.ellipse(sx + 16, sy + 26, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage((p.player ? playerSprites() : spritesOf(p.n))[p.dir + p.frame], sx, sy - 12);
     if (p.player) {
       const stX = P.moving && P.t > 0.5 ? P.tx : P.x, stY = P.moving && P.t > 0.5 ? P.ty : P.y;
       if (tileOf(cur, stX, stY) === '"') {
-        ctx.fillStyle = TH_OF(cur).tall[1];
-        for (let i = 0; i < 5; i++) {
-          const bx = sx + 2 + i * 6, by = sy + 30;
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 3, by - 10); ctx.lineTo(bx + 6, by); ctx.fill();
-        }
+        spr(ctx, `tallf_${themeOf(cur)}`, sx, sy + 18);
       }
     }
   }
@@ -705,7 +687,6 @@ function render(time) {
     ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   }
 }
-const TH_OF = m => THEMES[m.theme || 'gaj'];
 
 function drawDialog(time) {
   const d = dialog;
