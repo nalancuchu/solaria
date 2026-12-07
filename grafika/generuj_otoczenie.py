@@ -685,6 +685,219 @@ def furniture(kind, v=0):
         out = None
     return s.render(out)
 
+# --- podłogi aren, przepaście/baseny/lawa i mostki ---
+GYM_FLOOR = {'kamien': '#b4a890', 'wiatr': '#d6ecfa', 'woda': '#bfe6ee', 'krysztal': '#5a4874',
+             'ogien': '#4a3a3a', 'prad': '#a8acb4', 'gwiazda': '#2a2e5a', 'lod': '#fbfdff'}
+def gym_floor(kind, v):
+    c = GYM_FLOOR[kind]; a = flat(c); dk, lt = dark(c, 0.82), light(c, 0.3); rng = random.Random(v * 31 + len(kind))
+    if kind == 'kamien':      # płyty kamienne o nierównych spoinach
+        a[15, :, :3] = dk; a[31, :, :3] = dk
+        x1, x2 = (9 + v * 5) % 16 + 4, (3 + v * 7) % 16 + 12
+        a[:16, x1, :3] = dk; a[16:, x2, :3] = dk
+        a[0, :, :3] = lt; a[16, :, :3] = lt
+        setpx(a, 6 + v * 3, 6, dark(c, 0.7)); setpx(a, 22, 24 - v * 4, dark(c, 0.7))
+    elif kind == 'wiatr':     # jasne niebo z puszystymi chmurkami
+        if v:
+            for (x, y, r) in ((9, 12, 5), (15, 10, 6), (21, 13, 5)):
+                yy, xx = np.mgrid[0:T, 0:T]; m = (xx - x) ** 2 + ((yy - y) * 1.4) ** 2 <= r * r
+                a[m, :3] = rgb('#ffffff')
+            a[16, 5:26, :3] = rgb('#c4e0f4')
+        else:
+            setpx(a, 7, 20, '#ffffff'); setpx(a, 24, 8, '#ffffff'); setpx(a, 25, 8, '#ffffff')
+    elif kind == 'woda':      # kafelki basenowe
+        for k in range(0, T, 8): a[k, :, :3] = dk; a[:, k, :3] = dk
+        if v: a[9:15, 17:23, :3] = rgb('#8fd0e0')
+    elif kind == 'krysztal':  # ciemna skała z iskierkami
+        for _ in range(3 + v * 2):
+            x, y = rng.randint(2, 29), rng.randint(2, 29); setpx(a, x, y, '#e8c8ff')
+        setpx(a, 10, 20, dk); setpx(a, 11, 20, dk); setpx(a, 22, 9, dk)
+    elif kind == 'ogien':     # bazalt z rozgrzanymi szczelinami
+        a[15, :, :3] = dark(c, 0.7); a[:, 15, :3] = dark(c, 0.7)
+        if v:
+            for (x, y) in ((4, 6), (5, 7), (6, 7), (7, 8), (20, 22), (21, 22), (22, 23)): setpx(a, x, y, '#ff7a2a')
+    elif kind == 'prad':      # metalowe płyty z nitami
+        a[0, :, :3] = lt; a[:, 0, :3] = lt; a[31, :, :3] = dk; a[:, 31, :3] = dk
+        for (x, y) in ((4, 4), (27, 4), (4, 27), (27, 27)): setpx(a, x, y, dark(c, 0.6)); setpx(a, x - 1, y - 1, lt)
+        if v == 2:
+            for i in range(0, T, 6): a[13:19, i:i + 3, :3] = rgb('#ffd84a'); a[13:19, i + 3:i + 6, :3] = rgb('#3a3a44')
+    elif kind == 'gwiazda':   # nocne niebo z gwiazdkami
+        for _ in range(2 + v * 2):
+            x, y = rng.randint(2, 29), rng.randint(2, 29); setpx(a, x, y, '#ffffff')
+        if v == 2:
+            for (dx, dy) in ((0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)): setpx(a, 16 + dx, 14 + dy, '#ffe89a')
+    elif kind == 'lod':       # puszysty śnieg (wyraźnie inny niż śliski lód)
+        for _ in range(6 + v * 2):
+            x, y = rng.randint(2, 28), rng.randint(2, 28)
+            setpx(a, x, y, '#b8cce0'); setpx(a, x + 1, y, '#c8d8e8'); setpx(a, x, y - 1, '#ffffff')
+    return a
+
+GYM_HAZARD = {'woda': ('#3a98e0', '#c8c0b0'), 'ogien': ('#ff6a1a', '#3a2a2a'),
+              'wiatr': ('#8ac8f0', '#f4fbff'), 'gwiazda': ('#0e1030', '#4a4e8a')}
+def gym_hazard(kind, mask):
+    """Basen/lawa/przepaść. Od strony podłogi (bit 0 w masce) rysuje brzeg."""
+    fill, rim = GYM_HAZARD[kind]; a = flat(fill); rng = random.Random(mask * 5 + len(kind))
+    if kind == 'woda':
+        for (x, y) in ((6, 9), (19, 18), (9, 25)):
+            for i in range(4): setpx(a, x + i, y - (1 if i in (1, 2) else 0), light(fill, 0.55))
+    elif kind == 'ogien':
+        for (x, y, r) in ((8, 9, 3), (22, 20, 4), (12, 25, 2)):
+            yy, xx = np.mgrid[0:T, 0:T]; a[(xx - x) ** 2 + (yy - y) ** 2 <= r * r, :3] = rgb('#ffb02a')
+        setpx(a, 22, 20, '#fff2a0'); setpx(a, 8, 9, '#fff2a0')
+    elif kind == 'wiatr':
+        for (x, y, r) in ((10, 20, 4), (16, 19, 5), (22, 21, 3)):
+            yy, xx = np.mgrid[0:T, 0:T]; a[(xx - x) ** 2 + ((yy - y) * 1.6) ** 2 <= r * r, :3] = rgb('#eaf6ff')
+    elif kind == 'gwiazda':
+        for _ in range(4):
+            x, y = rng.randint(2, 29), rng.randint(2, 29); setpx(a, x, y, rng.choice(['#ffffff', '#ffe89a', '#ff9ad0']))
+    w = 4
+    if not mask & 1: a[:w, :, :3] = rgb(rim); a[w:w + 2, :, :3] = dark(fill, 0.6)
+    if not mask & 4: a[T - 3:, :, :3] = rgb(rim); a[T - 4, :, :3] = dark(rim, 0.7)
+    if not mask & 8: a[:, :3, :3] = rgb(rim); a[:, 3, :3] = dark(rim, 0.7)
+    if not mask & 2: a[:, T - 3:, :3] = rgb(rim); a[:, T - 4, :3] = dark(rim, 0.7)
+    return a
+
+def gym_bridge(kind, horiz):
+    a = gym_hazard(kind, 15)
+    plank = {'woda': '#b07a48', 'ogien': '#8a8078', 'wiatr': '#c89a5a', 'gwiazda': '#ffe89a'}[kind]
+    dk, lt = dark(plank, 0.65), light(plank, 0.3)
+    for i in range(0, T, 8):
+        if horiz: a[3:29, i:i + 7, :3] = rgb(plank); a[3:29, i + 7, :3] = dk; a[3, i:i + 7, :3] = lt
+        else: a[i:i + 7, 3:29, :3] = rgb(plank); a[i + 7, 3:29, :3] = dk; a[i, 3:29, :3] = lt
+    if kind == 'wiatr':   # liny po bokach
+        if horiz: a[2, :, :3] = rgb('#6a4a2a'); a[29, :, :3] = rgb('#6a4a2a')
+        else: a[:, 2, :3] = rgb('#6a4a2a'); a[:, 29, :3] = rgb('#6a4a2a')
+    return a
+
+# ------------------------------------------------------------------ dekoracje aren (po jednej parze na żywioł)
+GYM_DECO_KINDS = ('kamien', 'wiatr', 'woda', 'krysztal', 'ogien', 'prad', 'gwiazda', 'lod')
+def gym_deco(kind, v):
+    """Ozdoba areny 32×40 (wystaje 8 px w górę). Po niej od progu widać żywioł Mistrza."""
+    s = Spr(T, 40, 2); sh = shadow(T, 40, 16, 36.5, 12, 3.5); out = None
+    if kind == 'kamien':
+        if v == 0:   # kopczyk z płaskich kamieni
+            col = '#9a8e80'
+            s.add(s.ell(16, 33, 13, 5), col); s.add(s.ell(16, 26, 10.5, 4.5), light(col, 0.12))
+            s.add(s.ell(15, 19.5, 8, 4), col); s.add(s.ell(17, 13.5, 5.5, 3.5), light(col, 0.12))
+            s.add(s.ell(16, 8.5, 3.5, 2.5), col)
+        else:        # skalna iglica z pęknięciami
+            col = '#8a7c6a'
+            s.add(s.poly([(4, 37), (7, 24), (11, 13), (15, 3), (19, 11), (23, 20), (28, 37)]), col)
+            s.add(s.poly([(22, 37), (25, 27), (30, 37)]), dark(col, 0.9))
+            s.add(s.line([(14, 12), (17, 18), (14, 24), (16, 30)], 1) | s.line([(9, 28), (12, 31)], 1), dark(col, 0.6), outline=False, shade=False)
+        out = outer_of('#9a8e80')
+    elif kind == 'wiatr':
+        pole = '#8a6a4a'
+        if v == 0:   # wiatraczek na kiju
+            s.add(s.rect(15, 14, 18, 37), pole)
+            s.add(s.ell(16.5, 36, 5, 2), dark(pole, 0.8))
+            cx, cy = 16.5, 12
+            for k, c in enumerate(('#5b9bd5', '#ffffff', '#8ad0ff', '#ffffff')):
+                a = math.radians(90 * k + 20); ux, uy = math.cos(a), math.sin(a); px, py = -uy, ux
+                s.add(s.poly([(cx, cy), (cx + ux * 10, cy + uy * 10), (cx + ux * 4 + px * 7, cy + uy * 4 + py * 7)]), c, hl=False)
+            s.add(s.ell(cx, cy, 1.8, 1.8), '#ffd84a', outline=False)
+        else:        # rękaw wiatrowy na maszcie
+            s.add(s.rect(7, 4, 10, 37), '#c8c8d0')
+            s.add(s.ell(8.5, 36, 5, 2), '#8a8a96')
+            for i, c in enumerate(('#ff6a3a', '#ffffff', '#ff6a3a', '#ffffff')):
+                x0 = 10 + i * 5; s.add(s.poly([(x0, 6 + i * 0.7), (x0 + 5, 6.7 + i * 0.7), (x0 + 5, 13 - i * 0.7), (x0, 13.7 - i * 0.7)]), c, hl=False)
+            s.add(s.line([(14, 20), (22, 18)], 1) | s.line([(12, 26), (24, 24)], 1), '#b8e0ff', outline=False, shade=False)
+        out = outer_of('#5b9bd5')
+    elif kind == 'woda':
+        if v == 0:   # sadzawka w kamiennym murku z tryskającą wodą
+            st = '#b8b4ac'
+            s.add(s.ell(16, 28, 14, 8), st); s.add(s.ell(16, 27, 10.5, 5.2), '#3a98e0', hl=False)
+            s.add(s.line([(9, 27), (13, 27)], 1) | s.line([(19, 29), (23, 29)], 1), '#a8dcff', outline=False, shade=False)
+            s.add(s.ell(16, 15, 2, 8), '#a8dcff', outline=False)
+            s.add(s.line([(16, 9), (10, 15), (9, 24)], 1.2) | s.line([(16, 9), (22, 15), (23, 24)], 1.2), '#cfeeff', outline=False, shade=False)
+            out = outer_of(st)
+        else:        # akwarium z rybką i bąbelkami
+            s.add(s.rect(5, 32, 27, 37), '#7a5446', hl=False)
+            s.add(s.rect(4, 10, 28, 33), '#8ccfff', alpha=230)
+            s.add(s.rect(5, 15, 27, 32), '#3a98e0', outline=False, alpha=220)
+            s.add(s.ell(13, 23, 4, 2.6), '#ff8a3a', outline=False); s.add(s.poly([(17, 23), (21, 20), (21, 26)]), '#ff8a3a', outline=False)
+            s.add(s.rect(8, 28, 10, 32) | s.rect(22, 26, 24, 32), '#3aa85a', outline=False, shade=False)
+            s.dots([(11, 22, '#2a2030'), (19, 18, '#ffffff'), (20, 14, '#ffffff'), (18, 11, '#ffffff')])
+            out = '#2a3a5a'
+    elif kind == 'krysztal':
+        col = '#b07ad8'
+        if v == 0:   # gromada kryształów
+            for (x, top, w, c) in ((8, 16, 4.5, dark(col, 0.85)), (24, 14, 4.5, light(col, 0.2)), (16, 4, 6, col), (12, 22, 3.5, light(col, 0.35)), (21, 23, 3.5, col)):
+                s.add(s.poly([(x - w, 37), (x - w, top + w + 2), (x, top), (x + w, top + w + 2), (x + w, 37)]), c)
+            s.add(s.line([(15, 9), (15, 30)], 1), '#f4e4ff', outline=False, shade=False)
+        else:        # wielki kryształ na cokole
+            s.add(s.rect(8, 30, 24, 37), '#8a8296'); s.add(s.rect(6, 34, 26, 38), '#6e6878')
+            s.add(s.poly([(10, 30), (10, 12), (16, 2), (22, 12), (22, 30)]), col)
+            s.add(s.line([(14, 8), (13, 26)], 1.2), '#f4e4ff', outline=False, shade=False)
+            s.dots([(24, 6, '#ffffff'), (25, 5, '#ffffff'), (26, 6, '#ffffff'), (25, 7, '#ffffff')])
+        out = outer_of(col)
+    elif kind == 'ogien':
+        def flame(cx, base, h, w):
+            s.add(s.poly([(cx - w, base), (cx - w * 0.9, base - h * 0.5), (cx - w * 0.3, base - h * 0.75), (cx, base - h), (cx + w * 0.4, base - h * 0.6), (cx + w, base - h * 0.45), (cx + w, base)]), '#ff6a2a', hl=False)
+            s.add(s.poly([(cx - w * 0.55, base), (cx - w * 0.4, base - h * 0.45), (cx, base - h * 0.7), (cx + w * 0.5, base - h * 0.35), (cx + w * 0.55, base)]), '#ffb02a', outline=False, hl=False)
+            s.add(s.ell(cx, base - h * 0.15, w * 0.35, h * 0.2), '#fff2a0', outline=False, shade=False)
+        if v == 0:   # kosz żarowy na trójnogu
+            iron = '#4a4048'
+            s.add(s.line([(9, 37), (13, 25)], 2) | s.line([(23, 37), (19, 25)], 2) | s.line([(16, 37), (16, 26)], 2), iron)
+            flame(16, 19, 17, 9)
+            s.add(s.poly([(5, 17), (27, 17), (23, 27), (9, 27)]), iron)
+            s.add(s.rect(6, 17, 26, 19), '#ff8a3a', outline=False, shade=False)
+        else:        # wulkaniczny głaz z płomieniem
+            col = '#5a4040'
+            flame(16, 22, 18, 7)
+            s.add(s.poly([(3, 37), (6, 26), (11, 20), (21, 20), (26, 25), (29, 37)]), col)
+            s.add(s.line([(10, 25), (13, 30), (11, 35)], 1.4) | s.line([(21, 26), (19, 32)], 1.4), '#ff7a2a', outline=False, shade=False)
+        out = '#3a1a14'
+    elif kind == 'prad':
+        if v == 0:   # cewka z kulą i iskrami
+            s.add(s.rect(9, 32, 23, 38), '#5a5a68')
+            s.add(s.rect(13, 14, 19, 33), '#c88a3a', hl=False)
+            for y in range(16, 32, 3): s.add(s.rect(12, y, 20, y + 1), '#e8b05a', outline=False, shade=False)
+            s.add(s.ell(16, 9, 7, 6.5), '#c8ccd8')
+            s.add(s.line([(9, 8), (4, 4), (6, 1)], 1.2) | s.line([(23, 9), (28, 6), (27, 2)], 1.2) | s.line([(16, 3), (18, 0)], 1.2), '#ffe84a', outline=False, shade=False)
+            out = '#2a2a3a'
+        else:        # skrzynia-akumulator ze znakiem błyskawicy
+            s.add(s.rect(4, 12, 28, 37), '#ffd84a')
+            s.add(s.rect(4, 12, 28, 16), '#2e2e3a', hl=False)
+            s.add(s.rect(8, 8, 12, 12) | s.rect(20, 8, 24, 12), '#8a8a96', hl=False)
+            s.add(s.poly([(18, 18), (11, 27), (16, 27), (13, 35), (21, 24), (16, 24), (19, 18)]), '#2e2e3a', outline=False, shade=False)
+            out = '#3a3010'
+    elif kind == 'gwiazda':
+        if v == 0:   # luneta na trójnogu
+            wood = '#8a5a34'
+            s.add(s.line([(16, 20), (8, 37)], 2) | s.line([(16, 20), (24, 37)], 2) | s.line([(16, 20), (16, 37)], 1.6), wood)
+            s.add(s.line([(6, 25), (25, 8)], 6), '#d9559a')
+            s.add(s.line([(23, 10), (27, 6)], 7.5), '#a83a74')
+            s.add(s.ell(16, 18, 2.5, 2.5), '#ffd84a')
+            s.dots([(5, 4, '#ffd84a'), (4, 5, '#ffd84a'), (5, 5, '#fff6c8'), (6, 5, '#ffd84a'), (5, 6, '#ffd84a')])
+            out = '#3a1a2e'
+        else:        # gwiezdna lampa na postumencie
+            s.add(s.rect(11, 22, 21, 37), '#6a5a9a'); s.add(s.rect(8, 34, 24, 38), '#4a3e74')
+            pts = []
+            for k in range(10):
+                a = math.radians(-90 + 36 * k); r = 10 if k % 2 == 0 else 4.3
+                pts.append((16 + r * math.cos(a), 13 + r * math.sin(a)))
+            s.add(s.poly(pts), '#ffd84a')
+            s.add(s.ell(16, 13, 3, 3), '#fff6c8', outline=False, shade=False)
+            s.dots([(4, 4, '#ff9ad0'), (28, 8, '#ff9ad0'), (27, 20, '#ffffff')])
+            out = '#2a1e4a'
+    elif kind == 'lod':
+        if v == 0:   # lodowe sople-kolce
+            col = '#9adcf0'
+            for (x, top, w) in ((9, 14, 5), (22, 10, 5.5), (15.5, 2, 6.5)):
+                s.add(s.poly([(x - w, 37), (x - w * 0.6, top + 6), (x, top), (x + w * 0.6, top + 6), (x + w, 37)]), col, alpha=235)
+            s.add(s.line([(14, 8), (13, 30)], 1) | s.line([(21, 16), (20, 30)], 1), '#ffffff', outline=False, shade=False)
+            s.add(s.ell(16, 36, 14, 2.5), '#e8f6ff', outline=False)
+            out = '#2a5a74'
+        else:        # bałwanek
+            sn = '#f4f8ff'
+            s.add(s.ell(16, 30, 10, 7.5), sn); s.add(s.ell(16, 18, 7, 6), sn)
+            s.add(s.rect(10, 5, 22, 11) | s.rect(8, 10, 24, 12), '#3a6ad8')
+            s.dots([(13, 17, '#2a2030'), (19, 17, '#2a2030'), (14, 26, '#2a2030'), (16, 29, '#2a2030'), (14, 32, '#2a2030')])
+            s.add(s.poly([(16, 19), (22, 20), (16, 21)]), '#ff8a3a', outline=False, shade=False)
+            s.add(s.line([(9, 22), (3, 17)], 1.3) | s.line([(23, 22), (29, 17)], 1.3), '#8a5a34', outline=False, shade=False)
+            out = '#5a7a9a'
+    return over(sh, s.render(out))
+
 # ------------------------------------------------------------------ ludziki (do przemalowania)
 # Każda część ma kolor-klucz; gra podmienia go na kolor postaci, a cień, blask i obrys części
 # wylicza tymi samymi wzorami (× 0,8, rozjaśnienie 45%, × 0,5).
@@ -944,6 +1157,12 @@ def main(out_dir):
     A.add('iw_0', inner_wall(False)); A.add('iw_1', inner_wall(True)); A.add('healm', heal_machine())
     for v in range(3): A.add(f'shelf_{v}', furniture('shelf', v))
     for k in ('tv', 'plant', 'machine', 'mat', 'exit'): A.add(k, furniture(k))
+    for k in GYM_DECO_KINDS:
+        for v in range(2): A.add(f'gd_{k}_{v}', gym_deco(k, v), 0, -8)
+        for v in range(3): A.add(f'gf_{k}_{v}', gym_floor(k, v))
+    for k in GYM_HAZARD:
+        for mask in range(16): A.add(f'gp_{k}_{mask}', gym_hazard(k, mask))
+        A.add(f'gb_{k}_h', gym_bridge(k, True)); A.add(f'gb_{k}_v', gym_bridge(k, False))
     for lh in (0, 1):
         for d in ('down', 'up', 'side'):
             for f in range(3): A.add(f'per_{lh}_{d}{f}', person(d, f, bool(lh)), 0, -8)

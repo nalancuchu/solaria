@@ -7,6 +7,7 @@
 //   H  ściana     D  drzwi    L ściana labu   S tabliczka   F płotek   W fontanna
 //   Wnętrza: o podłoga  O jasna podłoga  r dywan  X ściana  E wyjście  K półka
 //            k lada/kuchnia  V telewizor  b łóżko  t stół  p roślinka  Q maszyna
+//            Areny: G g ozdoby żywiołu  P basen/lawa/przepaść  + mostek  c kabel  (podłoga O w barwach żywiołu)
 //   %  duży wiatrak (2×2 pola)
 //   Teren:  v ^ < >  murek (zeskok tylko w tę stronę)   :  głęboki piasek   I  lód   l  pusty pień (tunel)
 // =====================================================================
@@ -60,7 +61,25 @@ function drawLightFloor(g) {
   rect(g, 0, 0, 32, 32, c[0]); rect(g, 0, 0, 16, 16, c[1]); rect(g, 16, 16, 16, 16, c[1]);
 }
 function floorUnder(g, x, y) {
-  if (building.floor === 'O') drawLightFloor(g); else spr(g, `fw_${(x + y) % 2}`);
+  if (building.gymDeco) gymFloor(g, x, y);
+  else if (building.floor === 'O') drawLightFloor(g); else spr(g, `fw_${(x + y) % 2}`);
+}
+// --- Areny: podłoga, baseny/lawa/przepaście, mostki i kable w barwach żywiołu Mistrza ---
+const gymKind = m => GYM_DECO[m.gymDeco][0];
+function gymFloor(g, x, y) {
+  const h = hash(x, y, 11);
+  spr(g, `gf_${gymKind(building)}_${h < 0.72 ? 0 : h < 0.93 ? 1 : 2}`);
+}
+const isHazard = ch => ch === 'P' || ch === '+';
+function drawCable(g, m, x, y) {
+  gymFloor(g, x, y);
+  const link = ch => ch === 'c' || ch === 'G' || ch === 'g';
+  const col = '#3a3a44', glow = '#ffd84a';
+  [[0, -1, 14, 0, 4, 16], [1, 0, 16, 14, 16, 4], [0, 1, 14, 16, 4, 16], [-1, 0, 0, 14, 16, 4]].forEach(([dx, dy, rx, ry, rw, rh]) => {
+    if (!link(tileOf(m, x + dx, y + dy))) return;
+    rect(g, rx, ry, rw, rh, col); rect(g, rx + (rw === 4 ? 1 : 0), ry + (rh === 4 ? 1 : 0), rw === 4 ? 2 : rw, rh === 4 ? 2 : rh, glow);
+  });
+  rect(g, 12, 12, 8, 8, col); rect(g, 14, 14, 4, 4, glow);
 }
 const bitsWE = (m, x, y, same) => (same(tileOf(m, x - 1, y)) ? 1 : 0) | (same(tileOf(m, x + 1, y)) ? 2 : 0);
 function roofAbove(m, x, y) {   // jaki dach jest nad tą ścianą (od niego zależą okna i drzwi)
@@ -100,7 +119,10 @@ function drawBase(g, m, x, y) {
     }
     case 'F': drawGround(g, x, y); spr(g, `fence_${bitsWE(m, x, y, ch => ch === 'F')}`); return;
     case 'o': spr(g, `fw_${(x + y) % 2}`); return;
-    case 'O': drawLightFloor(g); return;
+    case 'O': if (m.gymDeco) gymFloor(g, x, y); else drawLightFloor(g); return;
+    case 'P': spr(g, `gp_${gymKind(m)}_${maskOf(m, x, y, isHazard, false)}`); return;
+    case '+': spr(g, `gb_${gymKind(m)}_${isHazard(tileOf(m, x, y - 1)) && isHazard(tileOf(m, x, y + 1)) ? 'h' : 'v'}`); return;
+    case 'c': drawCable(g, m, x, y); return;
     case 'X': spr(g, `iw_${tileOf(m, x, y + 1) !== 'X' && tileOf(m, x, y + 1) !== 'E' ? 1 : 0}`); return;
     case 'r': floorUnder(g, x, y); spr(g, `rug_${maskOf(m, x, y, ch => ch === 'r')}`); return;
     case 't': floorUnder(g, x, y); spr(g, `table_${maskOf(m, x, y, ch => ch === 't')}`); return;
@@ -112,6 +134,7 @@ function drawBase(g, m, x, y) {
     case 'Q': floorUnder(g, x, y); spr(g, 'machine'); return;
     case 'E': floorUnder(g, x, y); spr(g, 'exit'); return;
     case 'm': floorUnder(g, x, y); spr(g, 'mat'); return;
+    case 'G': case 'g': floorUnder(g, x, y); return;
   }
   drawGround(g, x, y);
 }
@@ -129,6 +152,7 @@ function drawUpper(g, m, x, y) {
     case 'j': spr(g, 'bush'); return;
     case 'l': spr(g, 'hollow'); return;
     case 'S': spr(g, 'signpost'); return;
+    case 'G': case 'g': spr(g, `gd_${gymKind(m)}_${c === 'g' ? 1 : 0}`); return;   // ozdoba areny
     case 'W': if (tileOf(m, x - 1, y) !== 'W' && tileOf(m, x, y - 1) !== 'W') spr(g, 'fountain'); return;
     case 'U': case 'C': {   // znak na dole dachu, pośrodku budynku
       if (tileOf(m, x, y + 1) === c || tileOf(m, x - 1, y) === c) return;
@@ -141,7 +165,7 @@ function drawUpper(g, m, x, y) {
 const LEDGE_SPR = { v: 'd', '^': 'u', '<': 'l', '>': 'r' };
 const LEDGE_DIR = { v: 'down', '^': 'up', '<': 'left', '>': 'right' };
 const SOLID = new Set(['%', 'v', '^', '<', '>', 'l', '~', 'j', '#', 'T', 'Y', 'A', '&', 'H', 'R', 'U', 'C', 'Z', 'M', 'D', 'L', 'F', 'W', 'S', 'B',
-                       'X', 'K', 'k', 'V', 'b', 't', 'p', 'Q', 'E', 'q']);
+                       'X', 'K', 'k', 'V', 'b', 't', 'p', 'Q', 'E', 'q', 'G', 'g', 'P']);
 
 // Mapa jest rysowana raz, przy pierwszym wejściu
 function mapCanvas(m) {

@@ -320,6 +320,8 @@ function action() {
   }
   if (tile === 'B' && !state.leoBattle) return openDialog(closedRouteText());
   if (tile === '~') return goFishing();
+  if ((tile === 'G' || tile === 'g') && cur.gymDeco) return openDialog(GYM_DECO[cur.gymDeco][1]);
+  if (tile === 'P' && cur.gymDeco) return openDialog(GYM_HAZARD_TEXT[gymKind(cur)] || ['Nie da się tędy przejść.']);
   const t = TILE_TEXT[tile];
   if (t) openDialog(t);
 }
@@ -756,12 +758,15 @@ function render(time) {
 
 // --- efekty terenu ---
 function drawWinds(time, camX, camY) {
-  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5;
+  // w Arenie podłoga jest jasna jak chmurki, więc wiatr jest tu niebieski i wyraźniejszy
+  const gym = !!cur.gymDeco, n = gym ? 3 : 2;
+  ctx.strokeStyle = gym ? 'rgba(40,110,190,.85)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = gym ? 2 : 1.5;
   for (const k in cur.winds) {
     const [x, y] = k.split(',').map(Number), sx = x * TILE - camX, sy = y * TILE - camY;
     if (sx < -TILE || sy < -TILE || sx > SCREEN_W || sy > SCREEN_H) continue;
     const [dx, dy] = DV[cur.winds[k]];
-    for (let i = 0; i < 2; i++) {
+    if (gym) { ctx.fillStyle = `rgba(90,160,230,${0.16 + 0.06 * Math.sin(time * 4 + x + y)})`; ctx.fillRect(sx, sy, TILE, TILE); }
+    for (let i = 0; i < n; i++) {
       const o = ((time * 70 + hash(x, y, i) * 32) % 40) - 4, a = 6 + hash(x, y, i + 3) * 18;
       const px = sx + (dx ? (dx > 0 ? o : 32 - o) : a), py = sy + (dy ? (dy > 0 ? o : 32 - o) : a);
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - dx * 9, py - dy * 9); ctx.stroke();
