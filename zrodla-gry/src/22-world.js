@@ -437,9 +437,172 @@ function makeHouse(id, lines, exitTo, k) {
                 : ['XXXXXXXXXXXX', 'XkkkVooopbbX', 'XoooooooobbX', 'XoottooooooX', 'XoottrrooooX', 'XpooorrooooX', 'XoooooooooKX', 'XXXXXEXXXXXX'],
     warps: { '5,7': exitTo }, npcs: pet ? [who, pet] : [who] });
 }
+// układ Zamku Cienia (dawny wspólny układ Aren)
 const GYM_ROWS = ['XXXXXXXXXXXXXX', 'XKpOOOOOOOOpKX', 'XOOOOOrrOOOOOX', 'XOOOOOrrOOOOOX', 'XOOOOOrrOOOOOX', 'XpOOOOrrOOOOpX',
   'XOOOOOrrOOOOOX', 'XOOOOOrrOOOOOX', 'XOOOOOrrOOOOOX', 'XOOOOOrrOOOOOX', 'XpOOOOrrOOOOpX', 'XOOOOOrrOOOOOX',
   'XOOOOOrrOOOOOX', 'XXXXXXEXXXXXXX'];
+// Każda Arena ma własny układ. Znaki: O podłoga żywiołu, G/g ozdoby (dwa rodzaje),
+// P basen / lawa / przepaść (nie do przejścia), + mostek nad nią, c kabel na podłodze,
+// I lód (ślizg), r dywan. Wejście zawsze w (6,13), gracz staje na (6,12).
+// helpers: [x, y, kierunek] dwóch pomocników, leader: [x, y], winds: podmuchy {"x,y": kierunek}
+// prostokąty podmuchów [x0, x1, y0, y1, kierunek] → { "x,y": kierunek }
+function windBox(list) {
+  const w = {};
+  for (const [x0, x1, y0, y1, d] of list) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) w[x + ',' + y] = d;
+  return w;
+}
+const GYM_LAYOUTS = {
+  // kręta ścieżka między kopcami kamieni
+  'Kamienny': { leader: [6, 2], helpers: [[12, 8, 'left'], [1, 5, 'right']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XgGOOOOOOOGgGX',
+    'XGOOOOOOOOOOgX',
+    'XOOOOOOOOOOOOX',
+    'XgGGgGGgOOOOOX',
+    'XOOOOOOOOOOOOX',
+    'XOOOOOOOOOOOOX',
+    'XOOOOOgGgGGgGX',
+    'XOOOOOOOOOOOOX',
+    'XOOOOOOOOOOOOX',
+    'XgGgOOOOOgGgGX',
+    'XGOOOOOOOOOOgX',
+    'XgOOOOOOOOOOGX',
+    'XXXXXXEXXXXXXX'] },
+  // chmurne wysepki nad przepaścią, wiszące mostki i podmuchy wiatru
+  'Latający': { leader: [6, 2], helpers: [[12, 6, 'left'], [1, 7, 'right']],
+    // podmuchy: wiatr przy wejściu niesie do pierwszego mostka, na wysepkach spycha w bok,
+    // a nad mostkiem dmucha w poprzek (mostek trzyma, więc tylko straszy)
+    winds: windBox([[4, 10, 10, 10, 'left'], [8, 11, 12, 12, 'right'], [4, 5, 7, 7, 'left'], [9, 11, 7, 7, 'right'],
+                    [4, 8, 3, 3, 'right'], [6, 8, 6, 6, 'down']]), rows: [
+    'XXXXXXXXXXXXXX',
+    'XPPPgOOOOGPPPX',
+    'XPPPOOOOOOPPPX',
+    'XPPPOOOOOOPPPX',
+    'XPPPPPPPP+PPPX',
+    'XPPPPPPPOOOOgX',
+    'XGOOOO+++OOOOX',
+    'XOOOOOPPPOOOGX',
+    'XOgOOOPPPPPPPX',
+    'XPP+PPPPPPPPPX',
+    'XOOOOOOOOOOOgX',
+    'XGOOOOOOOOOOOX',
+    'XgOOOOOOOOOOGX',
+    'XXXXXXEXXXXXXX'] },
+  // basen z pomostami
+  'Wodny': { leader: [6, 2], helpers: [[11, 9, 'left'], [4, 5, 'right']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XgGOOOOOOOOGgX',
+    'XOOOOOOOOOOOOX',
+    'XPPPPPPPP+PPPX',
+    'XPPPPPPPP+PPPX',
+    'XPPgOOOOOOOPPX',
+    'XPPOOOOOOOGPPX',
+    'XPP+PPPPPPPPPX',
+    'XPP+PPPPPPPPPX',
+    'XPPOOOOOOOOOPX',
+    'XPPPPPPPPP+PPX',
+    'XGOOOOOOOOOOgX',
+    'XgOOOOOOOOOOGX',
+    'XXXXXXEXXXXXXX'] },
+  // kryształowy romb – jeden pomocnik czeka w środku
+  'Kryształowy': { leader: [6, 2], helpers: [[6, 5, 'down'], [1, 4, 'down']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XgGOOOOOOOOGgX',
+    'XGOOOOOOOOOOGX',
+    'XOOOOOGgOOOOOX',
+    'XOOOOgOOGOOOOX',
+    'XOOOGOOOOgOOOX',
+    'XOOgOOOOOOGOOX',
+    'XOOGOOOOOOgOOX',
+    'XOOOgOOOOGOOOX',
+    'XOOOOGOOgOOOOX',
+    'XgOOOOOOOOOOGX',
+    'XGOOOOOOOOOOgX',
+    'XOgOOOOOOOOGOX',
+    'XXXXXXEXXXXXXX'] },
+  // rzeki lawy i kamienne kładki
+  'Ognisty': { leader: [6, 2], helpers: [[12, 7, 'left'], [1, 4, 'right']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XgOOGOOOOGOOgX',
+    'XOOOOOOOOOOOOX',
+    'XPPPPPPPPPP+PX',
+    'XOOOOOOOOOOOPX',
+    'XOOGOOOOOOgPPX',
+    'XP+PPPPPPPPPPX',
+    'XOOOOOOOOOOOOX',
+    'XOOgOOOPPOOOGX',
+    'XPPPPPPPPP+PPX',
+    'XPOOOOOOOOOOOX',
+    'XPgOOOOOOOOGOX',
+    'XPPOOOOOOOOOgX',
+    'XXXXXXEXXXXXXX'] },
+  // obwód: cewki połączone kablami, akumulatory pod ścianami
+  'Elektryczny': { leader: [6, 2], helpers: [[2, 6, 'right'], [11, 9, 'left']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XGgOOOOOOOOgGX',
+    'XOOOOOOOOOOOOX',
+    'XOOOOOOOOOOOOX',
+    'XOOgccccccgOOX',
+    'XOOcOOcOOOcOOX',
+    'XGOcOOgOOOcOGX',
+    'XOOcOOcOOOcOOX',
+    'XOOgccccccgOOX',
+    'XOOOOOOOOOOOOX',
+    'XOOOOOOOOOOOOX',
+    'XGOOOOOOOOOOGX',
+    'XOOOOOOOOOOOOX',
+    'XXXXXXEXXXXXXX'] },
+  // gwiezdna ścieżka nad nocnym niebem
+  'Gwiezdny': { leader: [6, 2], helpers: [[4, 6, 'down'], [4, 10, 'up']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XPPPPgOOGPPPPX',
+    'XPPPPOOOOPPPPX',
+    'XGPPPOOOOPPPgX',
+    'XPPPPPPPOPPPPX',
+    'XPPPPPPPOOOOPX',
+    'XPPPOPPPPPPOPX',
+    'XGOOOOOOOOOOPX',
+    'XPOPPPPPPPgPPX',
+    'XPOOOOOPPPPPPX',
+    'XPPPOPOPPPPPPX',
+    'XGPPPPOPPPPPgX',
+    'XPPPPPOPPPPPPX',
+    'XXXXXXEXXXXXXX'] },
+  // lodowa tafla – trzeba się ślizgać od bałwanka do bałwanka
+  // (najkrótsza droga do Mistrza: 9 ruchów; sprawdzone, że z każdego miejsca da się wrócić)
+  'Lodowy': { leader: [6, 2], helpers: [[12, 7, 'left'], [1, 8, 'up']], rows: [
+    'XXXXXXXXXXXXXX',
+    'XgOOOOOOOOOOGX',
+    'XOOOOOOOOOOOOX',
+    'XGIgGGgGGgGGgX',
+    'XIIGIIIIIGIIIX',
+    'XIIIIIIIIIIIIX',
+    'XIIGIIIIIIIIIX',
+    'XIIIIIIIgGIIOX',
+    'XOGIIIIIIIIIIX',
+    'XIIIIIIIIIIIIX',
+    'XIIIIIIIIIIIIX',
+    'XOOOOOOOOOOOOX',
+    'XGOOOOOOOOOOgX',
+    'XXXXXXEXXXXXXX'] },
+};
+// ozdoby aren: nazwa grafiki i opis po podejściu
+const GYM_HAZARD_TEXT = {
+  woda: ['Basen jest głęboki. Lepiej iść po pomostach.'],
+  ogien: ['Lawa bulgocze i syczy. Ani kroku dalej!'],
+  wiatr: ['Pod chmurkami widać daleko w dole dachy Molinos. Ojej!'],
+  gwiazda: ['Nocne niebo bez końca. Ścieżka z gwiazd prowadzi dalej.'],
+};
+const GYM_DECO = {
+  'Kamienny':    ['kamien',   ['Kopiec ciężkich głazów. Ktoś tu bardzo lubi kamienie.']],
+  'Latający':    ['wiatr',    ['Wiatraczek kręci się, choć nie czuć wiatru. Tu rządzą skrzydła i powietrze.']],
+  'Wodny':       ['woda',     ['Chlup! Woda szumi i pachnie morzem.', 'Mistrzyni chyba uwielbia pływać.']],
+  'Kryształowy': ['krysztal', ['Fioletowe kryształy lśnią i dzwonią cichutko.']],
+  'Ognisty':     ['ogien',    ['Płomienie buchają gorącem. Uff, ale tu ciepło!']],
+  'Elektryczny': ['prad',     ['Bzzzt! Powietrze aż trzeszczy od iskier.', 'Lepiej nie dotykać.']],
+  'Gwiezdny':    ['gwiazda',  ['Gwiazdy migoczą nawet w środku dnia. Mistrzyni patrzy w niebo.']],
+  'Lodowy':      ['lod',      ['Brrr! Lód jest zimny jak w zamrażarce.', 'Tu nawet bałwanki czują się jak w domu.']],
+};
 function lightOf(type) { const [h, s] = TYPE_HUE[type]; return [hsl(h, s * 0.5, 90), hsl(h, s * 0.5, 84)]; }
 
 // Mistrzowie Aren i ich pomocnicy
@@ -447,16 +610,17 @@ function makeGym(ci, city, id, exitTo) {
   const G = city.gym;
   const badgeNo = state_badgeIndex(ci);
   const sum = team => team.reduce((a, t) => a + t[1], 0);
+  const L = GYM_LAYOUTS[G.type];
   const helpers = G.trainers.map(([name, team], k) => addNpc(`${id}_t${k}`, {
-    x: k ? 10 : 3, y: k ? 5 : 9, dir: k ? 'left' : 'right', name,
+    x: L.helpers[k][0], y: L.helpers[k][1], dir: L.helpers[k][2], name,
     trainer: { team, money: sum(team) * 30, challenge: ['Zanim zmierzysz się z Mistrzem, musisz pokonać mnie!'],
       lose: ['Jesteś gotowa na Mistrza!'], after: [`Powodzenia w walce z: ${G.leader}!`] } }));
-  const leader = addNpc(`${id}_leader`, { x: 6, y: 2, dir: 'down', name: G.leader, long: ci % 2 === 1, wait: true,
+  const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, long: ci % 2 === 1, wait: true,
     trainer: { team: G.team, money: sum(G.team) * 60, needs: helpers, challenge: G.hello, lose: G.lost, reward: { [TYPE_ITEM[G.type]]: 1 },
       after: ['Ruszaj dalej! Kolejna Arena już czeka.'],
       onWin: () => { if (!state.badges.includes(badgeNo)) state.badges.push(badgeNo); },
       winExtra: [`Dostajesz ${G.badge}!`] } });
-  interior(id, { name: `Arena – ${city.name}`, floor: 'O', floorColor: lightOf(G.type), rows: GYM_ROWS,
+  interior(id, { name: `Arena – ${city.name}`, floor: 'O', floorColor: lightOf(G.type), rows: L.rows, gymDeco: G.type, winds: L.winds || null,
     warps: { '6,13': exitTo }, npcs: [...helpers, leader] });
 }
 // przedmiot wzmacniający dany żywioł
