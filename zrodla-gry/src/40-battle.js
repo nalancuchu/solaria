@@ -189,7 +189,10 @@ function attack(side, moveId) {
   if (!canAct(side)) return null;
   say(`${side === 'me' ? CREATURES[att.id].name : foeLabel()} używa: ${mv.name}!`);
   const selfOnly = mv.status && !mv.foe;
-  if (!selfOnly && Math.random() * 100 >= mv.acc * accMult(battle.stages[side].acc)) { say('Pudło! Atak nie trafił.'); return null; }
+  if (!selfOnly && Math.random() * 100 >= mv.acc * accMult(battle.stages[side].acc)) {
+    push({ anim: moveId, side, miss: true }); say('Pudło! Atak nie trafił.'); return null;
+  }
+  if (!mv.heal || att.hp < statsOf(att).maxHp) push({ anim: moveId, side });   // leczenie przy pełnym zdrowiu nic nie robi
   if (mv.status) { useStatusMove(side, mv); return null; }
   const { dmg, eff } = damage(att, def, mv);
   const wasFull = def.hp >= statsOf(def).maxHp;
@@ -269,7 +272,7 @@ function foeFainted() {
     push({ fn: () => { b.view.foe = next; b.show.foe = next.hp; b.faint.foe = 0; b.showStages.foe = freshStages(); b.showCond.foe = null; } });
     return;
   }
-  say(b.wild ? (b.legend ? `${CREATURES[b.foe.id].name} odlatuje... Może jeszcze wróci?` : 'Wygrana! Dziki Solek ucieka do trawy.') : 'Wygrana!');
+  say(b.wild ? (b.legend ? `${CREATURES[b.foe.id].name} odlatuje... Może jeszcze wróci?` : `Wygrana! Dziki Solek ucieka do ${b.fished ? 'wody' : 'trawy'}.`) : 'Wygrana!');
   push({ end: true });
 }
 function meFainted() {
@@ -366,6 +369,7 @@ MODE_KEYS.battle = function battleKey(e) {
     }
     return;
   }
+  if (b.cur && b.cur.anim && isOk(e) && !e.repeat) { b.cur.t = 99; return; }   // Enter pomija animację ataku
   if (!b.menu) return;
   if (b.menu === 'bag') {
     b.sel = listNav(e, b.sel, ownedItems().length);
@@ -420,6 +424,7 @@ function updateBattle(dt) {
   it.t += dt;
   if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + dt * 55); return; }
   if (it.fn) { it.fn(); b.cur = null; return; }
+  if (it.anim) { b.anim = it; if (it.t > moveAnim(it.anim).dur) { b.anim = null; b.cur = null; } return; }
   if (it.shake) { b.shake = it.shake; if (it.t > 0.45) { b.shake = null; b.cur = null; } return; }
   if (it.hp) {
     const c = b.show[it.hp], step = dt * Math.max(25, statsOf(b.view[it.hp]).maxHp * 0.8);
@@ -477,17 +482,22 @@ function renderBattle(time) {
                           ctx.fillStyle = bg[4]; ctx.beginPath(); ctx.ellipse(x, y - 2, rx - 6, rx * 0.24 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
   }
   const slide = (1 - b.intro) * 300;
-  pad(350 + slide, 128, 72); pad(130 - slide, 252, 82);
+  const V = b.view, fc = CREATURES[V.foe.id], mc = CREATURES[V.me.id], meSize = Math.round(mc.size * 1.2);
+  const an = b.anim, af = an && animFrame(an, { me: meSize, foe: fc.size }), quake = af ? animQuake(af) : 0;   // animacja ataku
+  pad(350 + slide, 128 + quake, 72); pad(130 - slide, 252 + quake, 82);
   const drawMon = (side, c, cx, bottom, size, flip) => {
     if (b.faint[side] >= 1) return;
     let ox = 0;
     if (b.shake === side) { ox = Math.sin(time * 60) * 4; if (Math.floor(time * 16) % 2) return; }
     ctx.save(); ctx.globalAlpha = 1 - b.faint[side];
+    if (af) {
+      const o = animBody(an, af, side), my = bottom - size / 2;
+      ctx.translate(cx + o.x, my + o.y + quake); ctx.rotate(o.rot || 0); ctx.scale(o.s || 1, o.s || 1); ctx.translate(-cx, -my);
+    }
     ctx.translate(cx - size / 2 + ox + (flip ? size : 0), bottom - size + b.faint[side] * 30);
     if (flip) ctx.scale(-1, 1);
     ctx.drawImage(c.img, 0, 0, size, size); ctx.restore();
   };
-  const V = b.view, fc = CREATURES[V.foe.id], mc = CREATURES[V.me.id];
   if (!b.ball && !b.caught) drawMon('foe', fc, 350 + slide, 134, fc.size, false);
   if (b.ball) {
     const bt = b.ball.t;
@@ -498,7 +508,8 @@ function renderBattle(time) {
     if (b.caught) { ctx.fillStyle = '#ffd447'; [[-22, -18], [20, -22], [26, 6]].forEach(([dx, dy]) => {
       ctx.fillRect(bx + dx - 1, by + dy - 4, 3, 9); ctx.fillRect(bx + dx - 4, by + dy - 1, 9, 3); }); }
   }
-  drawMon('me', mc, 130 - slide, 262, Math.round(mc.size * 1.2), true);
+  drawMon('me', mc, 130 - slide, 262, meSize, true);
+  if (af) drawMoveAnim(af);
   if (b.fx) {   // strzałki przy zmianie statystyk, iskierki przy leczeniu
     const f = b.fx, k = Math.min(1, f.t / 0.7), cx = f.fx === 'me' ? 130 : 350, base = f.fx === 'me' ? 230 : 110;
     const col = f.heal ? '#3cc45a' : f.up ? '#ff8a2a' : '#3a7bd0';
@@ -557,6 +568,8 @@ function renderBattle(time) {
     if (b.cur.shown >= b.cur.say.length && Math.floor(time * 2.5) % 2 === 0) {
       ctx.fillStyle = '#c0501f'; ctx.beginPath(); ctx.moveTo(SCREEN_W - 34, by + 56); ctx.lineTo(SCREEN_W - 22, by + 56); ctx.lineTo(SCREEN_W - 28, by + 64); ctx.fill();
     }
+  } else if (b.cur && b.cur.anim) {
+    text(`${MOVES[b.cur.anim].name}!`, 24, by + 14, 'bold 15px', '#2a1f14');
   } else if (b.menu === 'main') {
     text(`Co zrobi ${mc.name}?`, 24, by + 16, 'bold 15px', '#2a1f14');
     drawGrid(MAIN_MENU.map(t => ({ t })), b.sel, SCREEN_W - 236, by + 6, 220);
