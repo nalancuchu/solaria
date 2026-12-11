@@ -3178,7 +3178,7 @@ function orientMap(m, dir) {
 }
 // Dom odpoczynku przy trasie (gospoda): ktoś leczy Solki
 function makeRest(id, R, m, door) {
-  const host = addNpc(id + '_host', { x: 3, y: 2, dir: 'down', name: R.host, long: true, pal: R.pal,
+  const host = addNpc(id + '_host', { x: 3, y: 2, dir: 'down', name: R.host, pal: R.pal,
     talk: () => ({ lines: R.lines, opts: { onEnd: healTeam } }) });
   const npcs = [host];
   if (R.pet) npcs.push(petNpc(id + '_pet', R.pet, 4, 2, 'down', 'Mruu...'));
@@ -3308,39 +3308,28 @@ function checkRoute(m, sideA, sideB) {
 //  ŚWIAT: postacie, 12 miast, 11 tras, Areny, Klub Cienia, Wielki Turniej
 // =====================================================================
 const NPCS = {};
-const NPC_PALS = [
-  { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
-  { h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e07a3a', b: '#5a4a8a', k: '#333' },
-  { h: '#1b1b1b', s: '#c98d64', e: '#222', r: '#d94a6a', b: '#333', k: '#5a3216' },
-  { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
-  { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
-  { h: '#8a3a1a', s: '#d9a27a', e: '#222', r: '#f2c230', b: '#7a5230', k: '#333' },
-  { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#2fae9a', b: '#1f5a50', k: '#333' },
-  { h: '#5a3a22', s: '#b07a52', e: '#222', r: '#ffffff', b: '#3a3a4a', k: '#222' },
-];
-const SHADOW_PAL = { h: '#222', s: '#e8c0a0', e: '#e8453a', r: '#2a2238', b: '#3a3050', k: '#111' };
 function addNpc(id, def) {
-  const h = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
-  NPCS[id] = Object.assign({ id, dir: 'down', long: h % 2 === 0, pal: NPC_PALS[h % NPC_PALS.length] }, def);
+  NPCS[id] = Object.assign({ id, dir: 'down' }, def);   // wygląd: 23-wyglad.js
   return id;
 }
+const residentName = (lines, n) => /łam\b/.test(lines.join(' ')) || n % 2 ? 'Mieszkanka' : 'Mieszkaniec';
 const leoName = () => 'Leo';
 const rivalAt = stage => lineStage(state.rival || 'torus', stage);
 
 // --- Postacie z Miasteczka Naranja i Trasy 1 ---
-addNpc('mama', { x: 3, y: 2, name: 'Mama', long: true,
+addNpc('mama', { x: 3, y: 2, name: 'Mama',
   pal: { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => state.starter
     ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
     : ['Dzień dobry, kochanie! Wyspałaś się?', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
-addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo', long: true,
+addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d08a3a', b: '#7a5230', k: '#333' },
   talk: () => state.leoBattle
     ? ['Leo ciągle opowiada o Waszych walkach!', 'Mówi, że kiedyś zostanie Mistrzem Solarii.']
     : ['Leo wybiegł do laboratorium z samego rana.', 'Zawsze musi być pierwszy! Nawet śniadania nie zjadł...'] });
-addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa', long: true,
+addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa',
   pal: { h: '#eeeeee', s: '#f2c29b', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
   talk: () => {
     if (!state.cake) { state.cake = true; state.bag.sok++; save();
@@ -3348,7 +3337,7 @@ addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa', long: true,
               'Dostajesz kawałek ciasta i sok pomarańczowy!']; }
     return ['Smakowało ciasto? Zajrzyj jeszcze kiedyś!'];
   } });
-addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta', long: true,
+addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta',
   pal: { h: '#d8d8d8', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#6a7f99', k: '#333' },
   talk: () => {
     if (state.starter) {
@@ -3366,7 +3355,7 @@ addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta', long: true,
               'Na stole leżą trzy Solkule. W każdej śpi młody Solek.', 'Wybierz jednego. To będzie Twój pierwszy przyjaciel!']; }
     return ['Podejdź do stołu i obejrzyj Solkule. Nie spiesz się!'];
   } });
-addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo', long: false,
+addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo',
   pal: { h: '#1b1b1b', s: '#d9a27a', e: '#222', r: '#2f7fd8', b: '#444444', k: '#c0392b' },
   hideIf: () => state.badges.length > 0,
   talk: () => {
@@ -3378,19 +3367,19 @@ addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo', long: false,
     lines.push('Walczymy jeszcze raz?');
     return { lines, opts: { choice: ['Tak, walczymy!', 'Nie teraz'], onChoice: i => { if (i === 0) startLeoBattle(); } } };
   } });
-addNpc('paco', { x: 12, y: 6, dir: 'left', name: 'Ogrodnik Paco', long: false,
+addNpc('paco', { x: 12, y: 6, dir: 'left', name: 'Ogrodnik Paco',
   pal: { h: '#5a3a22', s: '#d9a27a', e: '#222', r: '#6a8f3a', b: '#7a5230', k: '#333' },
   trainer: { team: [['pomaranczka', 3]], reward: { sok: 1 },
     challenge: ['Hej! Ten gaj to mój ogród!', 'Zobaczmy, czy Twój Solek jest silny jak stare drzewo oliwne!'],
     lose: ['Ojej, moje oliwki! Wygrałaś uczciwie.', 'Weź sok pomarańczowy. Leczy Solki w czasie walki!'],
     after: ['Dbaj o drzewa, dobrze?', 'W wysokiej trawie mieszkają dzikie Solki.'] } });
-addNpc('lola', { x: 16, y: 27, dir: 'left', name: 'Dziewczynka Lola', long: true,
+addNpc('lola', { x: 16, y: 27, dir: 'left', name: 'Dziewczynka Lola',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#ff6b8b', b: '#8e5bd0', k: '#333' },
   trainer: { team: [['sjestus', 3], ['kamyczak', 4]], reward: { solkula: 2 },
     challenge: ['Mój Sjestuś właśnie się obudził!', 'Walczymy? Walczymy!'],
     lose: ['Ooo, jesteś naprawdę dobra!', 'Masz, weź 2 Solkule. Złap sobie nowego przyjaciela!'],
     after: ['Sjestuś znowu zasnął...', 'Wiesz, że Kamyczaki są twarde, ale boją się roślin i wody?'] } });
-addNpc('oliwia', { x: 4, y: 31, dir: 'right', name: 'Babcia Oliwia', long: true,
+addNpc('oliwia', { x: 4, y: 31, dir: 'right', name: 'Babcia Oliwia',
   pal: { h: '#e8e8e8', s: '#f0c09a', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
   talk: () => ({ lines: ['Och, zmęczone Solki? Usiądźcie przy mnie pod drzewem.', 'Mam tu oliwki i chłodną wodę...',
     'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }) });
@@ -3677,7 +3666,7 @@ function tradeTalk(npcId, T) {
     } } };
 }
 function makeHeal(id, cityName, exitTo, ci) {
-  const nurse = addNpc(id + '_nurse', { x: 7, y: 2, name: 'Pielęgniarka Sola', long: true,
+  const nurse = addNpc(id + '_nurse', { x: 7, y: 2, name: 'Pielęgniarka Sola',
     pal: { h: '#ff8fb1', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#ff8fb1', k: '#333' },
     talk: () => ({ lines: ['Witaj w Domu Uzdrowiciela!', 'Zajmę się Twoimi Solkami. Połóż ich Solkule na maszynie...'],
       opts: { onEnd: () => startHealAnim(() => {
@@ -3692,7 +3681,7 @@ function makeHeal(id, cityName, exitTo, ci) {
     npcs.push(petNpc(id + '_gosc_pet', V[1], 3, 7, 'left'));
   }
   // Pani Zapominajka (tylko w Alcantarze)
-  if (ci === 2) npcs.push(addNpc('zapominajka', { x: 12, y: 4, dir: 'down', name: 'Pani Zapominajka', long: true,
+  if (ci === 2) npcs.push(addNpc('zapominajka', { x: 12, y: 4, dir: 'down', name: 'Pani Zapominajka',
     pal: { h: '#d8d8e8', s: '#f0c09a', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
     talk: () => ({ lines: ['Witaj, kochanie! Jestem Zapominajka. Pomagam Solkom porządkować ruchy.',
       'Mogę sprawić, że Solek zapomni ruch. Albo przypomnę mu taki, który kiedyś znał lub mógł poznać. Za darmo!', 'Co robimy?'],
@@ -3724,7 +3713,7 @@ function makeHeal(id, cityName, exitTo, ci) {
              '0,4': { lines: ['Na ścianie wisi wielka Mapa Solarii.'], opts: { onEnd: () => openWorldMap('world') } } } });
 }
 function makeShop(id, cityName, exitTo) {
-  const clerk = addNpc(id + '_clerk', { x: 4, y: 2, name: 'Sprzedawca', long: false,
+  const clerk = addNpc(id + '_clerk', { x: 4, y: 2, name: 'Sprzedawca',
     pal: { h: '#3a2a1a', s: '#e8b48a', e: '#222', r: '#3aa3b0', b: '#2a4f5a', k: '#333' },
     talk: () => ({ lines: ['Dzień dobry! Czego potrzebujesz?'], opts: { onEnd: () => openShop() } }) });
   interior(id, { name: `Sklep – ${cityName}`, floor: 'O', floorColor: ['#e6f3f5', '#d6e9ec'],
@@ -3735,7 +3724,7 @@ const HOUSE_PETS = ['kicek', 'kundelek', 'sjestus', 'pluszak', 'mchowik', 'cmisi
 const HOUSE_SOUNDS = ['Mi-mi!', 'Hau!', 'Pip-pip!', 'Mruu...', 'Chrrr... (śpi)', 'Bzz!', 'Kiii!'];
 let housePetN = 0;
 function makeHouse(id, lines, exitTo, k) {
-  const who = addNpc(id + '_npc', { x: k % 2 ? 6 : 3, y: 2, dir: 'down', name: 'Mieszkaniec', talk: () => lines });
+  const who = addNpc(id + '_npc', { x: k % 2 ? 6 : 3, y: 2, dir: 'down', name: residentName(lines, k), talk: () => lines });
   const hn = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
   const pet = hn % 3 !== 0 ? petNpc(id + '_pet', HOUSE_PETS[housePetN++ % HOUSE_PETS.length], k % 2 ? 7 : 4, 2, 'down', HOUSE_SOUNDS[hn % HOUSE_SOUNDS.length]) : null;
   interior(id, { name: 'Dom', floor: 'o',
@@ -3921,7 +3910,7 @@ function makeGym(ci, city, id, exitTo) {
     x: L.helpers[k][0], y: L.helpers[k][1], dir: L.helpers[k][2], name,
     trainer: { team, money: sum(team) * 30, challenge: ['Zanim zmierzysz się z Mistrzem, musisz pokonać mnie!'],
       lose: ['Jesteś gotowa na Mistrza!'], after: [`Powodzenia w walce z: ${G.leader}!`] } }));
-  const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, long: ci % 2 === 1, wait: true,
+  const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, wait: true,
     trainer: { team: G.team, money: sum(G.team) * 60, needs: helpers, challenge: G.hello, lose: G.lost, reward: { [TYPE_ITEM[G.type]]: 1 },
       after: ['Ruszaj dalej! Kolejna Arena już czeka.'],
       onWin: () => { if (!state.badges.includes(badgeNo)) state.badges.push(badgeNo); },
@@ -4000,7 +3989,7 @@ function buildCity(ci) {
   // mieszkańcy
   city.people.forEach((lines, k) => {
     const [x, y] = PEOPLE_SPOTS[k];
-    m.npcs.push(addNpc(`${id}_p${k}`, { x, y, dir: ['down', 'left', 'up'][k], name: 'Mieszkaniec', talk: () => lines }));
+    m.npcs.push(addNpc(`${id}_p${k}`, { x, y, dir: ['down', 'left', 'up'][k], name: residentName(lines, ci + k), talk: () => lines }));
   });
   const CITY_PETS = { 2: 'kundelek', 3: 'wiatrakon', 4: 'mewka', 5: 'kastanietka', 6: 'lampionek', 7: 'swietlik', 8: 'grzybus', 9: 'gwiazdusia', 10: 'cienius', 11: 'sniezynek', 12: 'glazik' };
   if (CITY_PETS[ci]) m.npcs.push(petNpc(`${id}_pet`, CITY_PETS[ci], 9, 8, 'left', ['Hau!', 'Fiu-fiu!', 'Kiii!', 'Dzyń!', 'Pff!'][ci % 5]));
@@ -4285,7 +4274,7 @@ function transposeMap(m) {
 //  KLUB CIENIA, LEO, TURNIEJ, LEGENDY
 // =====================================================================
 function leoHQ() {
-  return addNpc('leo_hq', { x: 3, y: 4, dir: 'right', name: 'Leo', long: false, pal: LEO_PAL,
+  return addNpc('leo_hq', { x: 3, y: 4, dir: 'right', name: 'Leo',
     talk: () => {
       if (state.beaten.sombra) return ['Słyszałaś ten śpiew? To Lunaria! Wiedziałem, że damy radę!',
         'Kiedyś myślałem, że najważniejsze to być lepszym od Ciebie.', 'A teraz wiem, że razem jesteśmy najlepsi. Ale na Turnieju i tak Cię pokonam! Hehe.'];
@@ -4295,10 +4284,10 @@ function leoHQ() {
     } });
 }
 function makeHQ(id, exitTo) {
-  const grunt = (k, x, y, dir, team) => addNpc(`${id}_g${k}`, { x, y, dir, name: 'Członek Klubu Cienia', pal: SHADOW_PAL, long: k % 2 === 0,
+  const grunt = (k, x, y, dir, team) => addNpc(`${id}_g${k}`, { x, y, dir, name: 'Członek Klubu Cienia',
     trainer: { team, money: 900, challenge: ['Stój! Tu nie wolno wchodzić!', 'Klub Cienia nie lubi gości!'],
       lose: ['Ojej... Szefowa nie będzie zadowolona.'], after: ['Szefowa Sombra jest na samej górze...'] } });
-  const boss = addNpc('sombra', { x: 6, y: 2, dir: 'down', name: 'Szefowa Sombra', long: true, wait: true, hideIf: () => !!state.beaten.sombra,
+  const boss = addNpc('sombra', { x: 6, y: 2, dir: 'down', name: 'Szefowa Sombra', wait: true, hideIf: () => !!state.beaten.sombra,
     pal: { h: '#5a2a7a', s: '#e8c0a0', e: '#e8453a', r: '#1a1424', b: '#3a3050', k: '#111' },
     trainer: { needs: [`${id}_g0`, `${id}_g1`], team: [['mroczek', 43], ['zmierzchun', 44], ['czarnymruk', 44], ['cieniowaz', 45], ['mroczek', 46]], money: 4000,
       challenge: ['Więc to Ty pokonałaś moich ludzi?', 'Wiesz, skąd jestem? Z Luny. Z miasta wiecznej nocy.',
@@ -4330,11 +4319,10 @@ function makeTournament(id, exitTo) {
     ['Mistrz Ramón', [['plomieniogar', 55], ['fajerwerk', 55], ['burzokrol', 55], ['gromopies', 55], ['slonecznyptak', 56]], 'Ogień i błyskawice! Gotowa?'],
   ];
   const spots = [[1, 18, 'right'], [5, 14, 'left'], [1, 10, 'right'], [5, 6, 'left']];
-  const npcs = masters.map(([name, team, hello], k) => addNpc(`master${k}`, { x: spots[k][0], y: spots[k][1], dir: spots[k][2], name, long: k % 2 === 0,
-    pal: NPC_PALS[(k * 3 + 1) % NPC_PALS.length],
+  const npcs = masters.map(([name, team, hello], k) => addNpc(`master${k}`, { x: spots[k][0], y: spots[k][1], dir: spots[k][2], name,
     trainer: { team, money: 5000, healAfter: true, challenge: ['Witaj na Wielkim Turnieju Solarii!', hello], lose: ['Jesteś wspaniała! Idź dalej.'],
       after: ['Następny Mistrz czeka wyżej.'] } }));
-  npcs.push(addNpc('aurora', { x: 3, y: 2, dir: 'down', name: 'Mistrzyni Aurora', long: true, wait: true,
+  npcs.push(addNpc('aurora', { x: 3, y: 2, dir: 'down', name: 'Mistrzyni Aurora', wait: true,
     pal: { h: '#f2e6b0', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#d4a020', k: '#333' },
     trainer: { needs: ['master0', 'master1', 'master2', 'master3'], team: [['konstelacja', 56], ['selenis', 56], ['flamencoperz', 57], ['wichrolot', 57], ['krabotwierdza', 57], ['ametystor', 58]], money: 10000,
       challenge: ['Więc to Ty! Słyszałam o Tobie wiele dobrego.', 'Jestem Aurora, Mistrzyni Solarii.', 'Pokaż mi, jak bardzo kochasz swoje Solki!'],
@@ -4347,9 +4335,8 @@ function makeTournament(id, exitTo) {
     warps: { '3,23': exitTo }, npcs });
 }
 // Spotkania z Leo w drodze
-const LEO_PAL = { h: '#1b1b1b', s: '#d9a27a', e: '#222', r: '#2f7fd8', b: '#444444', k: '#c0392b' };
 function leoMeet(id, map, x, y, dir, teamFn, hello, bye, reward) {
-  addNpc(id, { x, y, dir, name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.beaten[id],
+  addNpc(id, { x, y, dir, name: 'Leo', hideIf: () => !!state.beaten[id],
     trainer: { team: teamFn, money: 0, challenge: hello, lose: bye, after: bye, noWhiteoutHeal: true, leo: true, reward } });
   if (map) MAPS[map].npcs.push(id);
 }
@@ -4367,7 +4354,7 @@ addNpc('cwirek_zgubiony', { name: 'Ćwirek', creature: 'cwirek', pet: true, hide
   talk: () => ({ lines: ['Ćwirek: Ćwir? Ćwir-ćwir!', 'Ćwirek ma na nóżce niebieską wstążkę. Ktoś go chyba szuka!', 'Ćwirek siada Ci na ramieniu. Zabierzesz go do Molinos?'],
     opts: { onEnd: () => { state.flags.cwirek_found = true; save(); } } }) });
 // Trasa 4: listonosz z listem do latarnika
-addNpc('listonosz', { name: 'Listonosz Correo', long: false,
+addNpc('listonosz', { name: 'Listonosz Correo',
   pal: { h: '#5a3a22', s: '#d9a27a', e: '#222', r: '#f2c230', b: '#2a4f8a', k: '#333' },
   talk: () => {
     if (state.flags.list) return state.flags.latarenka ? ['Faro dostał list? To dobrze. Wiatr tutaj zwiewa mi czapkę co pięć minut!']
@@ -4380,16 +4367,16 @@ addNpc('listonosz', { name: 'Listonosz Correo', long: false,
 leoMeet('leo2', null, 0, 0, 'up', () => [[rivalAt(1), 18], ['cwirek', 16]],
   ['Hej! Wreszcie Cię dogoniłem!', 'Mój Solek urósł. Zobaczmy, kto jest lepszy!'], ['Znowu przegrałem?! Dobra, trenuję dalej. Do zobaczenia!', 'Masz, weź to. Mi i tak spadał ze spodni!'], { pas: 1 });
 // Trasa 5: Klub Cienia kradnie lampiony z festynu w Fieście
-addNpc('cien_r5a', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL,
+addNpc('cien_r5a', { name: 'Członek Klubu Cienia',
   trainer: { team: [['cienius', 21], ['mrokoperz', 21]], money: 600, challenge: ['Klub Cienia zgasi Wielkie Słońce!', 'Nie przeszkadzaj nam!'],
     lose: ['Grr... Zapamiętamy Cię!'], after: ['Mój kolega niesie lampiony z festynu. Nie dostaniesz ich!'] } });
-addNpc('cien_r5b', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL,
+addNpc('cien_r5b', { name: 'Członek Klubu Cienia',
   trainer: { team: [['smuzek', 22], ['cienius', 21]], money: 700, reward: { lampiony: 1 },
     challenge: ['Te lampiony? Zabraliśmy je z Fiesty.', 'Im mniej świateł, tym dłuższa noc! Nie oddam!'],
     lose: ['Grr... Dobra, bierz te lampiony!', sayItem('lampiony'), 'Nasza szefowa jest w Castillo. Ona Ci pokaże!'],
     after: ['Nasza szefowa jest w Castillo. Ona Ci pokaże!'] } });
 // Trasa 7: nagroda za pokonanie wszystkich na moście
-addNpc('most_nagroda', { name: 'Kapitanka Mostu', long: true,
+addNpc('most_nagroda', { name: 'Kapitanka Mostu',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
   talk: () => {
     const all = MAPS.trasa7.bridge || [], left = all.filter(id => !state.beaten[id]).length;
@@ -4398,22 +4385,22 @@ addNpc('most_nagroda', { name: 'Kapitanka Mostu', long: true,
     return { lines: ['Pokonałaś wszystkich na moście! Brawo!', 'Masz, oto nagroda: 3 Superkule i Odżywka!'],
       opts: { onEnd: () => { state.flags.most_nagroda = true; state.bag.superkula += 3; state.bag.odzywka += 1; save(); } } };
   } });
-addNpc('werbownik', { name: 'Werbownik Klubu Cienia', pal: SHADOW_PAL,
+addNpc('werbownik', { name: 'Werbownik Klubu Cienia',
   trainer: { team: [['mrokoperz', 28], ['cienius', 29]], money: 900,
     challenge: ['Gratulacje, przeszłaś przez most! Jesteś silna.', 'Może dołączysz do Klubu Cienia? Mamy fajne peleryny!', 'Nie? No to sprawdzimy, jak bardzo jesteś silna!'],
     lose: ['Ech... Szefowa mówiła, żebym szukał silnych trenerów. Ale nie AŻ tak silnych.'],
     after: ['Klub Cienia czeka w lesie za Azulejo. Uważaj na drogowskazy!'] } });
 // Trasa 8 i Zielony Las
-addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia', long: true,
+addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia',
   pal: { h: '#3a2a1a', s: '#d9a27a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => ['Za mną zaczyna się Zielony Las. Łatwo w nim zabłądzić!', 'Ktoś z Klubu Cienia poprzekręcał drogowskazy. Jeśli jakiś wskazuje głupoty, obróć go!',
     'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej bluzie pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
-addNpc('leo_las', { name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.flags.leo_las,
+addNpc('leo_las', { name: 'Leo', hideIf: () => !!state.flags.leo_las,
   talk: () => ({ lines: ['Ach, to Ty! Uff... Kręcę się w kółko od godziny.', 'Klub Cienia poprzekręcał drogowskazy. Ich Kapitan siedzi w Bosque i nikogo nie wypuszcza na zachód.',
     'Wiesz co? Pójdę za świetlikami. Spotkamy się w Bosque!', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
     opts: { onEnd: () => { state.flags.leo_las = true; state.bag.duzysok += 2; save(); } } }) });
 // Trasa 10: Nico zdradza hasło, astronomka i odłamki gwiazd
-addNpc('nico', { name: 'Nico z Klubu Cienia', pal: SHADOW_PAL, long: false,
+addNpc('nico', { name: 'Nico z Klubu Cienia',
   talk: () => {
     if (state.beaten.sombra) return ['Zdjąłem czarną pelerynę. Teraz pomagam w obserwatorium w Lunie!', 'Gwiazdy są piękniejsze, kiedy noc jest długa.'];
     const lines = ['Spokojnie, nie będę walczyć. Mam dość.', 'Szefowa Sombra nie jest zła. Ona naprawdę kocha nocne Solki.',
@@ -4422,7 +4409,7 @@ addNpc('nico', { name: 'Nico z Klubu Cienia', pal: SHADOW_PAL, long: false,
     else lines.push('Pamiętasz hasło? „Kołysanka Lunarii”. Ciii!');
     return { lines, opts: { onEnd: () => { state.flags.haslo = true; save(); } } };
   } });
-addNpc('astronomka', { name: 'Astronomka Estrella', long: true,
+addNpc('astronomka', { name: 'Astronomka Estrella',
   pal: { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#2fae9a', b: '#1f3a6a', k: '#333' },
   talk: () => {
     if (state.flags.teleskop) return ['W wieży zamku w Castillo coś śpi i świeci srebrnie... Ciekawe, co to jest?'];
@@ -4434,20 +4421,20 @@ addNpc('astronomka', { name: 'Astronomka Estrella', long: true,
       opts: { onEnd: () => { state.flags.teleskop = true; state.bag.odlamek = 0; state.bag.pyl++; state.bag.hiperkula += 2; save(); } } };
   } });
 // Trasa 11: posterunek Klubu Cienia
-addNpc('posterunek', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL, long: true,
+addNpc('posterunek', { name: 'Członek Klubu Cienia',
   talk: () => state.beaten.sombra ? ['Posterunek zamknięty. Wracam do domu, do Luny.']
     : state.flags.haslo ? ['Hasło się zgadza. Idź, szefowa i tak Cię nie wpuści.'] : ['Stój! Dalej jest Castillo. Bez hasła nie przejdziesz!', 'Hasło zna każdy członek Klubu. Ty nie znasz, prawda?'] });
 // Trasa 12: schronisko w śniegu
-addNpc('ratownik', { name: 'Ratownik Górski Íñigo', long: false,
+addNpc('ratownik', { name: 'Ratownik Górski Íñigo',
   pal: { h: '#5a3a22', s: '#f2c29b', e: '#222', r: '#e8453a', b: '#c0392b', k: '#333' },
   talk: () => ({ lines: ['Zimno? Masz, gorąca czekolada z cynamonem! Twoje Solki też dostaną.', 'Twoje Solki są wypoczęte i pełne sił!',
     'Uważaj na lód dalej. Raz ruszysz, to jedziesz, aż na coś wpadniesz!'], opts: { onEnd: healTeam } }) });
-addNpc('narciarz', { name: 'Narciarz Pepe', long: false,
+addNpc('narciarz', { name: 'Narciarz Pepe',
   talk: () => state.flags.narciarz ? ['Dzięki jeszcze raz! Następnym razem jadę w kasku i z mapą.']
     : { lines: ['Pomocy! Wjechałem w zaspę i utknąłem!', 'Odkopujesz Narciarza Pepe ze śniegu...', 'Uff! Dziękuję! Masz, to moja szczęśliwa Hiperkula.', sayItem('hiperkula')],
         opts: { onEnd: () => { state.flags.narciarz = true; state.bag.hiperkula++; save(); } } } });
 // Trasa 13: strażnik Bramy Odznak
-addNpc('straznik_bramy', { name: 'Strażnik Bramy Odznak', long: true,
+addNpc('straznik_bramy', { name: 'Strażnik Bramy Odznak',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d4a020', b: '#5b3a8e', k: '#333' },
   talk: () => state.badges.length >= 8 ? ['Osiem odznak! Brama jest otwarta. Za Jaskinią Szczytu czeka Cumbre!', 'W jaskini są ciężkie głazy. Pchaj je z głową!']
     : ['Za mną jest Jaskinia Szczytu, a za nią Cumbre i Wielki Turniej.', `Wchodzą tylko trenerzy z 8 odznakami. Masz ich: ${state.badges.length}.`] });
@@ -4496,7 +4483,7 @@ for (const id in WATERS) {
 }
 
 // --- Zadania w miastach ---
-addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma', long: true,
+addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma',
   pal: { h: '#8a3a1a', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#7a5230', k: '#333' },
   talk: () => {
     if (state.bag.paczka) return { lines: ['Paczka od profesora Floresty? Wreszcie! To moje nowe atramenty.', 'Zrobiłam właśnie świeżą mapę Solarii. Weź ją, przyda Ci się w drodze!',
@@ -4506,7 +4493,7 @@ addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma', long: true,
     return ['Jestem kartografką. Czekam na paczkę od profesora Floresty z Naranji.'];
   } });
 MAPS.city2.npcs.push('alma');
-addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés', long: true,
+addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#8e5bd0', k: '#333' },
   talk: () => {
     if (state.flags.cwirek_dar) return ['Ćwirek nie odstępuje mnie na krok! Dziękuję jeszcze raz!'];
@@ -4516,7 +4503,7 @@ addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés', lo
     return ['Mój Ćwirek zginął! Ma niebieską wstążkę na nóżce.', 'Ostatnio widziałam go na Trasie 2, przy wiatrakach...'];
   } });
 MAPS.city3.npcs.push('ines_molinos');
-addNpc('festyn', { x: 18, y: 8, dir: 'down', name: 'Organizatorka Festynu', long: true,
+addNpc('festyn', { x: 18, y: 8, dir: 'down', name: 'Organizatorka Festynu',
   pal: { h: '#1b1b1b', s: '#c98d64', e: '#222', r: '#d94a6a', b: '#f2c230', k: '#333' },
   talk: () => {
     if (state.flags.lampiony) return ['Lampiony świecą jak nigdy! Festyn trwa do rana!'];
@@ -4533,7 +4520,7 @@ MAPS.city6.npcs.push('festyn');
   return ['Ale tu ciemno! Ledwo widać ścieżkę.', 'Latarnik Faro w Port Marisol ma podobno starą latarenkę...'];
 }; });
 // Wędkarz w Port Marisol daje wędkę
-addNpc('wedkarz', { x: 18, y: 20, dir: 'left', name: 'Wędkarz Pablo', long: true,
+addNpc('wedkarz', { x: 18, y: 20, dir: 'left', name: 'Wędkarz Pablo',
   talk: () => {
     if (!state.bag.wedka && !state.flags.wedka) return { lines: ['Ahoj! Wiesz, że ryby to też Solki?', 'W trawie ich nie znajdziesz. Mieszkają w wodzie!',
       'Masz, weź moją zapasową wędkę.', 'Dostajesz: Wędka!', 'Stań przy wodzie, odwróć się do niej i naciśnij Enter.', 'Nie zawsze coś bierze, trzeba mieć cierpliwość. Rzadkie Solki biorą najrzadziej!'],
@@ -4549,7 +4536,7 @@ MAPS.route1.wild = wildTable(1, [2, 5]);
 // Leo
 leoMeet('leo3', 'city6', 15, 9, 'down', () => [[rivalAt(2), 30], ['cwirlot', 28], ['psotnik', 28]],
   ['Fiesta to moje ulubione miasto!', 'Ale walka jest jeszcze lepsza niż festyn!'], ['Ole... Wygrałaś. Idę na churrosy z rozpaczy.', 'Weź moje okulary. Podobno w nich Solki szybciej się uczą!'], { okulary: 1 });
-addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.beaten.leo4,
+addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', hideIf: () => !!state.beaten.leo4,
   talk: () => ({ lines: ['Jesteś! Czekałem na Ciebie.', 'Dowiedziałem się, że w zamku jest trzech członków Klubu Cienia i Szefowa Sombra.',
     'Jednego biorę na siebie. Ty zajmij się resztą!', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
     opts: { onEnd: () => { state.beaten.leo4 = true; if (!state.flags.dar_leo4) { state.bag.koszyk++; state.flags.dar_leo4 = true; } healTeam(); save(); } } }) });
@@ -4557,13 +4544,13 @@ MAPS.city10.npcs.push('leo4');
 leoMeet('leo5', 'city12', 7, 19, 'down', () => [[rivalAt(3), 55], ['wichrolot', 53], ['ogar', 53], ['burzokrol', 54], ['glazokrab', 52]],
   ['Tak myślałem, że Cię tu spotkam.', 'Razem pokonaliśmy Klub Cienia. Jesteś moją najlepszą przyjaciółką!', 'Ale przyjaciele też mogą być rywalami. Ostatnia walka przed Turniejem. Tylko Ty i ja!'],
   ['Jesteś najlepsza, wiesz? Idź i wygraj ten Turniej!', 'Będę trzymał kciuki!', 'Weź mój najcenniejszy zwój. Mnie i tak nie wychodzi ta burza...'], { zw_burza: 1 });
-addNpc('cien_bosque', { x: 3, y: 8, dir: 'up', name: 'Kapitan Klubu Cienia', pal: SHADOW_PAL, sight: 3,
+addNpc('cien_bosque', { x: 3, y: 8, dir: 'up', name: 'Kapitan Klubu Cienia', sight: 3,
   trainer: { team: [['mroczek', 36], ['mrokoperz', 37], ['skrytek', 37]], money: 1500,
     challenge: ['Ha! Las należy teraz do Klubu Cienia!', 'Nikt nie przejdzie na zachód!'],
     lose: ['Ojej... Jesteś silna.', 'Myślisz, że jesteśmy źli? My tylko chcemy, żeby nocne Solki mogły się wyspać.',
            'Noce są coraz krótsze, odkąd Lunaria zasnęła. Szefowa Sombra mówi, że to wina słońca.', 'Zmykam do zamku w Castillo!'], after: ['...'] }, hideIf: () => !!state.beaten.cien_bosque });
 MAPS.city8.npcs.push('cien_bosque');
-addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.flags.leo_druzyna,
+addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', hideIf: () => !!state.flags.leo_druzyna,
   talk: () => {
     if (!state.beaten.cien_bosque) return ['Ech... Kapitan Klubu Cienia mnie pokonał. Wszystkie moje Solki są zmęczone.',
       'Stoi przy zachodnim wyjściu z osady i nikogo nie przepuszcza.', 'Ty jesteś silniejsza ode mnie. Pokonasz go? Proszę!'];
@@ -4574,7 +4561,7 @@ addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', long: false, pal: 
 MAPS.city8.npcs.push('leo_bosque');
 // --- Postacie poboczne ---
 // Stary latarnik w Port Marisol: legenda o Solarionie i Lunarii
-addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro', long: true,
+addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro',
   pal: { h: '#e8e8e8', s: '#d9a27a', e: '#222', r: '#2a4f8a', b: '#1f3a6a', k: '#333' },
   talk: () => (state.bag.list && !state.flags.latarenka)
     ? { lines: ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
@@ -4588,7 +4575,7 @@ addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro', long: tru
        'Moja latarnia jest coraz mniej potrzebna. Noce są takie krótkie...', 'Ciekawe, kto obudzi Lunarię.'] });
 MAPS.city4.npcs.push('latarnik');
 // Noemi w Lunie: jej Mrokoperz nie może spać
-addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi', long: true,
+addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi',
   pal: { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
   talk: () => {
     if (state.beaten.sombra) {
@@ -4605,7 +4592,7 @@ addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi', long: true,
   } });
 MAPS.city9.npcs.push('noemi');
 // Sombra po walce wraca do Luny
-addNpc('sombra_luna', { x: 11, y: 8, dir: 'down', name: 'Sombra', long: true,
+addNpc('sombra_luna', { x: 11, y: 8, dir: 'down', name: 'Sombra',
   pal: { h: '#5a2a7a', s: '#e8c0a0', e: '#e8453a', r: '#1a1424', b: '#3a3050', k: '#111' }, showIf: () => !!state.beaten.sombra,
   talk: () => ['Och, to Ty. Wróciłam do Luny.', 'Lunaria śpiewa co noc. Moje Cieniusie śpią spokojnie, a rano wszystkie Solki witają słońce.',
     'Myślałam, że trzeba wybrać: albo dzień, albo noc. A trzeba było tylko obudzić Lunarię.', 'Przepraszam za cały ten kłopot.'] });
@@ -4675,6 +4662,404 @@ function placeMills(m, want = 0) {
 }
 for (const id in MAPS) if (MAPS[id].theme === 'wiatraki') placeMills(MAPS[id], /^city\d+$/.test(id) ? 3 : 0);
 // =====================================================================
+//  WYGLĄD LUDZI
+//  lookOf(npc) → { pal, hair, hat, torso, legs, over, face, up }
+//  Najpierw strój z roli (ROLE_LOOKS, po imieniu postaci), potem wygląd
+//  ważnych osób (NPC_LOOKS, po id). Resztę – fryzurę, cerę, kolory – losuje
+//  się z id postaci, więc każdy jest inny, ale zawsze wygląda tak samo.
+//  hair: krotkie dlugie bob kucyk kok loki jeze kitki lyse warkocz irokez przedzialek
+//  hat:  czapka slomkowy pompon kucharska opaska kask kaptur beret marynarska gogle
+//        kwiat cylinder czarodziej korona czepek kapelusz helm
+//  torso: bluza szeroka koszulka sukienka spodnica plaszcz ogrodniczki szata
+//  legs: spodnie szorty gole   face: wasy broda okulary ciemne
+//  over: fartuch szalik paski pasek plecak torba krawat peleryna kamizelka gwiazdki
+// =====================================================================
+const HAIR_COLORS = ['#2b1a10', '#1b1b22', '#5a3a22', '#6b3a1f', '#8a3a1a', '#b5521f', '#c98a3a', '#e0b040', '#3a2a5a'];
+const HAIR_GREY = ['#d8d8d8', '#b8b8c0', '#f0f0f0'];
+const SKINS = ['#f6d0b0', '#f2c29b', '#e8b48a', '#d9a27a', '#c08a5e', '#a06a44', '#7a4c30'];
+const SHIRTS = ['#3aa35b', '#e07a3a', '#d94a6a', '#3a7bd0', '#8e5bd0', '#f2c230', '#2fae9a', '#f4f0e6', '#c0392b', '#7ac0e8', '#f4a0b8', '#8a9a4a', '#4a5a8a'];
+const PANTS = ['#2d4a8a', '#5a4a3a', '#3a3a4a', '#6a7a4a', '#8a6a4a', '#5a3a6a', '#2a5a5a', '#b0a080'];
+const SHOES = ['#333340', '#5a3216', '#8a2a2a', '#f0ece0', '#2a4a6a'];
+const EXTRAS = ['#f2c230', '#e8453a', '#2f7fd8', '#ffffff', '#2fae9a', '#ff8fb1', '#8a5a34', '#3a3a4a'];
+const HAIR_F = ['dlugie', 'bob', 'kucyk', 'kok', 'loki', 'kitki', 'warkocz', 'dlugie', 'krotkie'];
+const HAIR_M = ['krotkie', 'przedzialek', 'jeze', 'loki', 'krotkie', 'lyse', 'irokez', 'przedzialek', 'kucyk'];
+
+// Strój z roli. Pierwsze pasujące wygrywa; tablica [a, b] oznacza: wylosuj jedno z nich.
+const ROLE_LOOKS = [
+  [/^Dziewczynka/, { up: -4, torso: ['sukienka', 'spodnica', 'ogrodniczki'], hair: ['kitki', 'kucyk', 'warkocz', 'bob'], hat: ['', 'kwiat', ''] }],
+  [/^Chłopiec/, { up: -4, torso: ['koszulka', 'ogrodniczki', 'bluza'], legs: 'szorty', hair: ['jeze', 'krotkie', 'loki'], hat: ['czapka', '', ''], over: [['paski'], []] }],
+  [/^Sprzedawca/, { over: ['fartuch'], hat: ['czapka', '', 'beret'], face: [['wasy'], [], ['okulary'], ['broda']], torso: ['bluza', 'szeroka'], pal: { d: '#f4f0e6', c: '#2a7a8a', r: '#3aa3b0' } }],
+  [/^Wędrowiec/, { over: ['plecak'], hat: ['kapelusz', 'opaska', 'czapka'], face: [['broda'], ['wasy'], []], torso: 'bluza', pal: { d: '#8a5a34', c: '#a8804a' } }],
+  [/^Malar/, { hat: 'beret', over: ['fartuch'], face: [['wasy'], []], pal: { c: ['#c0392b', '#2f4a9a', '#3a3a4a'], d: '#f4f0e6' } }],
+  [/^Muzyk/, { hat: ['cylinder', 'kapelusz', ''], over: ['kamizelka'], hair: ['loki', 'dlugie', 'przedzialek'], face: [['ciemne'], ['wasy'], []], pal: { c: '#3a2a4a', d: '#7a2e5a', r: '#f4f0e6' } }],
+  [/^Biegaczka/, { hat: 'opaska', torso: 'koszulka', legs: 'szorty', hair: ['kucyk', 'krotkie', 'warkocz'], over: [] }],
+  [/^Kucharz/, { hat: 'kucharska', over: ['fartuch'], torso: ['szeroka', 'bluza'], face: [['wasy'], ['broda'], []], pal: { c: '#ffffff', d: '#ffffff', r: ['#c0392b', '#3a7bd0', '#f4f0e6'] } }],
+  [/^Turystka/, { hat: ['slomkowy', 'czapka'], torso: 'koszulka', legs: 'szorty', over: ['plecak'], face: ['ciemne'], pal: { c: '#f0d890' } }],
+  [/^Górni/, { hat: 'kask', torso: 'ogrodniczki', face: [['broda'], ['wasy'], []], pal: { c: '#f2b630', b: '#4a5a7a', k: '#5a3216' } }],
+  [/^Pilot/, { hat: 'gogle', torso: 'bluza', over: ['szalik'], pal: { c: '#7a4a24', d: '#ffffff', r: '#9a6a3a' } }],
+  [/^Młynarz/, { hat: 'beret', over: ['fartuch'], torso: 'szeroka', face: ['wasy'], pal: { c: '#f4f0e6', d: '#f4f0e6', r: '#b0a080' } }],
+  [/^(Rybak|Wędkarz)/, { hat: ['slomkowy', 'kapelusz', 'pompon'], torso: 'ogrodniczki', face: [['broda'], ['wasy'], []], pal: { c: '#d8c070', b: '#4a7a5a', k: '#2a4a2a' } }],
+  [/^(Marynarka|Kapitanka|Latarnik)/, { hat: 'marynarska', over: ['paski'], torso: 'bluza', pal: { c: '#2a4f8a', r: '#f4f6fa', d: '#2a4f8a', b: '#2a3a6a' } }],
+  [/^Pływaczka/, { hat: ['gogle', 'opaska'], torso: 'koszulka', legs: 'szorty', hair: ['krotkie', 'kok', 'bob'], pal: { c: '#2a6ad0', r: ['#2fae9a', '#e8453a', '#3a7bd0'] } }],
+  [/^(Badaczka|Wynalazczyni)/, { torso: 'plaszcz', face: ['okulary'], hair: ['kok', 'bob', 'loki', 'kucyk'], hat: ['', 'gogle'], pal: { r: '#f6f6fa', d: ['#8e5bd0', '#2fae9a', '#d94a6a'] } }],
+  [/^Elektryk/, { hat: 'kask', torso: 'ogrodniczki', hair: 'jeze', pal: { c: '#ffd23f', b: '#3a5bd0', r: '#f2c230' } }],
+  [/^(Tancerka|Organizatorka)/, { hat: 'kwiat', torso: 'sukienka', hair: ['kok', 'dlugie', 'warkocz'], over: ['pasek'], pal: { r: ['#d02a4a', '#e8502a', '#b02a7a'], c: '#ff5a7a', d: '#2a1a2a', k: '#b02a3a' } }],
+  [/^Żongler/, { hat: 'cylinder', over: ['paski'], torso: 'bluza', pal: { c: '#8e2a5a', d: '#f2c230', r: '#e8453a' } }],
+  [/^Astronom/, { hat: ['czarodziej', '', ''], torso: ['szata', 'plaszcz'], over: ['gwiazdki'], face: [['okulary'], ['okulary', 'broda']], pal: { r: '#2a2f6a', c: '#2a2f6a', d: '#ffe066' } }],
+  [/^Lunatyczka/, { hat: 'pompon', torso: 'szata', hair: ['dlugie', 'loki', 'warkocz'], pal: { r: '#a8b8e8', c: '#a8b8e8', d: '#ffffff' } }],
+  [/^(Narcia|Łyżwiarka|Ratownik)/, { hat: ['pompon', 'gogle', 'pompon'], over: ['szalik'] }],
+  [/^Listonosz/, { hat: 'czapka', over: ['torba'], face: ['wasy'], pal: { c: '#2a4f8a', d: '#8a5a34' } }],
+  [/^(Strażniczka Leśna|Leśniczy|Grzybiarka|Łowca)/, { hat: ['kapelusz', 'slomkowy'], over: ['torba'], pal: { r: '#6a8f3a', c: '#7a5a34', d: '#8a5a34', b: '#5a4a3a' } }],
+  [/^(Strażnik|Rycerz)/, { hat: 'helm', over: ['peleryna'], torso: 'szeroka', pal: { c: '#a8b0c0', r: '#8a94a8', d: ['#c0392b', '#2f4a9a', '#5b3a8e'] } }],
+  [/^Kartografka/, { hat: 'kapelusz', over: ['torba'], face: ['okulary'], hair: 'warkocz', torso: 'plaszcz', pal: { r: '#b08a5a', d: '#3a7bd0', c: '#8a5a34' } }],
+  [/^Ogrodnik/, { hat: 'slomkowy', torso: 'ogrodniczki', face: ['wasy'], pal: { c: '#e8cc78' } }],
+  [/^Gospodyni/, { over: ['fartuch'], torso: 'sukienka', hair: 'kok', pal: { d: '#fff6e0' } }],
+  [/^Babcia/, { up: -2, hair: 'kok', grey: true, face: ['okulary'], torso: 'sukienka' }],
+  [/^Pani /, { torso: ['sukienka', 'spodnica'], hair: ['kok', 'loki', 'bob', 'dlugie'] }],
+  [/^Stary|^Pan /, { grey: true, hair: ['lyse', 'przedzialek'], face: [['broda'], ['wasy', 'okulary']], over: ['kamizelka'] }],
+  [/^(Członek|Werbownik|Nico|Kapitan) ?.*Klubu Cienia/, { hat: 'kaptur', over: ['peleryna'], pal: { r: '#2a2238', b: '#3a3050', k: '#15121c', c: '#3a2a56', d: '#5a3a8e' } }],
+  [/^Trenerka/, { hat: 'czapka', over: ['pasek'] }],
+];
+const LEO_LOOK = { hair: 'jeze', torso: 'bluza', legs: 'spodnie', hat: '', over: ['kamizelka'], face: [], up: -1, pal: { h: '#1b1b22', s: '#d9a27a', r: '#f4f6fa', d: '#2f7fd8', b: '#444450', k: '#c0392b' } };
+const NURSE_LOOK = { hair: 'kok', torso: 'sukienka', legs: 'gole', hat: 'czepek', over: ['fartuch'], face: [], pal: { h: '#ff8fb1', s: '#f2c29b', r: '#ff9fc0', b: '#ff8fb1', k: '#f0ece0', d: '#ffffff', c: '#ffffff' } };
+// Ważne postacie mają swój własny wygląd
+const NPC_LOOKS = {
+  mama: { hair: 'kucyk', torso: 'sukienka', over: ['fartuch'], hat: '', face: [], pal: { h: '#6b3a1f', s: '#f2c29b', r: '#3aa35b', d: '#fff6e0' } },
+  babcia: { pal: { h: '#d8d8d8', s: '#e8b48a', r: '#d08a3a' }, over: ['szalik'] },
+  rosa: { hair: 'loki', face: ['okulary'], torso: 'sukienka', over: ['fartuch'], pal: { h: '#f0f0f0', r: '#8e5bd0', d: '#ffd0e0' } },
+  profesor: { hair: 'kok', torso: 'plaszcz', legs: 'spodnie', face: ['okulary'], hat: 'kwiat', over: [], pal: { h: '#b8b8c0', s: '#f2c29b', r: '#ffffff', d: '#3aa35b', b: '#6a7f99', c: '#ff8a3a' } },
+  oliwia: { torso: 'spodnica', over: ['torba'], hat: 'slomkowy', pal: { c: '#f0d890', r: '#3a7bd0', b: '#2a4f8a' } },
+  zapominajka: { hair: 'kok', hat: 'kwiat', face: ['okulary'], torso: 'szata', over: ['szalik'], pal: { h: '#d8d8e8', r: '#8e5bd0', c: '#6ab0ff', d: '#6ab0ff' } },
+  latarnik: { hair: 'krotkie', face: ['broda'], torso: 'bluza', pal: { h: '#f0f0f0', s: '#d9a27a' } },
+  ratownik: { hair: 'krotkie', hat: 'kask', over: ['plecak'], pal: { c: '#e8453a', r: '#e8453a', d: '#f2c230', b: '#2a2a3a' } },
+  noemi: { hair: 'dlugie', torso: 'szata', hat: 'kwiat', over: ['gwiazdki'], pal: { h: '#3a2a5a', r: '#8e5bd0', c: '#ffe066', d: '#ffe066' } },
+  nico: { hat: '', hair: 'przedzialek', pal: { h: '#3a5a8a' } },
+  cien_bosque: { hat: 'kapelusz', face: ['ciemne'], torso: 'plaszcz', pal: { c: '#241a3a' } },
+  straznik_bramy: { grey: true, torso: 'szeroka', face: ['broda'], pal: { r: '#d4a020', d: '#5b3a8e', b: '#5b3a8e' } },
+  sombra: { hair: 'dlugie', torso: 'szata', over: ['peleryna'], hat: 'korona', face: [], up: 1, pal: { h: '#5a2a7a', s: '#e8c0a0', r: '#1a1424', d: '#8a2a5a', c: '#8a5ad0' } },
+  sombra_luna: { hair: 'dlugie', torso: 'sukienka', over: ['szalik'], hat: '', face: [], pal: { h: '#5a2a7a', s: '#e8c0a0', r: '#4a3a6a', d: '#c8a0ff' } },
+  // Mistrzowie Aren
+  city2_gym_leader: { hair: 'lyse', face: ['broda'], torso: 'szeroka', legs: 'spodnie', over: ['pasek'], hat: '', up: 1, pal: { h: '#5a3a22', s: '#c08a5e', r: '#8a7a64', d: '#4a3424', b: '#5a4a3a', k: '#3a2a1a' } },
+  city3_gym_leader: { hair: 'kucyk', hat: 'gogle', over: ['szalik'], torso: 'bluza', legs: 'spodnie', face: [], pal: { h: '#e0b040', s: '#f2c29b', r: '#7ac0e8', d: '#ffffff', c: '#6a4a2a', b: '#f4f0e6' } },
+  city4_gym_leader: { hair: 'dlugie', hat: 'marynarska', torso: 'spodnica', legs: 'gole', over: ['paski'], face: [], pal: { h: '#2a6ac0', s: '#d9a27a', r: '#f4f6fa', d: '#2a6ad0', c: '#1f4f9a', b: '#2a4f9a' } },
+  city5_gym_leader: { hair: 'przedzialek', hat: 'cylinder', torso: 'plaszcz', legs: 'spodnie', over: ['krawat'], face: ['okulary'], pal: { h: '#f0f0ff', s: '#f6d0b0', r: '#7a4ac0', d: '#8ae4f4', c: '#5a2a9a', b: '#3a2a5a' } },
+  city6_gym_leader: { hair: 'jeze', hat: '', torso: 'bluza', legs: 'spodnie', over: ['kamizelka'], face: ['wasy'], pal: { h: '#e8401a', s: '#c08a5e', r: '#ffd23f', d: '#b0202a', b: '#2a1a1a', k: '#b0202a' } },
+  city7_gym_leader: { hair: 'kitki', hat: '', torso: 'koszulka', legs: 'szorty', over: ['pasek'], face: [], up: -2, pal: { h: '#ffe14a', s: '#f2c29b', r: '#2a2a3a', d: '#ffd23f', b: '#ffd23f', k: '#f0ece0' } },
+  city9_gym_leader: { hair: 'dlugie', hat: 'czarodziej', torso: 'szata', legs: 'spodnie', over: ['gwiazdki'], face: [], pal: { h: '#b8a0f0', s: '#a06a44', r: '#2a2a6a', d: '#ffe066', c: '#2a2a6a' } },
+  city11_gym_leader: { hair: 'krotkie', hat: 'pompon', torso: 'szeroka', legs: 'spodnie', over: ['szalik'], face: ['broda'], up: 1, pal: { h: '#f4f8ff', s: '#f6d0b0', r: '#5ab0e0', d: '#ffffff', c: '#2a6ab0', b: '#3a5a8a' } },
+  // Wielki Turniej
+  master0: { hair: 'warkocz', hat: 'kwiat', torso: 'sukienka', legs: 'gole', over: ['pasek'], face: [], pal: { h: '#3a7a3a', s: '#d9a27a', r: '#8ad05a', d: '#ff8ab8', c: '#ff8ab8' } },
+  master1: { hair: 'lyse', hat: '', torso: 'szeroka', legs: 'spodnie', over: ['peleryna'], face: ['broda'], up: 1, pal: { h: '#e8e8f0', s: '#a06a44', r: '#8a94a8', d: '#3a7ab0', b: '#4a4a5a' } },
+  master2: { hair: 'bob', hat: '', torso: 'szata', legs: 'spodnie', over: ['peleryna'], face: [], pal: { h: '#15121c', s: '#f6d0b0', r: '#3a2046', d: '#7a2ac0' } },
+  master3: { hair: 'irokez', hat: '', torso: 'bluza', legs: 'spodnie', over: ['kamizelka'], face: ['ciemne'], pal: { h: '#ff5a1a', s: '#c08a5e', r: '#f2c230', d: '#2a1a1a', b: '#8a1a1a', k: '#15121c' } },
+  aurora: { hair: 'dlugie', hat: 'korona', torso: 'szata', legs: 'spodnie', over: ['peleryna'], face: [], up: 1, pal: { h: '#f6e6a0', s: '#f6d0b0', r: '#ffffff', d: '#f2b630', c: '#ffd447' } },
+};
+const hashOf = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ h >>> 13) >>> 0; };
+// Czy postać jest kobietą: po polskiej nazwie roli (Malarka, Mistrzyni, Pani...)
+function isWoman(n) {
+  const role = n.name.split(' ')[0];
+  if (/^(Mieszkan|Solki)/.test(role)) return role === 'Mieszkanka';
+  return !/^(Sprzedawca|Łowca)$/.test(role) && /(a|ni|Noemi)$/.test(role);
+}
+function lookOf(n) {
+  if (/^leo/.test(n.id)) return LEO_LOOK;
+  if (/^Pielęgniarka/.test(n.name)) return NURSE_LOOK;   // ta sama Sola w każdym mieście
+  const pick = (list, salt) => list[hashOf(n.id + '/' + salt) % list.length];
+  const one = (v, salt) => Array.isArray(v) ? pick(v, salt) : v;
+  const woman = isWoman(n), role = (ROLE_LOOKS.find(([re]) => re.test(n.name)) || [0, {}])[1], own = NPC_LOOKS[n.id] || {};
+  const get = key => own[key] !== undefined ? own[key] : role[key];
+  const snow = /^(city1[12]|trasa1[2-9]|side11|route14|master)/.test(n.id);
+  // listy w over/face: [['a'], []] to losowanie zestawu, ['a'] to po prostu zestaw
+  const set = (v, salt) => !v ? undefined : Array.isArray(v[0]) ? pick(v, salt) : v;
+  const L = {
+    up: get('up') !== undefined ? get('up') : pick([0, 0, 0, 1, -1], 'up'),
+    hair: one(get('hair'), 'hair') || pick(woman ? HAIR_F : HAIR_M, 'hair'),
+    torso: one(get('torso'), 'torso') || pick(woman ? ['bluza', 'sukienka', 'spodnica', 'plaszcz', 'koszulka', 'spodnica'] : ['bluza', 'szeroka', 'koszulka', 'plaszcz', 'ogrodniczki', 'bluza'], 'torso'),
+    over: set(get('over'), 'over') || pick([[], [], ['paski'], ['szalik'], ['pasek'], ['kamizelka'], ['torba']], 'over'),
+    face: set(get('face'), 'face') || pick(woman ? [[], [], [], ['okulary']] : [[], [], ['okulary'], ['wasy'], ['broda']], 'face'),
+    hat: get('hat') !== undefined ? one(get('hat'), 'hat') : pick(woman ? ['', '', '', '', 'kwiat', 'beret', 'slomkowy'] : ['', '', '', '', 'czapka', 'kapelusz', 'beret'], 'hat'),
+  };
+  if (snow && !NPC_LOOKS[n.id] && !role.hat) { L.hat = 'pompon'; L.over = ['szalik']; if (L.torso === 'koszulka') L.torso = 'bluza'; }
+  if (woman) L.face = L.face.filter(f => f !== 'wasy' && f !== 'broda');
+  L.legs = one(get('legs'), 'legs') || (['sukienka', 'spodnica'].includes(L.torso) ? (snow ? 'spodnie' : 'gole') : L.torso === 'koszulka' ? pick(['szorty', 'spodnie'], 'legs') : 'spodnie');
+  if (L.hat && !['kwiat', 'opaska', 'gogle', 'czepek'].includes(L.hat)) L.hair = { jeze: 'krotkie', irokez: 'krotkie', kok: 'bob', loki: woman ? 'dlugie' : 'krotkie' }[L.hair] || L.hair;   // żeby włosy nie przebijały czapki
+  if (L.hat === 'gogle' && L.hair === 'jeze') L.hair = 'krotkie';
+  // kolory: losowe, potem z opisu postaci, potem z roli i własne
+  const pal = { h: pick(get('grey') ? HAIR_GREY : HAIR_COLORS, 'h'), s: pick(SKINS, 's'), r: pick(SHIRTS, 'r'), b: pick(PANTS, 'b'), k: pick(SHOES, 'k'), d: pick(EXTRAS, 'd'), c: pick(EXTRAS, 'c') };
+  if (pal.d === pal.r) pal.d = pal.r === '#f2c230' ? '#2f7fd8' : '#f2c230';
+  for (const src of [n.pal, role.pal, own.pal]) for (const k in src || {}) if (k in pal) pal[k] = one(src[k], 'pal' + k);
+  return Object.assign(L, { pal });
+}
+// =====================================================================
+//  RYSUNKI LUDZI – składane z warstw: nogi, tułów, dodatki, głowa z fryzurą,
+//  zarost/okulary, nakrycie głowy. Co kto nosi: 23-wyglad.js (lookOf).
+//  Styl jak w atlasie: płaska część + cień (×0,8) + blask (+45%) + obrys (×0,5),
+//  na końcu ciemny obrys całej postaci.
+//  Kształt to liczba BigInt: jeden bit = jeden piksel, więc | łączy, & przecina,
+//  & ~ wycina. Kolory: h włosy, s skóra, r bluzka, b spodnie, k buty, d dodatki, c czapka.
+// =====================================================================
+const CH_W = 32, CH_H = 40, CH_PAD = 4, CH_SW = CH_W + 2 * CH_PAD, CH_SH = CH_H + 2 * CH_PAD;
+const CH_PARTS = 'hsrbkdc', CH_OUT = '#2a1c2e';
+const keyRgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(v => v + v).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); };
+const VARIANTS = [c => c, c => c.map(v => Math.floor(v * 0.8)), c => c.map(v => Math.floor(v + (255 - v) * 0.45)), c => c.map(v => Math.floor(v * 0.5))];
+const bitShape = test => {
+  let bits = '';
+  for (let i = CH_SW * CH_SH - 1; i >= 0; i--) bits += test(i % CH_SW - CH_PAD + 0.5, Math.floor(i / CH_SW) - CH_PAD + 0.5) ? '1' : '0';
+  return BigInt('0b' + bits);
+};
+const gEl = (cx, cy, rx, ry, rot = 0) => { const c = Math.cos(rot), s = Math.sin(rot); return bitShape((x, y) => { const dx = x - cx, dy = y - cy, u = dx * c + dy * s, v = -dx * s + dy * c; return (u / rx) ** 2 + (v / ry) ** 2 <= 1; }); };
+const gRc = (x0, y0, x1, y1) => bitShape((x, y) => x >= x0 && x < x1 && y >= y0 && y < y1);
+const gPg = (...p) => bitShape((x, y) => {
+  let on = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+    if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) on = !on;
+  return on;
+});
+const gLn = (ax, ay, bx, by, w) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9; return bitShape((x, y) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)); return (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 <= w * w / 4; }); };
+const moveBits = (M, dx, dy) => { const n = dy * CH_SW + dx; return n >= 0 ? M >> BigInt(n) : M << BigInt(-n); };
+
+// Warstwa: tablica 32×40. 0 – pusto, kod części i odcienia albo 0x1000000 + gotowy kolor
+function chLayer(draw) {
+  const px = new Uint32Array(CH_W * CH_H);
+  const paint = (M, code) => {
+    const b = M.toString(2), n = b.length;
+    for (let k = 0; k < n; k++) if (b[k] === '1') { const i = n - 1 - k, x = i % CH_SW - CH_PAD, y = Math.floor(i / CH_SW) - CH_PAD; if (x >= 0 && y >= 0 && x < CH_W && y < CH_H) px[y * CH_W + x] = code; }
+  };
+  const fixed = rgb => 0x1000000 + (rgb[0] << 16) + (rgb[1] << 8) + rgb[2];
+  // skip: litery o (bez obrysu), s (bez cienia), h (bez blasku)
+  const add = (M, col, skip = '') => {
+    if (!M) return;
+    const part = CH_PARTS.indexOf(col), code = v => part >= 0 ? part * 4 + v + 1 : fixed(VARIANTS[v](keyRgb(col)));
+    paint(M, code(0));
+    if (!skip.includes('s')) {
+      const lit = M & moveBits(M, 2, 2) & moveBits(M, 1, 3);
+      paint(M & ~lit, code(1));
+      if (!skip.includes('h')) paint(lit & ~moveBits(M, -1, -1) & ~moveBits(M, -2, -2), code(2));
+    }
+    if (!skip.includes('o')) paint(M & ~(M & moveBits(M, 1, 0) & moveBits(M, -1, 0) & moveBits(M, 0, 1) & moveBits(M, 0, -1)), code(3));
+  };
+  const dots = (col, ...p) => { const c = fixed(keyRgb(col)); for (let i = 0; i < p.length; i += 2) if (p[i] >= 0 && p[i] < CH_W && p[i + 1] >= 0 && p[i + 1] < CH_H) px[p[i + 1] * CH_W + p[i]] = c; };
+  draw(add, dots);
+  return px;
+}
+
+function chLegs(kind, dir, f) { return chLayer(add => {
+  const step = [0, 1, -1][f];
+  const leg = (x, bot, x0, x1) => {
+    add(gRc(x, 30, x + 3, bot), kind === 'spodnie' ? 'b' : 's', 'h');
+    if (kind === 'szorty') add(gRc(x - 0.5, 30, x + 3.5, 33), 'b', 'h');
+    add(gRc(x0, bot - 1, x1, bot + 1.5), 'k', 'h');
+  };
+  if (dir === 'side') [[13, 17], [11, 19], [14, 16]][f].forEach(x => leg(x, 36, x, x + 4));
+  else [12, 17].forEach((x, i) => leg(x, 36 - Math.max(0, i ? -step : step), x - (i ? 0 : 1), x + 3 + (i ? 1 : 0)));
+}); }
+
+function chTorso(kind, dir, f) { return chLayer((add, dots) => {
+  const step = [0, 1, -1][f], side = dir === 'side', w = kind === 'szeroka' ? 1.6 : 0;
+  const x0 = (side ? 12 : 10) - w, x1 = (side ? 21 : 23) + w;
+  const body = gRc(x0, 21, x1, 31) | gEl(16.5, 23, (side ? 4.8 : 6.5) + w, 3);
+  const skirt = { sukienka: ['r', 34, 2.6], spodnica: ['b', 34, 2.6], plaszcz: ['r', 34.5, 0.6], szata: ['r', 36.5, 1.8] }[kind];
+  if (skirt) {
+    const [c, bot, fl] = skirt, cone = gPg(x0, 26, x1, 26, x1 + fl, bot, x0 - fl, bot);
+    if (c === 'b') { add(cone, 'b'); add(body & gRc(0, 0, 32, 28), 'r'); } else add(body | cone, 'r');
+  } else add(body, 'r');
+  if (kind === 'plaszcz' && dir !== 'up') add(side ? gRc(19, 22, 21.5, 30) : gPg(14, 21, 19, 21, 18, 31, 15, 31), 'd', 'oh');   // rozpięty płaszcz
+  if (kind === 'ogrodniczki') {
+    if (side) add(gRc(13, 25, 21, 31) | gRc(17, 21, 19, 26), 'b');
+    else { add(gRc(11.5, dir === 'down' ? 24.5 : 27, 21.5, 31) | gRc(11.5, 21, 13.5, 28) | gRc(19.5, 21, 21.5, 28), 'b'); if (dir === 'down') dots('#fff0a0', 12, 25, 20, 25); }
+  }
+  const bare = kind === 'koszulka';
+  if (side) {
+    const sw = [0, 2, -2][f];
+    add(gLn(16.5, 23, 16.5 + sw, 28, 3), bare ? 's' : 'r');
+    if (bare) add(gEl(16.5, 23.5, 2.3, 2.2), 'r', 'h');
+    add(gEl(16.5 + sw, 29.5, 1.8, 1.6), 's', 'h');
+  } else [8.5 - w, 24.5 + w].forEach((x, i) => {
+    const dy = i ? -step : step;
+    add(gRc(x - 1.5, 22, x + 1.5, 28 + dy), bare ? 's' : 'r', 'h');
+    if (bare) add(gRc(x - 1.5, 22, x + 1.5, 25), 'r', 'h');
+    add(gEl(x, 29 + dy, 1.7, 1.6), 's', 'h');
+  });
+}); }
+
+function chOver(kind, dir) { return chLayer((add, dots) => {
+  const side = dir === 'side', up = dir === 'up', x0 = side ? 12 : 10, x1 = side ? 21 : 23;
+  switch (kind) {
+    case 'fartuch':
+      if (side) add(gRc(18.5, 23, 22.5, 33), 'd', 'h');
+      else if (up) add(gRc(10, 27, 23, 28.5) | gEl(15, 29.2, 1.9, 1.4) | gEl(18, 29.2, 1.9, 1.4), 'd', 'h');
+      else add(gRc(13, 22, 20, 28) | gPg(11.5, 27, 21.5, 27, 22.5, 33.5, 10.5, 33.5), 'd', 'h');
+      break;
+    case 'szalik':
+      add(gEl(16.5, 22.6, side ? 5.4 : 7, 2.3), 'd');
+      if (side) add(gRc(11, 23, 14, 30), 'd', 'h'); else if (!up) add(gRc(18.5, 23, 21.5, 30), 'd', 'h');
+      break;
+    case 'paski':
+      for (const y of [24, 27, 30]) add(gRc(x0 + 1, y, x1 - 1, y + 1.2) & ~(side ? gRc(14.5, 0, 18.5, 40) : 0n), 'd', 'os');
+      break;
+    case 'pasek': {
+      add(gRc(x0, 28, x1, 30.3), 'd', 'h');
+      const x = side ? 19 : 15; if (!up) dots('#fff0a0', x, 28, x + 1, 28, x, 29, x + 1, 29);
+      break; }
+    case 'plecak':
+      if (side) { add(gEl(10.2, 26, 3.6, 5), 'd'); add(gLn(12, 22.5, 15, 22, 1.6), 'd', 'o'); }
+      else if (up) { add(gEl(16.5, 26.5, 6, 5.6), 'd'); add(gRc(13.5, 27, 19.5, 30.5), 'd'); }
+      else add(gRc(11.5, 21, 13.4, 29) | gRc(19.6, 21, 21.5, 29), 'd', 'oh');
+      break;
+    case 'torba':
+      if (side) { add(gLn(13, 22, 18, 29, 1.6), 'd', 'os'); add(gRc(14, 28, 21, 33), 'd'); }
+      else { add(up ? gLn(21, 22, 11, 30, 1.7) : gLn(12, 22, 22, 30, 1.7), 'd', 'os'); const x = up ? 6.5 : 20; add(gRc(x, 28, x + 6, 33), 'd'); }
+      break;
+    case 'krawat':
+      if (side) add(gRc(19.5, 22, 21.2, 27.5), 'd', 'oh');
+      else if (!up) add(gPg(15, 21, 18, 21, 17.3, 23, 18.6, 28, 16.5, 30, 14.4, 28, 15.7, 23), 'd', 'oh');
+      break;
+    case 'peleryna':
+      if (side) add(gPg(12, 21, 16, 21, 13.5, 35, 6.5, 35), 'd');
+      else if (up) add(gPg(10, 21, 23, 21, 25.5, 35.5, 7.5, 35.5), 'd');
+      else { add(gPg(9, 21.5, 24, 21.5, 20, 25, 13, 25), 'd'); dots('#fff0a0', 16, 23, 16, 24); }
+      break;
+    case 'kamizelka':
+      if (side) add(gRc(12, 22, 14.8, 31) | gRc(18.2, 22, 20, 31), 'd', 'h');
+      else if (up) add(gRc(10.5, 21, 22.5, 31), 'd');
+      else add(gPg(10.5, 21, 14, 21, 14.8, 31, 10.5, 31) | gPg(22.5, 21, 19, 21, 18.2, 31, 22.5, 31), 'd', 'h');
+      break;
+    case 'gwiazdki':
+      for (const [x, y] of [[12, 25], [20, 27], [15, 30], [19, 33], [12, 33]]) if (!side || x < 14 || x > 18) add(gRc(Math.min(x, side ? 19 : x), y, Math.min(x, side ? 19 : x) + 2, y + 2), 'd', 'os');
+  }
+}); }
+
+function chHead(kind, dir) { return chLayer((add, dots) => {
+  const down = dir === 'down', up = dir === 'up', side = dir === 'side', all = list => list.reduce((a, b) => a | b, 0n);
+  const head = gEl(16.5, 13.5, 9, 8.5), bald = kind === 'lyse' || kind === 'irokez'; let strands = 0n;
+  // to, co jest za głową
+  if (kind === 'kucyk') { if (side) add(gPg(9, 8, 4, 9, 2.5, 15, 4.5, 22, 6.5, 17, 10, 13), 'h'); else if (down) add(gEl(25.5, 9, 3.6, 4.6, 0.5), 'h'); }
+  if (kind === 'kok' && !up) add(side ? gEl(9.5, 5.5, 4.2, 3.6) : gEl(16.5, 4.2, 4.2, 3.6), 'h');
+  if (kind === 'loki') add(all((side ? [[9, 8], [13, 5], [18, 4.6], [22.5, 7], [8, 13], [9.5, 18]] : [[9, 8], [13, 5], [18, 4.6], [23, 7], [25.5, 12], [24.5, 17], [8, 12.5], [8.5, 17]]).map(([x, y]) => gEl(x, y, 4.3, 4.1))), 'h');
+  if (kind === 'jeze') add(all([[9, 11, 4, 5], [12, 8, 9, 1], [16.5, 7, 17, 0], [21, 8, 25, 1.5], [24, 11, 29, 6]].map(([x, y, a, b]) => gPg(x - 4, y + 2, a, b, x + 4, y + 1))), 'h');
+  if (kind === 'kitki') {
+    if (side) add(gEl(8, 12, 3.6, 3.4) | gPg(5, 12, 11, 12, 9, 23, 6, 22), 'h');
+    else for (const d of [-1, 1]) add(gEl(16.5 + d * 10.6, 11.5, 3.6, 3.4) | gPg(16.5 + d * 8.5, 12, 16.5 + d * 13.8, 12, 16.5 + d * 12.8, 22, 16.5 + d * 10, 21), 'h');
+  }
+  // pasma w jednej części z głową, bez szwu
+  if (kind === 'dlugie') strands = up ? gPg(8, 13, 25, 13, 24, 26, 16.5, 29.5, 9, 26)
+    : down ? gPg(7.6, 12, 11.5, 14, 11, 26, 9.5, 28.5, 7.5, 26.5) | gPg(25.4, 12, 21.5, 14, 22, 26, 23.5, 28.5, 25.5, 26.5) : gPg(8, 11, 15, 12, 13.5, 26, 11, 28.5, 8, 26);
+  if (kind === 'bob') strands = up ? gRc(7, 13, 26, 21.5) | gEl(16.5, 21, 9.4, 2.4)
+    : down ? gPg(7, 11, 11.3, 13, 11.6, 22, 7, 22.5) | gPg(26, 11, 21.7, 13, 21.4, 22, 26, 22.5) : gPg(7.2, 11, 16, 12, 15.5, 22, 7, 22.5);
+  if (kind === 'warkocz' && side) strands = gPg(8, 11, 13, 12, 12, 20, 8, 20);
+  add(head | strands, bald ? 's' : 'h');
+  if (kind === 'lyse') add(head & gRc(0, 12, 32, 19) & (down ? gRc(0, 0, 9.5, 40) | gRc(23.5, 0, 32, 40) : up ? gRc(0, 0, 32, 40) : gRc(0, 0, 13, 40)), 'h', 'h');   // wianuszek włosów
+  if (kind === 'irokez') add(side ? gPg(7, 14, 5, 8, 8, 7, 8, 2.5, 12, 4, 14, 0.5, 17.5, 3, 21, 1, 22.5, 5, 25, 5.5, 24, 9, 18, 7, 12, 8.5) : gRc(14, 2, 19, up ? 18 : 9.5) | gEl(16.5, 3, 2.6, 2.6), 'h');
+  if (!up) {
+    if (!bald) {
+      const hairline = side ? (kind === 'bob' ? [10, 13, 14, 11, 20, 12.6, 26, 12.6, 26, 5, 10, 5] : [10, 13, 14, 9.5, 20, 11, 26, 9.5, 26, 5, 10, 5])
+        : { przedzialek: [8, 14, 12, 8.6, 25, 12.5, 25, 6, 8, 6], bob: [8, 12.6, 25, 12.6, 25, 6, 8, 6], kok: [8, 11, 16.5, 8.5, 25, 11, 25, 6, 8, 6], kucyk: [8, 11, 20, 8.5, 25, 13, 25, 6, 8, 6],
+            krotkie: [8, 12, 11, 10, 14, 11.4, 17, 10, 20, 11.4, 22, 9.8, 25, 12, 25, 6, 8, 6] }[kind] || [8, 12, 11, 9.5, 16.5, 11, 22, 9.5, 25, 12, 25, 6, 8, 6];
+      add(gEl(side ? 18 : 16.5, 15.5, 7, 5.8) & head & ~strands & ~gPg(...hairline), 's', 'oh');
+    }
+    for (const x of down ? [12, 19] : [21]) { dots('#241a30', x + 1, 14, x, 15, x + 1, 15, x, 16, x + 1, 16); dots('#ffffff', x, 14); }
+    if (down) { dots('#f4a0a8', 10, 18, 11, 18, 21, 18, 22, 18); dots('#a04a52', 15, 19, 16, 19, 17, 19); } else { dots('#f4a0a8', 18, 18, 19, 18); dots('#a04a52', 23, 19); }
+  }
+  // to, co jest przed głową
+  if (up && kind === 'kok') add(gEl(16.5, 7, 4.6, 4), 'h');
+  if (up && kind === 'kucyk') add(gPg(14, 10, 19, 10, 20, 21, 16.5, 26, 13, 21), 'h');
+  if (kind === 'warkocz') { const x = up ? 16.5 : side ? 9.5 : 23.5; [20, 23.5, 27].forEach((y, i) => add(gEl(x, y, 2.7 - i * 0.3, 2.3), 'h')); add(gRc(x - 1.5, 28.5, x + 1.5, 30), 'd', 'oh'); }
+  const ties = { kucyk: { down: [[23, 9]], up: [[16.5, 10.5]], side: [[8.5, 9.5]] }, kitki: { down: [[7.6, 11], [25.4, 11]], up: [[7.6, 11], [25.4, 11]], side: [[9.8, 11]] } }[kind];   // gumki
+  if (ties) for (const [x, y] of ties[dir]) add(gEl(x, y, 1.7, 1.9), 'd', 'h');
+}); }
+
+function chFace(kind, dir) { return chLayer((add, dots) => {
+  const side = dir === 'side'; if (dir === 'up') return;
+  if (kind === 'wasy') add(side ? gPg(20, 17.5, 25.5, 17.5, 25.5, 19.5, 21, 20) : gEl(14, 18.6, 2.9, 1.4, -0.2) | gEl(19, 18.6, 2.9, 1.4, 0.2), 'h', 'oh');
+  if (kind === 'broda') {
+    add((side ? gEl(19.5, 19, 6.4, 5) & gRc(13, 16, 27, 26) : gEl(16.5, 18.5, 8, 6) & gRc(0, 16.5, 32, 27)) & ~(side ? gRc(21.5, 15, 26, 17.5) : gEl(16.5, 16, 5.6, 1.8)), 'h', 'h');
+    if (side) dots('#a04a52', 23, 19); else dots('#a04a52', 15, 19, 16, 19, 17, 19);
+  }
+  if (kind === 'okulary' || kind === 'ciemne') {
+    const c = '#3a3040';
+    for (const x of side ? [20] : [11, 18]) {
+      if (kind === 'okulary') for (let i = 0; i < 4; i++) { dots(c, x + i, 13, x + i, 17); if (i) dots(c, x - 1, 13 + i, x + 4, 13 + i); }
+      else { for (let i = 0; i < 4; i++) dots('#1a1a2a', x + i, 14, x + i, 15, x + i, 16); dots('#8ab0e0', x, 14, x + 1, 14); }
+    }
+    dots(c, 16, 14); if (side) dots(c, 17, 14, 18, 14);
+  }
+}); }
+
+function chHat(kind, dir) { return chLayer((add, dots) => {
+  const down = dir === 'down', up = dir === 'up', side = dir === 'side', top = gEl(16.5, 12, 9.6, 8.6) & gRc(0, 0, 32, 10.5);
+  switch (kind) {
+    case 'czapka': add(top, 'c'); if (down) add(gEl(16.5, 10.6, 7.6, 2), 'd'); if (side) add(gEl(25, 10.3, 5.5, 1.6), 'd'); if (up) add(gRc(13, 8.5, 20, 10.5), 'd', 'h'); break;
+    case 'slomkowy': add(gEl(16.5, 9.6, 14.5, 2.9), 'c'); add(gEl(16.5, 6.6, 7.4, 5.4) & gRc(0, 0, 32, 9.5), 'c'); add(gRc(9.6, 7, 23.4, 9), 'd', 'oh'); break;
+    case 'kapelusz': add(gEl(16.5, 9.6, 12.8, 2.9), 'c'); add(gPg(9.5, 9, 10.5, 2, 14, 1, 16.5, 2.4, 19, 1, 22.5, 2, 23.5, 9), 'c'); add(gRc(9.8, 7, 23.2, 9), 'd', 'oh'); break;
+    case 'pompon': add(top, 'c'); add(gRc(7, 8.6, 26, 11.6), 'd'); add(gEl(16.5, 3.4, 3, 2.7), 'd'); break;
+    case 'kucharska': add(gEl(11.5, 4.8, 4.4, 3.8) | gEl(21.5, 4.8, 4.4, 3.8) | gEl(16.5, 4.2, 5, 3.6), 'c'); add(gRc(9, 6.4, 24, 10.5), 'c'); break;
+    case 'opaska':
+      add(gEl(16.5, 13.5, 9.2, 8.7) & gRc(0, 8.4, 32, 10.8), 'd', 'h');
+      if (up) add(gPg(16, 9, 12, 15, 15, 15) | gPg(17, 9, 21, 15, 18, 15), 'd', 'h'); if (side) add(gPg(8.5, 9, 3.5, 13, 6.5, 15), 'd', 'h'); break;
+    case 'kask': { add(top, 'c'); add(gRc(6, 9, 27, 11), 'c'); const x = side ? 24 : 16.5; if (!up) { add(gEl(x, 6.4, 2.8, 2.6), '#fff3a0'); dots('#ffffff', Math.floor(x), 5); } break; }
+    case 'kaptur': {
+      let m = gEl(16.5, 13.2, 10.4, 10) | gPg(12, 5, 16.5, 1, 21, 5);
+      if (down) m &= ~gEl(16.5, 16, 7, 6.6); if (side) m &= ~(gEl(20.5, 16, 6.6, 6.4) | gRc(24, 10, 32, 24));
+      add(up ? m | gRc(8, 18, 25, 23) : m, 'c'); break; }
+    case 'beret': add(gEl(up ? 18 : 15, 7.4, 10.4, 4.4, up ? 0.12 : -0.12), 'c'); add(gRc(15.6, 1.6, 17.6, 4), 'c', 'h'); break;
+    case 'marynarska': {
+      add(gEl(16.5, 6, 10.2, 3.8), '#f4f6fa'); add(gRc(8, 7, 25, 10.4), 'c');
+      const x = side ? 23 : 16; if (!up) dots('#ffe070', x, 8, x + 1, 8, x, 9, x + 1, 9);
+      if (side) add(gEl(25, 10.5, 4, 1.3), '#2a2a3a'); if (down) add(gEl(16.5, 10.8, 6.5, 1.4), '#2a2a3a'); break; }
+    case 'gogle':
+      add(gEl(16.5, 13.5, 9.2, 8.7) & gRc(0, 7, 32, 9.6), 'c', 'h');
+      if (!up) for (const x of side ? [22.5] : [12.5, 20.5]) { add(gEl(x, 8.2, 3.4, 2.8), 'c'); add(gEl(x, 8.2, 2.1, 1.6), '#a8e4f8', 'o'); } break;
+    case 'kwiat': {
+      const x = side ? 11 : down ? 23 : 10; let m = 0n;
+      for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4 - 1.57; m |= gEl(x + Math.cos(a) * 2.5, 8 + Math.sin(a) * 2.5, 2, 2); }
+      add(m, 'c'); add(gEl(x, 8, 1.4, 1.4), '#ffe070', 'o'); break; }
+    case 'cylinder': add(gRc(10.5, 1, 22.5, 9), 'c'); add(gEl(16.5, 9.4, 11, 2), 'c'); add(gRc(11.5, 6, 21.5, 8.2), 'd', 'oh'); break;
+    case 'czarodziej':
+      add(gPg(9, 9.5, 14, 2, up ? 13.5 : 19.5, 0.5, 24, 9.5), 'c'); add(gEl(16.5, 9.8, 13, 2.5), 'c'); add(gRc(10, 6.8, 23, 8.8), 'd', 'oh');
+      if (!up) dots('#ffe070', 16, 4, 15, 5, 16, 5, 17, 5); break;
+    case 'korona': add(gPg(9, 9.5, 8, 2.5, 12.5, 6, 16.5, 1.5, 20.5, 6, 25, 2.5, 24, 9.5), 'c'); if (!up) { dots('#e8344e', 16, 7, 17, 7, 16, 6, 17, 6); dots('#3a8ae0', 12, 7, 21, 7); } break;
+    case 'czepek': add(gPg(10, 8.5, 9, 3, 24, 3, 23, 8.5), 'c'); if (!up) dots('#e8344e', 16, 4, 16, 5, 16, 6, 15, 5, 17, 5); break;
+    case 'helm': {
+      let m = gEl(16.5, 12.8, 10, 9.6);
+      if (down) m &= ~(gRc(10, 12.5, 23, 18) | gRc(13, 17, 20, 24)); if (side) m &= ~(gRc(18, 12.5, 32, 18) | gRc(20, 17, 32, 24));
+      add(m, 'c'); add(gEl(side ? 13.5 : 16.5, 3, 3.4, 2.4), 'd'); }
+  }
+}); }
+
+// Gotowe warstwy są wspólne dla wszystkich postaci; kolory nakłada się dopiero przy składaniu
+const CH_CACHE = {}, CH_DRAW = { l: chLegs, t: chTorso, o: chOver, h: chHead, f: chFace, n: chHat };
+const chGet = (what, kind, dir, f = 0) => { const k = what + kind + dir + f; return CH_CACHE[k] || (CH_CACHE[k] = CH_DRAW[what](kind, dir, f)); };
+function makeCharacter(look) {
+  const up = look.up || 0, colors = [0];   // up: o ile pikseli wyższy (dzieci: ujemne)
+  for (const part of CH_PARTS) for (const v of VARIANTS) { const c = v(keyRgb(look.pal[part] || '#888888')); colors.push((c[0] << 16) + (c[1] << 8) + c[2]); }
+  const out = {}, outline = keyRgb(CH_OUT);
+  for (const [dir, src, flip] of [['down', 'down', 0], ['up', 'up', 0], ['right', 'side', 0], ['left', 'side', 1]])
+    for (let f = 0; f < 3; f++) {
+      const buf = new Uint32Array(CH_W * CH_H);
+      const put = (L, dy) => { for (let y = 0; y < CH_H; y++) { const ty = y + dy; if (ty >= 0 && ty < CH_H) for (let x = 0; x < CH_W; x++) if (L[y * CH_W + x]) buf[ty * CH_W + x] = L[y * CH_W + x]; } };
+      const over = look.over || [];
+      put(chGet('l', look.legs || 'spodnie', src, f), 0);
+      put(chGet('t', look.torso || 'bluza', src, f), -up);
+      for (const o of over) put(chGet('o', o, src), -up);
+      put(chGet('h', look.hair || 'krotkie', src), -up);
+      for (const o of look.face || []) put(chGet('f', o, src), -up);
+      if (look.hat) put(chGet('n', look.hat, src), -up);
+      const c = document.createElement('canvas'); c.width = CH_W; c.height = CH_H;
+      const g = c.getContext('2d'), d = g.createImageData(CH_W, CH_H), a = d.data;
+      for (let y = 0; y < CH_H; y++) for (let x = 0; x < CH_W; x++) {
+        const i = y * CH_W + x, v = buf[i], o = (y * CH_W + (flip ? CH_W - 1 - x : x)) * 4;
+        if (v) { const rgb = v >= 0x1000000 ? v - 0x1000000 : colors[v]; a[o] = rgb >> 16; a[o + 1] = rgb >> 8 & 255; a[o + 2] = rgb & 255; a[o + 3] = 255; }
+        else if ((x && buf[i - 1]) || (x < CH_W - 1 && buf[i + 1]) || (y && buf[i - CH_W]) || (y < CH_H - 1 && buf[i + CH_W])) { a[o] = outline[0]; a[o + 1] = outline[1]; a[o + 2] = outline[2]; a[o + 3] = 255; }
+      }
+      g.putImageData(d, 0, 0); out[dir + f] = c;
+    }
+  return out;
+}
+const HERO_LOOK = { hair: 'dlugie', pal: { h: '#6b3a1f', s: '#f2c29b', r: '#e0443a', b: '#3a5bd0', k: '#333' } };
+let PLAYER_SPRITES = null;
+const playerSprites = () => PLAYER_SPRITES || (PLAYER_SPRITES = makeCharacter(HERO_LOOK));
+function spritesOf(n) { return n.sprites || (n.sprites = makeCharacter(lookOf(n))); }
+// =====================================================================
 //  STAN GRY (zapisywany w przeglądarce)
 // =====================================================================
 const state = {
@@ -4710,45 +5095,6 @@ function closedRouteText() {
     ? ['Wysoka trawa szeleści...', 'To Trasa 1 – Gaj Oliwny.', 'Leo chce się z Tobą zmierzyć, zanim pójdziesz dalej!']
     : ['Wysoka trawa szeleści...', 'Za nią zaczyna się Trasa 1 – Gaj Oliwny.', 'Bez własnego Solka lepiej tam jeszcze nie chodzić!'];
 }
-
-// =====================================================================
-//  OBRAZKI POSTACI – z atlasu (per_*), przemalowane na kolory postaci.
-//  h włosy, s skóra, r bluzka, b spodnie, k buty (e – oczy, zawsze ciemne)
-//  Każda część ma kolor-klucz; jej cień (×0,8), blask (+45%) i obrys (×0,5)
-//  liczy się tymi samymi wzorami co w generatorze, więc da się je podmienić.
-// =====================================================================
-const keyRgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(v => v + v).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); };
-const shadeRgb = (c, f) => c.map(v => Math.floor(v * f));
-const lightRgb = (c, f) => c.map(v => Math.floor(v + (255 - v) * f));
-const VARIANTS = [c => c, c => shadeRgb(c, 0.8), c => lightRgb(c, 0.45), c => shadeRgb(c, 0.5)];
-function makeCharacter(pal, long) {
-  const swap = new Map();
-  for (const part of ['h', 's', 'r', 'b', 'k']) {
-    const key = keyRgb(OT.keys[part]), to = keyRgb(pal[part] || '#888888');
-    for (const f of VARIANTS) { const k = f(key); swap.set((k[0] << 16) | (k[1] << 8) | k[2], f(to)); }
-  }
-  const out = {};
-  for (const [dir, src, flip] of [['down', 'down', 0], ['up', 'up', 0], ['right', 'side', 0], ['left', 'side', 1]])
-    for (let f = 0; f < 3; f++) {
-      const p = OT.place[`per_${long ? 1 : 0}_${src}${f}`];
-      const c = document.createElement('canvas'); c.width = p[2]; c.height = p[3];
-      const g = c.getContext('2d');
-      if (flip) { g.translate(p[2], 0); g.scale(-1, 1); }
-      g.drawImage(OT.img, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]);
-      const d = g.getImageData(0, 0, p[2], p[3]), a = d.data;
-      for (let i = 0; i < a.length; i += 4) {
-        if (!a[i + 3]) continue;
-        const to = swap.get((a[i] << 16) | (a[i + 1] << 8) | a[i + 2]);
-        if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; }
-      }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0);
-      out[dir + f] = c;
-    }
-  return out;
-}
-let PLAYER_SPRITES = null;
-const playerSprites = () => PLAYER_SPRITES || (PLAYER_SPRITES = makeCharacter({ h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e0443a', b: '#3a5bd0', k: '#333' }, true));
-function spritesOf(n) { return n.sprites || (n.sprites = makeCharacter(n.pal, n.long)); }
 
 // =====================================================================
 //  GRACZ, ZAPIS
@@ -4867,6 +5213,7 @@ function forcedDir(lastDir) {
 }
 function startMove(d, kind) {
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
+  if (kind === 'jump') sfx('jump');
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = P.x + dx * n; P.ty = P.y + dy * n; P.mdir = d; P.kind = kind || 'walk';
 }
 
@@ -4983,7 +5330,7 @@ function action() {
   if (tile === 'k') { const far = npcAt(x + dx, y + dy); if (far) return talkTo(far); }
   const it = itemAt(x, y);
   if (it) {
-    state.taken[it.key] = true; state.bag[it.item]++; save();
+    state.taken[it.key] = true; state.bag[it.item]++; save(); sfx('item');
     return openDialog([`Znajdujesz: ${ITEMS[it.item].name}!`, `${ITEMS[it.item].name} ląduje w plecaku.`]);
   }
   const bush = (cur.bushes || []).find(bu => bu.x === x && bu.y === y);
@@ -5006,6 +5353,7 @@ function goFishing() {
   if (!state.bag.wedka) return openDialog(['Woda jest czysta i głęboka. Coś w niej pływa...', 'Gdybyś miała wędkę, można by tu łowić!']);
   if (!cur.fish || !cur.fish.length) return openDialog(['Zarzucasz wędkę... Chyba nic tu nie pływa.']);
   if (!state.team.some(m => m.hp > 0)) return openDialog(['Twoje Solki są zmęczone. Najpierw je wylecz!']);
+  sfx('splash');
   if (Math.random() >= 0.4) return openDialog(['Zarzucasz wędkę...', '...', 'Nic nie bierze. Spróbuj jeszcze raz!']);
   const table = cur.fish.filter(r => !r[4] || r[4]()), total = table.reduce((a, r) => a + r[3], 0);
   let roll = Math.random() * total, pick = table[0];
@@ -5022,7 +5370,7 @@ function pickBush(bu) {
   if (!bushReady(bu)) return openDialog(['Na krzaku nie ma jeszcze owoców.', 'Pochodź trochę po świecie i wróć później!']);
   const n = bu.berry === 'figa' ? 1 : 1 + Math.floor(Math.random() * 2);
   state.picked = state.picked || {}; state.picked[bu.key] = state.steps || 0;
-  state.bag[bu.berry] += n; save();
+  state.bag[bu.berry] += n; save(); sfx('item');
   openDialog([`Zrywasz z krzaka: ${ITEMS[bu.berry].name} ×${n}!`, ITEMS[bu.berry].desc, 'Krzak odrośnie, kiedy trochę pochodzisz.']);
 }
 
@@ -5044,7 +5392,7 @@ function trainerSees() {
 }
 function afterStep() {
   const n = trainerSees();
-  if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; return true; }
+  if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; sfx('alert'); return true; }
   if (cur.wild && cur.wild.length && tileOf(cur, P.x, P.y) === '"' && state.team.some(m => m.hp > 0) && Math.random() < 0.1) {
     held.length = 0; startWild(); return true;
   }
@@ -5067,7 +5415,7 @@ function enterBattle(opts, kind = 'trainer') {
     const near = [[0, 0], ...Object.values(DV)].map(([dx, dy]) => [P.x + dx, P.y + dy]).filter(([x, y]) => (x !== P.x || y !== P.y) && tileOf(cur, x, y) === '"');
     grass = near.length ? near[Math.floor(Math.random() * near.length)] : [P.x, P.y];
   }
-  trans = { t: 0, opts, kind, grass };
+  trans = { t: 0, opts, kind, grass }; sfx('start', kind === 'wild' ? 0.7 : 0);
 }
 function updateTrans(dt) {
   trans.t += dt;
@@ -5123,7 +5471,7 @@ function trainerTalk(n) {
       const lines = [...tr.lose];
       if (money) lines.push(`Dostajesz ${money} monet!${amulet ? ' (Amulet Monet podwaja nagrodę)' : ''}`);
       for (const k in tr.reward || {}) { state.bag[k] += tr.reward[k]; if (ITEMS[k].hold) state.flags['dar_' + n.id] = true; if (ITEMS[k].hold) lines.push(`Dostajesz przedmiot: ${ITEMS[k].name}! ${ITEMS[k].desc}`); if (ITEMS[k].tm) { state.flags['dar_' + n.id] = true; lines.push(`Dostajesz ${ITEMS[k].name}! ${ITEMS[k].desc}`); } }
-      if (tr.onWin) tr.onWin();
+      if (tr.onWin) { tr.onWin(); sfx('badge'); }
       if (tr.winExtra) lines.push(...tr.winExtra);
       if (tr.healAfter) { healTeam(); lines.push('Twoje Solki zostają uleczone przed następną walką.'); }
       save();
@@ -5140,12 +5488,12 @@ function whiteout() {
     ? ['Twoje Solki są zmęczone...', 'Szybko wracasz do Domu Uzdrowiciela.', 'Pielęgniarka Sola leczy Twoje Solki. Znowu są pełne sił!']
     : ['Twoje Solki są zmęczone...', 'Szybko wracasz do domu.', 'Mama opiekuje się Solkami. Znowu są pełne sił!']);
 }
-function startWarp(to) { warp = { t: 0, to, switched: false }; }
+function startWarp(to) { if (!cur.theme || !(MAPS[to.map] || {}).theme) sfx('door'); warp = { t: 0, to, switched: false }; }
 function teleport(map, x, y, dir) { startWarp({ map, x, y, dir }); }
 
 // Animacja leczenia: Solkule pojawiają się po kolei na maszynie, potem migają
 let healAnim = null;
-function startHealAnim(onDone) { held.length = 0; healAnim = { t: 0, n: Math.max(1, state.team.length), onDone }; }
+function startHealAnim(onDone) { held.length = 0; healAnim = { t: 0, n: Math.max(1, state.team.length), onDone }; sfx('healMachine', 0.2); }
 function healAnimLen(h) { return h.n * 0.4 + 1.5; }
 function renderHealAnim(camX, camY) {
   const h = healAnim; let mx = -1, my = -1;
@@ -5249,7 +5597,7 @@ function update(dt) {
     const bo = boulderAt(nx, ny);
     if (bo) {
       P.walk = 0;
-      if (boulderFree(nx + dx, ny + dy)) { bo.anim = { fx: bo.x, fy: bo.y, t: 0 }; bo.x += dx; bo.y += dy; pushLock = 0.22; }
+      if (boulderFree(nx + dx, ny + dy)) { bo.anim = { fx: bo.x, fy: bo.y, t: 0 }; bo.x += dx; bo.y += dy; pushLock = 0.22; sfx('push'); }
       else if (bumped !== key) { bumped = key; held.length = 0; openDialog(['Głaz ani drgnie. Za nim nie ma miejsca.']); }
       return;
     }
@@ -5746,7 +6094,7 @@ function attack(side, moveId) {
   def.hp = Math.max(0, def.hp - dmg);
   let sash = false;
   if (def.hp === 0 && wasFull && def.held === 'pas' && !battle.sashUsed.has(def)) { def.hp = 1; battle.sashUsed.add(def); sash = true; }
-  push({ shake: defSide });
+  push({ shake: defSide, eff });
   push({ hp: defSide, to: def.hp });
   if (eff > 1) say('Super skuteczne!');
   if (eff < 1) say('Mało skuteczne...');
@@ -5789,6 +6137,7 @@ function giveXp(m, gain, quiet) {
     if (m.hp > 0) m.hp += statsOf(m).maxHp - oldMax;
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
+    if (!quiet) push({ fn: () => sfx('level') });
     say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);
     movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
@@ -5819,6 +6168,7 @@ function foeFainted() {
     push({ fn: () => { b.view.foe = next; b.show.foe = next.hp; b.faint.foe = 0; b.showStages.foe = freshStages(); b.showCond.foe = null; } });
     return;
   }
+  if (!b.wild) push({ fn: () => sfx('win') });
   say(b.wild ? (b.legend ? `${CREATURES[b.foe.id].name} odlatuje... Może jeszcze wróci?` : `Wygrana! Dziki Solek ucieka do ${b.fished ? 'wody' : 'trawy'}.`) : 'Wygrana!');
   push({ end: true });
 }
@@ -5871,6 +6221,7 @@ function useItem(id) {
     if (b.me.hp >= max) return say(`${CREATURES[b.me.id].name} jest w pełni sił. ${it.name} się jeszcze przyda!`);
     state.bag[id]--;
     b.me.hp = Math.min(max, b.me.hp + it.heal);
+    push({ fn: () => sfx('heal') });
     say(it.berry ? `${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!` : `${CREATURES[b.me.id].name} wypija: ${it.name}. Pycha!`);
     push({ hp: 'me', to: b.me.hp });
     return foeTurn();
@@ -5965,7 +6316,7 @@ function updateBattle(dt) {
   if (!b.cur) {
     b.cur = b.queue.shift() || null;
     if (!b.cur) { if (!b.menu) { b.menu = 'main'; b.sel = b.last ? b.last.main : 0; } return; }
-    b.cur.t = 0; b.cur.shown = 0;
+    b.cur.t = 0; b.cur.shown = 0; battleSfx(b.cur);
   }
   const it = b.cur;
   it.t += dt;
@@ -6170,7 +6521,7 @@ function runEvolutions(list, done) {
   if (!to) return runEvolutions(list, done);
   mode = 'evolve';
   evo = { m, from, to, t: 0, phase: 0, done: () => runEvolutions(list, done) };
-  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; } });
+  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
   if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
@@ -6181,7 +6532,7 @@ function updateEvolve(dt) {
     m.id = evo.to;
     if (m.hp > 0) m.hp = Math.max(1, m.hp + statsOf(m).maxHp - oldMax);
     state.seen[m.id] = state.caught[m.id] = true;
-    evo.phase = 2;
+    evo.phase = 2; sfx('evolved');
     const a = CREATURES[evo.from].name, c = CREATURES[evo.to];
     const lines = [`Gratulacje! ${a} zmienia się w: ${c.name}!`];
     movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
@@ -6469,11 +6820,12 @@ function drawMoveAnim(f) {
   ctx.restore();
 }
 // =====================================================================
-//  MENU (klawisz M): Drużyna, Plecak, Album, Odznaki, Wspólne doświadczenie, Nowa gra
+//  MENU (klawisz M): Drużyna, Plecak, Album, Odznaki, Wspólne doświadczenie, Muzyka, Dźwięki, Nowa gra
 // =====================================================================
 const menu = { sel: 0 };
 const MENU_ITEMS = () => ['Drużyna', 'Plecak', 'Album Solków', 'Odznaki', 'Tabela żywiołów',
-  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
+  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 
+  `Muzyka: ${sound.music ? 'WŁ.' : 'WYŁ.'}`, `Dźwięki: ${sound.sfx ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
 function openMenu() { mode = 'menu'; }
 function panelTitle(t, x, y) { text(t, x, y, 'bold 18px', '#7a2e10'); }
 function footer(t) { text(t, 38, SCREEN_H - 34, '12px', '#7a6a55'); }
@@ -6497,11 +6849,13 @@ MODE_KEYS.menu = e => {
       return openDialog(state.expShare
         ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają połowę punktów doświadczenia.']
         : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
-    case 6:
+    case 6: return toggleSound('music');
+    case 7: toggleSound('sfx'); return sfx('ok');
+    case 8:
       return openDialog([`Teraz grasz na zapisie: ${saveName}. Gra zapisuje się sama.`, 'Wrócić do ekranu wyboru zapisu?'], {
         choice: ['Nie', 'Tak, zmień zapis'], sel: 0,
         onChoice: i => { if (i === 1) { save(); resetting = true; location.reload(); } } });
-    case 7:
+    case 9:
       return openDialog([`Czy na pewno chcesz zacząć nową grę na zapisie: ${saveName}?`,
         'Ten zapis zniknie (inne zapisy zostają): Solki, odznaki, pieniądze i Album. Tego nie da się cofnąć!'], {
         choice: ['Nie, gram dalej', 'Tak, zacznij od nowa'], sel: 0,
@@ -6516,19 +6870,19 @@ MODE_KEYS.menu = e => {
               location.reload();
             } });
         } });
-    case 8: mode = 'world'; return;
+    case 10: mode = 'world'; return;
   }
 };
 function renderMenu(time) {
   const items = MENU_ITEMS();
-  const w = 220, h = items.length * 28 + 70, x = SCREEN_W - w - 12, y = 12;
+  const w = 220, h = items.length * 25 + 64, x = SCREEN_W - w - 12, y = 10;
   box(x, y, w, h, 12, '#fffaf0', '#c0501f');
   text('Menu', x + 16, y + 12, 'bold 17px', '#7a2e10');
   text(`${state.money} monet`, x + w - 16, y + 15, 'bold 13px', '#b07a10', 'right');
   items.forEach((t, i) => {
-    const iy = y + 42 + i * 28;
-    if (i === menu.sel) box(x + 8, iy, w - 16, 26, 6, '#ffe6c7', '#c0501f');
-    text((i === menu.sel ? '▶ ' : '') + t, x + 18, iy + 13, 'bold 14px', i === 7 ? '#b0302a' : '#2a1f14', 'left', 'middle');
+    const iy = y + 38 + i * 25;
+    if (i === menu.sel) box(x + 8, iy, w - 16, 24, 6, '#ffe6c7', '#c0501f');
+    text((i === menu.sel ? '▶ ' : '') + t, x + 18, iy + 12, 'bold 14px', i === 9 ? '#b0302a' : '#2a1f14', 'left', 'middle');
   });
   text(`${saveName} · Odznaki: ${state.badges.length}/8 · Album: ${Object.keys(state.caught).length}/150`, x + 16, y + h - 20, '11px', '#7a6a55');
   if (dialog) drawDialog(time);
@@ -6565,7 +6919,7 @@ function useOutside(id, m) {
   if (it.heal) {
     if (m.hp === 0) return `${c.name} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
     if (m.hp >= max) return `${c.name} jest w pełni sił.`;
-    state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save();
+    state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save(); sfx('heal');
     return it.berry ? `${c.name} zjada: ${it.name}. Mniam!` : `${c.name} wypija: ${it.name}. Pycha!`;
   }
   if (it.levelUp) {
@@ -7486,6 +7840,267 @@ function openSaveImport(i) {
   setTimeout(() => p.ta.focus(), 0);
 }
 // =====================================================================
+//  DŹWIĘK – wszystko powstaje w przeglądarce (Web Audio), bez plików.
+//  Ma być delikatnie: miękkie fale, wolne wejścia, filtr na wysokie tony,
+//  żadnych dźwięków kroków ani pisania tekstu.
+//  Głośność całości: VOL. Melodie: TRACKS. Efekty: SFX.
+// =====================================================================
+const VOL = { music: 0.6, sfx: 0.8 };
+const SOUND_KEY = 'solaria-dzwiek';   // wspólne dla wszystkich zapisów
+const sound = { music: true, sfx: true };
+try { Object.assign(sound, JSON.parse(localStorage.getItem(SOUND_KEY)) || {}); } catch (e) {}
+let AU = null;   // { ctx, music, sfx } – powstaje po pierwszym klawiszu, bo przeglądarki wcześniej blokują dźwięk
+
+function makeAudio(ac) {
+  const out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 6; out.connect(ac.destination);
+  const bus = (vol, cut, echo) => { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = vol; g.connect(f); f.connect(out);
+    if (echo) { const d = ac.createDelay(1), w = ac.createGain(), back = ac.createGain(); d.delayTime.value = 0.34; w.gain.value = 0.2; back.gain.value = 0.3; f.connect(d); d.connect(back); back.connect(d); d.connect(w); w.connect(out); }   // lekkie echo: melodia płynie
+    return g; };
+  return { ctx: ac, music: bus(VOL.music, 2800, true), sfx: bus(VOL.sfx, 4200) };
+}
+function wakeAudio() {
+  try {
+    if (!AU) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AU = makeAudio(new AC()); AU.music.gain.value = sound.music ? VOL.music : 0; }
+    if (AU.ctx.state === 'suspended' && !document.hidden) AU.ctx.resume();
+  } catch (e) {}
+}
+addEventListener('pointerdown', wakeAudio);
+document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.hidden) AU.ctx.suspend(); else AU.ctx.resume(); });
+function toggleSound(kind) {
+  sound[kind] = !sound[kind];
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ music: sound.music, sfx: sound.sfx })); } catch (e) {}
+  if (AU && kind === 'music') AU.music.gain.setTargetAtTime(sound.music ? VOL.music : 0, AU.ctx.currentTime, 0.08);
+}
+
+// Jeden ton: f – częstotliwość, to – dokąd zjeżdża, a – czas narastania
+function tone(dest, f, t, dur, vol, { type = 'triangle', to = 0, a = 0.012 } = {}) {
+  const ac = dest.context, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, a + 0.03));
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + Math.max(dur, a + 0.03) + 0.03);
+}
+// Szum przez filtr (wiatr, woda, piasek, uderzenia)
+let noiseBuf = null;
+function hiss(dest, t, dur, vol, f0, f1 = f0, { q = 0.8, a = 0.02, type = 'bandpass' } = {}) {
+  const ac = dest.context;
+  if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  vol *= 1.8;   // szum po filtrze jest dużo cichszy niż ton
+  s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, a + 0.03));
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + Math.max(dur, a + 0.03) + 0.03);
+}
+
+// =====================================================================
+//  MELODIE (własne). Każda składa się z 4-taktowych fraz; form mówi, w jakiej
+//  kolejności wracają: a – motyw, b/c – odpowiedzi (c kończy), d/e – środek.
+//  Takt to 8 ósemek, "." – nuta wybrzmiewa dalej. tr – transpozycja w półtonach,
+//  gap – takty ciszy przed powtórką, acc – akompaniament: arp (rozłożone
+//  akordy), pad (długie tło), puls (walka)
+// =====================================================================
+const TRACKS = {
+  miasto: { bpm: 96, tr: -5, gap: 1, acc: 'arp', form: 'abacdeac',
+    a: ['C Am F G',  'E5 . F5 G5 . . E5 . | C5 . D5 E5 . . . . | A5 . G5 F5 . . A5 . | G5 . . . D5 . . .'],
+    b: ['C Am Dm G', 'E5 . F5 G5 . . C6 . | B5 . A5 E5 . . . . | F5 . E5 D5 . . F5 . | B4 . C5 D5 . . . .'],
+    c: ['C F G C',   'E5 . F5 G5 . . C6 . | A5 . . G5 F5 . E5 . | D5 . E5 F5 . D5 B4 . | C5 . . . . . . .'],
+    d: ['F C Dm Am', 'A5 . A5 B5 C6 . A5 . | G5 . E5 . C5 . . . | F5 . F5 G5 A5 . F5 . | E5 . . . . . . .'],
+    e: ['F Em Dm G', 'A5 . A5 B5 C6 . A5 . | B5 . G5 . E5 . . . | D5 . F5 . A5 . C6 . | B5 . . A5 G5 . F5 .'] },
+  trasa: { bpm: 112, tr: -5, gap: 1, acc: 'arp', form: 'abacdeac',
+    a: ['G C G D',   'D5 . G5 A5 B5 . G5 . | E5 . G5 . . . E5 . | D5 . G5 A5 B5 . D6 . | A5 . . . . . . .'],
+    b: ['Em C Am D', 'B5 . A5 G5 E5 . G5 . | C6 . B5 A5 G5 . E5 . | A5 . B5 C6 . . B5 A5 | F#5 . . . D5 . . .'],
+    c: ['Em C D G',  'B5 . A5 G5 E5 . G5 . | C6 . B5 A5 G5 . E5 . | F#5 . G5 A5 . . F#5 . | G5 . . . . . . .'],
+    d: ['C D Bm Em', 'E5 . . G5 C6 . B5 . | A5 . . F#5 D5 . . . | D5 . . F#5 B5 . A5 . | G5 . . . E5 . . .'],
+    e: ['C G Am D',  'E5 . . G5 C6 . B5 . | B5 . . A5 G5 . . . | E5 . A5 . C6 . B5 . | A5 . . . D5 . E5 F#5'] },
+  las: { bpm: 84, tr: 0, gap: 1, acc: 'pad', form: 'abacdeac',
+    a: ['Dm Gm C F',  'A4 . D5 . F5 . E5 D5 | D5 . . Bb4 G4 . . . | G4 . C5 . E5 . D5 C5 | C5 . . . A4 . . .'],
+    b: ['Bb Gm A A',  'Bb4 . D5 . F5 . D5 . | G5 . F5 . D5 . Bb4 . | A4 . C#5 . E5 . . . | A5 . G5 . E5 . C#5 .'],
+    c: ['Bb Gm A Dm', 'Bb4 . D5 . F5 . D5 . | G5 . F5 . E5 . D5 . | C#5 . . E5 A4 . C#5 . | D5 . . . . . . .'],
+    d: ['F C Bb F',   'A5 . . G5 F5 . C5 . | G5 . . F5 E5 . C5 . | F5 . . E5 D5 . Bb4 . | C5 . . . F5 . . .'],
+    e: ['F C Gm A',   'A5 . . G5 F5 . C5 . | G5 . . F5 E5 . C5 . | D5 . . E5 F5 . G5 . | E5 . . . C#5 . . .'] },
+  grota: { bpm: 72, tr: 0, gap: 1, acc: 'pad', form: 'acdeac',
+    a: ['Am F Dm E', 'E5 . . D5 C5 . A4 . | C5 . . . A4 . . . | D5 . . C5 D5 . F5 . | E5 . . . . . . .'],
+    c: ['Am F E Am', 'E5 . . D5 C5 . A4 . | C5 . . D5 F5 . . . | E5 . D5 . B4 . G#4 . | A4 . . . . . . .'],
+    d: ['F G C Am',  'A4 . C5 . F5 . . . | G5 . . F5 D5 . . . | E5 . G5 . C5 . . . | C5 . B4 . A4 . . .'],
+    e: ['Dm Am F E', 'D5 . F5 . A5 . . . | A5 . . E5 C5 . . . | F5 . E5 . C5 . A4 . | B4 . . . G#4 . . .'] },
+  snieg: { bpm: 92, tr: 0, gap: 1, acc: 'arp', bell: true, form: 'abacdeac',
+    a: ['F Dm Bb C', 'C5 . F5 . A5 . G5 F5 | A5 . . F5 D5 . . . | D5 . F5 . Bb5 . A5 G5 | G5 . . . . . . .'],
+    b: ['F Dm Gm C', 'C5 . F5 . A5 . C6 . | D6 . . C6 A5 . . . | Bb5 . A5 G5 . . D5 . | E5 . . . C5 . . .'],
+    c: ['F Dm C F',  'C5 . F5 . A5 . C6 . | D6 . . A5 F5 . . . | G5 . A5 Bb5 . G5 E5 . | F5 . . . . . . .'],
+    d: ['Bb F Gm Dm', 'D5 . F5 . Bb5 . . A5 | A5 . . F5 C5 . . . | Bb4 . D5 . G5 . . F5 | F5 . . . D5 . . .'],
+    e: ['Bb F Gm C', 'D5 . F5 . Bb5 . . A5 | A5 . . G5 F5 . . . | G5 . Bb5 . D6 . Bb5 . | C6 . . . G5 . E5 .'] },
+  walka: { bpm: 126, tr: -5, gap: 0, acc: 'puls', form: 'abacdeac',
+    a: ['Em C D Em', 'E5 . E5 F#5 G5 . E5 . | C5 . D5 E5 . . C5 . | D5 . D5 E5 F#5 . A5 . | G5 . F#5 . E5 . . .'],
+    b: ['Em C Am B', 'E5 . E5 F#5 G5 . B5 . | C6 . B5 . G5 . E5 . | A5 . G5 . F#5 . E5 . | D#5 . . . B4 . . .'],
+    c: ['Em C B Em', 'E5 . E5 F#5 G5 . B5 . | C6 . B5 A5 G5 . E5 . | F#5 . A5 . B5 . D#5 . | E5 . . . . . . .'],
+    d: ['G D Am Em', 'B5 . . A5 G5 . D5 . | A5 . . G5 F#5 . D5 . | C5 . E5 . A5 . . G5 | G5 . . . E5 . . .'],
+    e: ['G D C B',   'B5 . . A5 G5 . D5 . | A5 . . F#5 D5 . F#5 . | G5 . E5 . C5 . E5 . | F#5 . . . D#5 . F#5 .'] },
+  mistrz: { bpm: 132, tr: -3, gap: 0, acc: 'puls', form: 'abacdeac',
+    a: ['Dm Bb C A',  'D5 . . A4 D5 . F5 . | F5 . E5 . D5 . Bb4 . | C5 . . G4 C5 . E5 . | E5 . . . C#5 . . .'],
+    b: ['Dm Bb Gm A', 'D5 . . A4 D5 . A5 . | Bb5 . A5 . F5 . D5 . | G5 . F5 . E5 . D5 . | C#5 . E5 . A5 . . .'],
+    c: ['Dm Bb A Dm', 'D5 . . A4 D5 . A5 . | Bb5 . A5 . G5 . F5 . | E5 . F5 . E5 . C#5 . | D5 . . . . . . .'],
+    d: ['F C Gm Dm',  'C6 . . A5 F5 . A5 . | G5 . . E5 C5 . E5 . | Bb5 . . G5 D5 . G5 . | F5 . . . A5 . . .'],
+    e: ['Bb C Dm A',  'D5 . F5 . Bb5 . . . | E5 . G5 . C6 . . . | A5 . F5 . D5 . F5 . | E5 . . . A4 . C#5 .'] },
+};
+const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
+const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+for (const k in TRACKS) {
+  const T = TRACKS[k], form = [...T.form];
+  T.notes = form.flatMap(f => T[f][1].split(/[\s|]+/)).map(n => n === '.' ? null : PC[n.slice(0, -1)] + 12 * (+n.slice(-1) + 1) + T.tr);
+  T.ch = form.flatMap(f => T[f][0].split(/ +/)).map(c => { const minor = c.endsWith('m'), r = (PC[minor ? c.slice(0, -1) : c] + T.tr + 24) % 12; return [r, r + (minor ? 3 : 4), r + 7]; });
+  // drugi głos (tercje i seksty pod melodią) dochodzi w środku i zostaje do końca
+  const mid = form.indexOf('d'); T.duet = form.flatMap((f, i) => Array(4).fill(i >= mid));
+  T.beat = 30 / T.bpm; T.len = T.notes.length + T.gap * 8;
+}
+// najbliższy dźwięk akordu od 3 do 9 półtonów pod melodią
+function under(n, ch) { for (let p = n - 3; p >= n - 9; p--) if (ch.some(c => c % 12 === p % 12)) return p; return null; }
+// Zagraj jedną ósemkę melodii (krok i) o czasie t
+function playStep(T, i, t, dest) {
+  if (i >= T.notes.length) return;
+  const n = T.notes[i], b = T.beat, bar = Math.floor(i / 8), ch = T.ch[bar], s = i % 8;
+  if (n !== null) {
+    let l = 1; while (l < 8 && i + l < T.notes.length && T.notes[i + l] === null) l++;
+    const d = Math.min(l * b + 0.45, 2.4), v = s === 0 ? 1 : s === 4 ? 0.92 : 0.82, two = T.duet[bar] && l > 1 ? under(n, ch) : null;
+    if (T.bell) { tone(dest, hz(n), t, d + 0.5, 0.16 * v, { type: 'sine', a: 0.006 }); tone(dest, hz(n + 12), t, d * 0.5, 0.03, { type: 'sine' }); }
+    else { tone(dest, hz(n), t, d, 0.17 * v, { a: 0.02 }); tone(dest, hz(n) * 1.004, t, d, 0.06 * v, { type: 'sine', a: 0.05 }); }
+    if (two) tone(dest, hz(two), t, d, 0.065, { type: 'sine', a: 0.04 });
+  }
+  const root = 48 + ch[0] - (ch[0] > 7 ? 12 : 0), c3 = ch[1] - ch[0], c5 = 7;
+  if (T.acc === 'arp') {
+    const x = [0, c5, 12, 12 + c3, c5 + 12, 12 + c3, 12, c5][s];
+    if (s) tone(dest, hz(root + x), t, b * 2.5, 0.034, { type: 'sine', a: 0.02 });
+    if (s === 0 || s === 4) tone(dest, hz(s ? root + c5 - 12 < 40 ? root + c5 : root + c5 - 12 : root - 12 < 40 ? root : root - 12), t, b * 4.2, s ? 0.06 : 0.1, { type: 'sine', a: 0.03 });
+  } else if (T.acc === 'pad') {
+    if (s === 0) [0, c5, 12 + c3].forEach(x => tone(dest, hz(root + x), t, b * 9.5, 0.045, { type: 'sine', a: 0.4 }));
+    if (s === 2 || s === 4 || s === 6) tone(dest, hz(root + 12 + [c3, c5, 12][s / 2 - 1]), t, b * 3, 0.026, { type: 'sine', a: 0.03 });
+  } else {
+    if (s % 2 === 0) tone(dest, hz(root - (root > 47 ? 12 : 0) + (s === 6 ? c5 : 0)), t, b * 1.7, 0.11, { a: 0.015 });
+    else tone(dest, hz(root + 12 + (s % 4 === 1 ? c3 : c5)), t, b * 1.2, 0.035, { type: 'sine', a: 0.015 });
+  }
+}
+// Która melodia pasuje do tego, co się dzieje
+function wantedTrack() {
+  if (mode === 'title' || mode === 'ending') return 'miasto';
+  if (mode === 'evolve' || trans) return null;
+  if (battle) return battle.leader || battle.legend ? 'mistrz' : 'walka';
+  const th = cur.theme;   // wnętrza domów nie mają krainy
+  if (th === 'zamek' || th === 'grota' || cur.id === 'city10_hq') return 'grota';
+  if (cur.gymDeco) return 'trasa';
+  if (!th || /^(town|city\d+)$/.test(cur.id)) return 'miasto';
+  return th === 'snieg' ? 'snieg' : th === 'las' || th === 'noc' ? 'las' : 'trasa';
+}
+const player = { name: null, gain: null, next: 0, pos: {} };   // pos: gdzie przerwano melodię – po walce gra dalej od tego miejsca
+function updateMusic() {
+  if (!AU || AU.ctx.state !== 'running') return;
+  const now = AU.ctx.currentTime, want = sound.music ? wantedTrack() : null;
+  if (want !== player.name) {
+    if (player.gain) { const g = player.gain; g.gain.setTargetAtTime(0, now, 0.25); setTimeout(() => g.disconnect(), 4000); }
+    player.name = want; player.gain = null;
+    if (want) {
+      const g = player.gain = AU.ctx.createGain(); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + 1.6); g.connect(AU.music);
+      player.next = now + 0.5;
+      if (TRACKS[want].acc === 'puls') player.pos[want] = 0;
+      else player.pos[want] = Math.floor((player.pos[want] || 0) / 8) * 8;   // od początku taktu
+    }
+  }
+  if (!want) return;
+  const T = TRACKS[want];
+  if (player.next < now) player.next = now + 0.05;   // karta była uśpiona
+  while (player.next < now + 0.35) {
+    playStep(T, player.pos[want], player.next, player.gain);
+    player.next += T.beat; player.pos[want] = (player.pos[want] + 1) % T.len;
+  }
+}
+
+// =====================================================================
+//  EFEKTY: SFX[nazwa](d, t) – d to wyjście, t czas rozpoczęcia
+// =====================================================================
+const seq = (d, t, notes, step, dur, vol, o) => notes.forEach((n, i) => tone(d, hz(n), t + i * step, dur, vol, o));
+const SFX = {
+  move:  (d, t) => tone(d, 520, t, 0.05, 0.05, { type: 'sine', a: 0.005 }),
+  ok:    (d, t) => seq(d, t, [72, 76], 0.05, 0.11, 0.07, { type: 'sine' }),
+  back:  (d, t) => seq(d, t, [72, 67], 0.05, 0.1, 0.06, { type: 'sine' }),
+  coin:  (d, t) => seq(d, t, [79, 84], 0.07, 0.2, 0.08, { type: 'sine' }),
+  item:  (d, t) => seq(d, t, [67, 71, 74, 79], 0.08, 0.25, 0.1, { type: 'sine' }),
+  door:  (d, t) => { tone(d, 200, t, 0.16, 0.1, { to: 130, type: 'sine' }); tone(d, 260, t + 0.1, 0.16, 0.07, { to: 180, type: 'sine' }); },
+  jump:  (d, t) => tone(d, 260, t, 0.2, 0.08, { to: 440, type: 'sine', a: 0.02 }),
+  push:  (d, t) => hiss(d, t, 0.22, 0.16, 260, 160),
+  splash: (d, t) => { hiss(d, t, 0.35, 0.1, 1400, 500); tone(d, 420, t + 0.06, 0.16, 0.07, { to: 240, type: 'sine' }); },
+  alert: (d, t) => seq(d, t, [76, 81], 0.09, 0.2, 0.1, { type: 'sine' }),
+  start: (d, t) => seq(d, t, [60, 64, 67, 72], 0.09, 0.28, 0.1),
+  hit:   (d, t) => { tone(d, 170, t, 0.16, 0.22, { to: 80, type: 'sine', a: 0.005 }); hiss(d, t, 0.09, 0.14, 800, 400, { a: 0.005 }); },
+  hitBig: (d, t) => { tone(d, 150, t, 0.28, 0.3, { to: 55, type: 'sine', a: 0.005 }); hiss(d, t, 0.18, 0.2, 1100, 300, { a: 0.005 }); },
+  hitWeak: (d, t) => tone(d, 200, t, 0.1, 0.13, { to: 130, type: 'sine', a: 0.005 }),
+  miss:  (d, t) => hiss(d, t, 0.3, 0.12, 500, 1600, { a: 0.1 }),
+  heal:  (d, t) => seq(d, t, [72, 76, 79, 84], 0.09, 0.35, 0.08, { type: 'sine', a: 0.02 }),
+  up:    (d, t) => seq(d, t, [67, 71, 74], 0.07, 0.18, 0.08, { type: 'sine' }),
+  down:  (d, t) => seq(d, t, [67, 64, 60], 0.07, 0.18, 0.08, { type: 'sine' }),
+  faint: (d, t) => tone(d, 330, t, 0.55, 0.12, { to: 110, type: 'sine', a: 0.03 }),
+  wobble: (d, t) => seq(d, t, [64, 60], 0.09, 0.1, 0.1, { type: 'sine' }),
+  caught: (d, t) => seq(d, t, [67, 72, 76, 79, 84], 0.11, 0.4, 0.1, { type: 'sine' }),
+  level: (d, t) => seq(d, t, [67, 72, 76, 79], 0.1, 0.35, 0.1),
+  win:   (d, t) => { seq(d, t, [67, 72, 76, 72, 79], 0.14, 0.4, 0.1); tone(d, hz(48), t, 1, 0.1, { type: 'sine' }); },
+  badge: (d, t) => { seq(d, t, [67, 72, 76, 79, 76, 79, 84], 0.15, 0.5, 0.11); [60, 64, 67].forEach(n => tone(d, hz(n), t + 0.9, 1.4, 0.06, { type: 'sine', a: 0.05 })); },
+  healMachine: (d, t) => { seq(d, t, [72, 76, 79, 76, 84], 0.24, 0.5, 0.09, { type: 'sine', a: 0.02 }); },
+  glow:  (d, t) => { for (let i = 0; i < 16; i++) tone(d, hz(60 + [0, 4, 7, 12][i % 4] + Math.floor(i / 4) * 3), t + i * 0.19, 0.4, 0.06, { type: 'sine', a: 0.03 }); },
+  evolved: (d, t) => { seq(d, t, [72, 76, 79, 84], 0.12, 0.5, 0.1); [60, 64, 67].forEach(n => tone(d, hz(n), t + 0.45, 1.2, 0.06, { type: 'sine', a: 0.05 })); },
+};
+// Ataki: każdy żywioł brzmi inaczej; p (0..1) – siła ruchu: mocniejszy trwa dłużej i jest niższy
+const TYPE_SFX = {
+  'Zwykły':      (d, t, p) => hiss(d, t + 0.1, 0.18 + p * 0.15, 0.13, 500, 1100 - p * 300, { a: 0.08 }),
+  'Roślinny':    (d, t, p) => { for (let i = 0; i < 3 + p * 4; i++) hiss(d, t + i * 0.1, 0.12, 0.11, 1500 + (i % 3) * 400, 900, { a: 0.03, q: 1.5 }); },
+  'Ognisty':     (d, t, p) => { hiss(d, t, 0.45 + p * 0.5, 0.17, 350, 900 - p * 300, { a: 0.15 }); for (let i = 0; i < 4 + p * 4; i++) hiss(d, t + 0.08 + i * 0.1, 0.04, 0.1, 1600 + (i % 3) * 300, 900, { a: 0.005 }); },
+  'Wodny':       (d, t, p) => { if (p > 0.2) hiss(d, t, 0.4 + p * 0.6, 0.06 + p * 0.1, 500, 1100, { a: 0.2 }); for (let i = 0; i < 5; i++) tone(d, 300 + (i * 137) % 260, t + i * 0.11, 0.1, 0.075, { to: 520 + (i * 137) % 260, type: 'sine', a: 0.02 }); },
+  'Latający':    (d, t, p) => { hiss(d, t, 0.5 + p * 0.5, 0.15, 450, 1300, { a: 0.25, q: 2 }); if (p > 0.5) hiss(d, t + 0.4, 0.6, 0.12, 1200, 400, { a: 0.2, q: 2 }); },
+  'Kamienny':    (d, t, p) => { for (let i = 0; i < 3 + p * 3; i++) { tone(d, 130 - i * 8, t + 0.08 + i * 0.14, 0.14, 0.16, { to: 70, type: 'sine', a: 0.006 }); hiss(d, t + 0.08 + i * 0.14, 0.08, 0.1, 420, 250, { a: 0.006 }); } },
+  'Elektryczny': (d, t, p) => { for (let i = 0; i < 4 + p * 4; i++) tone(d, 500 + (i % 3) * 170, t + i * 0.07, 0.06, 0.05, { to: 300, type: 'triangle', a: 0.005 }); if (p > 0.5) { tone(d, 110, t + 0.35, 0.55, 0.16, { to: 50, type: 'sine', a: 0.03 }); hiss(d, t + 0.33, 0.4, 0.12, 900, 200); } },
+  'Kryształowy': (d, t, p) => seq(d, t, [84, 91, 88, 95, 86, 93].slice(0, 3 + Math.round(p * 3)), 0.1, 0.4, 0.05, { type: 'sine', a: 0.005 }),
+  'Owadzi':      (d, t, p) => { for (let i = 0; i < 2 + p * 3; i++) { tone(d, 185, t + i * 0.16, 0.15, 0.07, { to: 225, a: 0.03 }); tone(d, 191, t + i * 0.16, 0.15, 0.07, { to: 232, a: 0.03 }); } },
+  'Lodowy':      (d, t, p) => { hiss(d, t, 0.4 + p * 0.5, 0.08, 1900, 1200, { a: 0.15 }); seq(d, t + 0.1, [88, 83, 86, 81], 0.12, 0.3, 0.045, { type: 'sine', a: 0.005 }); },
+  'Cienisty':    (d, t, p) => { tone(d, 220, t, 0.6 + p * 0.5, 0.11, { to: 98, type: 'sine', a: 0.12 }); tone(d, 233, t, 0.6 + p * 0.5, 0.08, { to: 92, type: 'sine', a: 0.12 }); },
+  'Gwiezdny':    (d, t, p) => seq(d, t, [79, 83, 86, 90, 91, 95].slice(0, 4 + Math.round(p * 2)), 0.08 + p * 0.03, 0.35, 0.055, { type: 'sine' }),
+};
+function sfx(name, delay = 0) {
+  if (!AU || !sound.sfx || AU.ctx.state !== 'running' || !SFX[name]) return;
+  SFX[name](AU.sfx, AU.ctx.currentTime + 0.005 + delay);
+  if (sound.music && ['win', 'badge', 'caught', 'evolved', 'healMachine'].includes(name)) {   // muzyka ustępuje fanfarom
+    const g = AU.music.gain, t = AU.ctx.currentTime + delay;
+    g.setTargetAtTime(VOL.music * 0.35, t, 0.08); g.setTargetAtTime(VOL.music, t + 1.6, 0.4);
+  }
+}
+function attackSfx(moveId) {
+  if (!AU || !sound.sfx || AU.ctx.state !== 'running') return;
+  const mv = MOVES[moveId], f = TYPE_SFX[mv.type];
+  if (f) f(AU.sfx, AU.ctx.currentTime + 0.01, mv.status ? 0 : Math.max(0, Math.min(1, (mv.power - 40) / 50)));
+}
+// Dźwięk do kolejnego kroku walki (wywoływane, gdy krok się zaczyna)
+function battleSfx(it) {
+  if (it.anim) { attackSfx(it.anim); if (it.miss) sfx('miss', 0.35); }
+  else if (it.shake) sfx(it.eff > 1 ? 'hitBig' : it.eff < 1 ? 'hitWeak' : 'hit');
+  else if (it.fx) sfx(it.heal ? 'heal' : it.up ? 'up' : 'down');
+  else if (it.faint) sfx('faint');
+  else if (it.ball) { sfx('jump'); for (let i = 0; i < it.ball; i++) sfx('wobble', 0.55 + i * 0.55); if (it.caught) sfx('caught', 0.5 + it.ball * 0.55); }
+}
+
+// Menu: porównujemy stan przed klawiszem i po nim, więc działa w każdym oknie gry
+function uiSnap() {
+  const sels = { title: title.sel + title.step + title.confirm, menu: menu.sel, bag: bag.sel, team: [team.sel, team.sub, team.view], album: album.sel, shop: [shop.sel, shop.tab],
+    box: [boxUi.col, boxUi.sel], mapa: wmapUi.sel, battle: battle && [battle.sel, battle.menu] };
+  const asks = dialogAtChoice();
+  return { s: JSON.stringify([mode, sels[mode], asks && dialog.sel]), asks, money: state.money };
+}
+let uiBefore = null, lastTick = 0;
+addEventListener('keydown', () => { wakeAudio(); uiBefore = saveIO.open ? null : uiSnap(); }, true);
+addEventListener('keydown', e => {
+  const a = uiBefore; uiBefore = null;
+  if (!a || resetting) return;
+  const b = uiSnap();
+  if (b.money !== a.money && mode === 'shop') return sfx('coin');
+  if (a.s === b.s || (!a.asks && b.asks)) return;
+  if (KEY_DIR[e.code]) { const n = performance.now(); if (n - lastTick > 70) { lastTick = n; sfx('move'); } }
+  else if (isOk(e)) sfx('ok');
+  else sfx('back');
+});
+// =====================================================================
 //  GŁÓWNA PĘTLA
 // =====================================================================
 const OVERLAYS = { types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
@@ -7499,6 +8114,8 @@ function loop(now) {
     else if (mode === 'evolve') updateEvolve(dt);
     else if (mode === 'ending') ending.t += dt;
     else if (dialog) dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55);
+
+    updateMusic();
 
     if (mode === 'battle') renderBattle(t);
     else if (mode === 'team') { if (team.from === 'battle' && battle) renderBattle(t); else render(t); renderTeam(t); }

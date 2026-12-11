@@ -36,45 +36,6 @@ function closedRouteText() {
 }
 
 // =====================================================================
-//  OBRAZKI POSTACI – z atlasu (per_*), przemalowane na kolory postaci.
-//  h włosy, s skóra, r bluzka, b spodnie, k buty (e – oczy, zawsze ciemne)
-//  Każda część ma kolor-klucz; jej cień (×0,8), blask (+45%) i obrys (×0,5)
-//  liczy się tymi samymi wzorami co w generatorze, więc da się je podmienić.
-// =====================================================================
-const keyRgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(v => v + v).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); };
-const shadeRgb = (c, f) => c.map(v => Math.floor(v * f));
-const lightRgb = (c, f) => c.map(v => Math.floor(v + (255 - v) * f));
-const VARIANTS = [c => c, c => shadeRgb(c, 0.8), c => lightRgb(c, 0.45), c => shadeRgb(c, 0.5)];
-function makeCharacter(pal, long) {
-  const swap = new Map();
-  for (const part of ['h', 's', 'r', 'b', 'k']) {
-    const key = keyRgb(OT.keys[part]), to = keyRgb(pal[part] || '#888888');
-    for (const f of VARIANTS) { const k = f(key); swap.set((k[0] << 16) | (k[1] << 8) | k[2], f(to)); }
-  }
-  const out = {};
-  for (const [dir, src, flip] of [['down', 'down', 0], ['up', 'up', 0], ['right', 'side', 0], ['left', 'side', 1]])
-    for (let f = 0; f < 3; f++) {
-      const p = OT.place[`per_${long ? 1 : 0}_${src}${f}`];
-      const c = document.createElement('canvas'); c.width = p[2]; c.height = p[3];
-      const g = c.getContext('2d');
-      if (flip) { g.translate(p[2], 0); g.scale(-1, 1); }
-      g.drawImage(OT.img, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]);
-      const d = g.getImageData(0, 0, p[2], p[3]), a = d.data;
-      for (let i = 0; i < a.length; i += 4) {
-        if (!a[i + 3]) continue;
-        const to = swap.get((a[i] << 16) | (a[i + 1] << 8) | a[i + 2]);
-        if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; }
-      }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0);
-      out[dir + f] = c;
-    }
-  return out;
-}
-let PLAYER_SPRITES = null;
-const playerSprites = () => PLAYER_SPRITES || (PLAYER_SPRITES = makeCharacter({ h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e0443a', b: '#3a5bd0', k: '#333' }, true));
-function spritesOf(n) { return n.sprites || (n.sprites = makeCharacter(n.pal, n.long)); }
-
-// =====================================================================
 //  GRACZ, ZAPIS
 // =====================================================================
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -191,6 +152,7 @@ function forcedDir(lastDir) {
 }
 function startMove(d, kind) {
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
+  if (kind === 'jump') sfx('jump');
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = P.x + dx * n; P.ty = P.y + dy * n; P.mdir = d; P.kind = kind || 'walk';
 }
 
@@ -307,7 +269,7 @@ function action() {
   if (tile === 'k') { const far = npcAt(x + dx, y + dy); if (far) return talkTo(far); }
   const it = itemAt(x, y);
   if (it) {
-    state.taken[it.key] = true; state.bag[it.item]++; save();
+    state.taken[it.key] = true; state.bag[it.item]++; save(); sfx('item');
     return openDialog([`Znajdujesz: ${ITEMS[it.item].name}!`, `${ITEMS[it.item].name} ląduje w plecaku.`]);
   }
   const bush = (cur.bushes || []).find(bu => bu.x === x && bu.y === y);
@@ -330,6 +292,7 @@ function goFishing() {
   if (!state.bag.wedka) return openDialog(['Woda jest czysta i głęboka. Coś w niej pływa...', 'Gdybyś miała wędkę, można by tu łowić!']);
   if (!cur.fish || !cur.fish.length) return openDialog(['Zarzucasz wędkę... Chyba nic tu nie pływa.']);
   if (!state.team.some(m => m.hp > 0)) return openDialog(['Twoje Solki są zmęczone. Najpierw je wylecz!']);
+  sfx('splash');
   if (Math.random() >= 0.4) return openDialog(['Zarzucasz wędkę...', '...', 'Nic nie bierze. Spróbuj jeszcze raz!']);
   const table = cur.fish.filter(r => !r[4] || r[4]()), total = table.reduce((a, r) => a + r[3], 0);
   let roll = Math.random() * total, pick = table[0];
@@ -346,7 +309,7 @@ function pickBush(bu) {
   if (!bushReady(bu)) return openDialog(['Na krzaku nie ma jeszcze owoców.', 'Pochodź trochę po świecie i wróć później!']);
   const n = bu.berry === 'figa' ? 1 : 1 + Math.floor(Math.random() * 2);
   state.picked = state.picked || {}; state.picked[bu.key] = state.steps || 0;
-  state.bag[bu.berry] += n; save();
+  state.bag[bu.berry] += n; save(); sfx('item');
   openDialog([`Zrywasz z krzaka: ${ITEMS[bu.berry].name} ×${n}!`, ITEMS[bu.berry].desc, 'Krzak odrośnie, kiedy trochę pochodzisz.']);
 }
 
@@ -368,7 +331,7 @@ function trainerSees() {
 }
 function afterStep() {
   const n = trainerSees();
-  if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; return true; }
+  if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; sfx('alert'); return true; }
   if (cur.wild && cur.wild.length && tileOf(cur, P.x, P.y) === '"' && state.team.some(m => m.hp > 0) && Math.random() < 0.1) {
     held.length = 0; startWild(); return true;
   }
@@ -391,7 +354,7 @@ function enterBattle(opts, kind = 'trainer') {
     const near = [[0, 0], ...Object.values(DV)].map(([dx, dy]) => [P.x + dx, P.y + dy]).filter(([x, y]) => (x !== P.x || y !== P.y) && tileOf(cur, x, y) === '"');
     grass = near.length ? near[Math.floor(Math.random() * near.length)] : [P.x, P.y];
   }
-  trans = { t: 0, opts, kind, grass };
+  trans = { t: 0, opts, kind, grass }; sfx('start', kind === 'wild' ? 0.7 : 0);
 }
 function updateTrans(dt) {
   trans.t += dt;
@@ -447,7 +410,7 @@ function trainerTalk(n) {
       const lines = [...tr.lose];
       if (money) lines.push(`Dostajesz ${money} monet!${amulet ? ' (Amulet Monet podwaja nagrodę)' : ''}`);
       for (const k in tr.reward || {}) { state.bag[k] += tr.reward[k]; if (ITEMS[k].hold) state.flags['dar_' + n.id] = true; if (ITEMS[k].hold) lines.push(`Dostajesz przedmiot: ${ITEMS[k].name}! ${ITEMS[k].desc}`); if (ITEMS[k].tm) { state.flags['dar_' + n.id] = true; lines.push(`Dostajesz ${ITEMS[k].name}! ${ITEMS[k].desc}`); } }
-      if (tr.onWin) tr.onWin();
+      if (tr.onWin) { tr.onWin(); sfx('badge'); }
       if (tr.winExtra) lines.push(...tr.winExtra);
       if (tr.healAfter) { healTeam(); lines.push('Twoje Solki zostają uleczone przed następną walką.'); }
       save();
@@ -464,12 +427,12 @@ function whiteout() {
     ? ['Twoje Solki są zmęczone...', 'Szybko wracasz do Domu Uzdrowiciela.', 'Pielęgniarka Sola leczy Twoje Solki. Znowu są pełne sił!']
     : ['Twoje Solki są zmęczone...', 'Szybko wracasz do domu.', 'Mama opiekuje się Solkami. Znowu są pełne sił!']);
 }
-function startWarp(to) { warp = { t: 0, to, switched: false }; }
+function startWarp(to) { if (!cur.theme || !(MAPS[to.map] || {}).theme) sfx('door'); warp = { t: 0, to, switched: false }; }
 function teleport(map, x, y, dir) { startWarp({ map, x, y, dir }); }
 
 // Animacja leczenia: Solkule pojawiają się po kolei na maszynie, potem migają
 let healAnim = null;
-function startHealAnim(onDone) { held.length = 0; healAnim = { t: 0, n: Math.max(1, state.team.length), onDone }; }
+function startHealAnim(onDone) { held.length = 0; healAnim = { t: 0, n: Math.max(1, state.team.length), onDone }; sfx('healMachine', 0.2); }
 function healAnimLen(h) { return h.n * 0.4 + 1.5; }
 function renderHealAnim(camX, camY) {
   const h = healAnim; let mx = -1, my = -1;
@@ -573,7 +536,7 @@ function update(dt) {
     const bo = boulderAt(nx, ny);
     if (bo) {
       P.walk = 0;
-      if (boulderFree(nx + dx, ny + dy)) { bo.anim = { fx: bo.x, fy: bo.y, t: 0 }; bo.x += dx; bo.y += dy; pushLock = 0.22; }
+      if (boulderFree(nx + dx, ny + dy)) { bo.anim = { fx: bo.x, fy: bo.y, t: 0 }; bo.x += dx; bo.y += dy; pushLock = 0.22; sfx('push'); }
       else if (bumped !== key) { bumped = key; held.length = 0; openDialog(['Głaz ani drgnie. Za nim nie ma miejsca.']); }
       return;
     }

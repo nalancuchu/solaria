@@ -13,6 +13,8 @@ function loop(now) {
     else if (mode === 'ending') ending.t += dt;
     else if (dialog) dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55);
 
+    updateMusic();
+
     if (mode === 'battle') renderBattle(t);
     else if (mode === 'team') { if (team.from === 'battle' && battle) renderBattle(t); else render(t); renderTeam(t); }
     else if (mode === 'evolve') renderEvolve(t);

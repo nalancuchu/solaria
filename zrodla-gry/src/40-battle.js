@@ -199,7 +199,7 @@ function attack(side, moveId) {
   def.hp = Math.max(0, def.hp - dmg);
   let sash = false;
   if (def.hp === 0 && wasFull && def.held === 'pas' && !battle.sashUsed.has(def)) { def.hp = 1; battle.sashUsed.add(def); sash = true; }
-  push({ shake: defSide });
+  push({ shake: defSide, eff });
   push({ hp: defSide, to: def.hp });
   if (eff > 1) say('Super skuteczne!');
   if (eff < 1) say('Mało skuteczne...');
@@ -242,6 +242,7 @@ function giveXp(m, gain, quiet) {
     if (m.hp > 0) m.hp += statsOf(m).maxHp - oldMax;
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
+    if (!quiet) push({ fn: () => sfx('level') });
     say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);
     movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
@@ -272,6 +273,7 @@ function foeFainted() {
     push({ fn: () => { b.view.foe = next; b.show.foe = next.hp; b.faint.foe = 0; b.showStages.foe = freshStages(); b.showCond.foe = null; } });
     return;
   }
+  if (!b.wild) push({ fn: () => sfx('win') });
   say(b.wild ? (b.legend ? `${CREATURES[b.foe.id].name} odlatuje... Może jeszcze wróci?` : `Wygrana! Dziki Solek ucieka do ${b.fished ? 'wody' : 'trawy'}.`) : 'Wygrana!');
   push({ end: true });
 }
@@ -324,6 +326,7 @@ function useItem(id) {
     if (b.me.hp >= max) return say(`${CREATURES[b.me.id].name} jest w pełni sił. ${it.name} się jeszcze przyda!`);
     state.bag[id]--;
     b.me.hp = Math.min(max, b.me.hp + it.heal);
+    push({ fn: () => sfx('heal') });
     say(it.berry ? `${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!` : `${CREATURES[b.me.id].name} wypija: ${it.name}. Pycha!`);
     push({ hp: 'me', to: b.me.hp });
     return foeTurn();
@@ -418,7 +421,7 @@ function updateBattle(dt) {
   if (!b.cur) {
     b.cur = b.queue.shift() || null;
     if (!b.cur) { if (!b.menu) { b.menu = 'main'; b.sel = b.last ? b.last.main : 0; } return; }
-    b.cur.t = 0; b.cur.shown = 0;
+    b.cur.t = 0; b.cur.shown = 0; battleSfx(b.cur);
   }
   const it = b.cur;
   it.t += dt;
@@ -623,7 +626,7 @@ function runEvolutions(list, done) {
   if (!to) return runEvolutions(list, done);
   mode = 'evolve';
   evo = { m, from, to, t: 0, phase: 0, done: () => runEvolutions(list, done) };
-  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; } });
+  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
   if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
@@ -634,7 +637,7 @@ function updateEvolve(dt) {
     m.id = evo.to;
     if (m.hp > 0) m.hp = Math.max(1, m.hp + statsOf(m).maxHp - oldMax);
     state.seen[m.id] = state.caught[m.id] = true;
-    evo.phase = 2;
+    evo.phase = 2; sfx('evolved');
     const a = CREATURES[evo.from].name, c = CREATURES[evo.to];
     const lines = [`Gratulacje! ${a} zmienia się w: ${c.name}!`];
     movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));

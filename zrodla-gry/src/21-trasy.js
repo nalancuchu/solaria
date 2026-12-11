@@ -299,7 +299,7 @@ function orientMap(m, dir) {
 }
 // Dom odpoczynku przy trasie (gospoda): ktoś leczy Solki
 function makeRest(id, R, m, door) {
-  const host = addNpc(id + '_host', { x: 3, y: 2, dir: 'down', name: R.host, long: true, pal: R.pal,
+  const host = addNpc(id + '_host', { x: 3, y: 2, dir: 'down', name: R.host, pal: R.pal,
     talk: () => ({ lines: R.lines, opts: { onEnd: healTeam } }) });
   const npcs = [host];
   if (R.pet) npcs.push(petNpc(id + '_pet', R.pet, 4, 2, 'down', 'Mruu...'));

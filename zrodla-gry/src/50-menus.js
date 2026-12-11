@@ -1,9 +1,10 @@
 // =====================================================================
-//  MENU (klawisz M): Drużyna, Plecak, Album, Odznaki, Wspólne doświadczenie, Nowa gra
+//  MENU (klawisz M): Drużyna, Plecak, Album, Odznaki, Wspólne doświadczenie, Muzyka, Dźwięki, Nowa gra
 // =====================================================================
 const menu = { sel: 0 };
 const MENU_ITEMS = () => ['Drużyna', 'Plecak', 'Album Solków', 'Odznaki', 'Tabela żywiołów',
-  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
+  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 
+  `Muzyka: ${sound.music ? 'WŁ.' : 'WYŁ.'}`, `Dźwięki: ${sound.sfx ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
 function openMenu() { mode = 'menu'; }
 function panelTitle(t, x, y) { text(t, x, y, 'bold 18px', '#7a2e10'); }
 function footer(t) { text(t, 38, SCREEN_H - 34, '12px', '#7a6a55'); }
@@ -27,11 +28,13 @@ MODE_KEYS.menu = e => {
       return openDialog(state.expShare
         ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają połowę punktów doświadczenia.']
         : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
-    case 6:
+    case 6: return toggleSound('music');
+    case 7: toggleSound('sfx'); return sfx('ok');
+    case 8:
       return openDialog([`Teraz grasz na zapisie: ${saveName}. Gra zapisuje się sama.`, 'Wrócić do ekranu wyboru zapisu?'], {
         choice: ['Nie', 'Tak, zmień zapis'], sel: 0,
         onChoice: i => { if (i === 1) { save(); resetting = true; location.reload(); } } });
-    case 7:
+    case 9:
       return openDialog([`Czy na pewno chcesz zacząć nową grę na zapisie: ${saveName}?`,
         'Ten zapis zniknie (inne zapisy zostają): Solki, odznaki, pieniądze i Album. Tego nie da się cofnąć!'], {
         choice: ['Nie, gram dalej', 'Tak, zacznij od nowa'], sel: 0,
@@ -46,19 +49,19 @@ MODE_KEYS.menu = e => {
               location.reload();
             } });
         } });
-    case 8: mode = 'world'; return;
+    case 10: mode = 'world'; return;
   }
 };
 function renderMenu(time) {
   const items = MENU_ITEMS();
-  const w = 220, h = items.length * 28 + 70, x = SCREEN_W - w - 12, y = 12;
+  const w = 220, h = items.length * 25 + 64, x = SCREEN_W - w - 12, y = 10;
   box(x, y, w, h, 12, '#fffaf0', '#c0501f');
   text('Menu', x + 16, y + 12, 'bold 17px', '#7a2e10');
   text(`${state.money} monet`, x + w - 16, y + 15, 'bold 13px', '#b07a10', 'right');
   items.forEach((t, i) => {
-    const iy = y + 42 + i * 28;
-    if (i === menu.sel) box(x + 8, iy, w - 16, 26, 6, '#ffe6c7', '#c0501f');
-    text((i === menu.sel ? '▶ ' : '') + t, x + 18, iy + 13, 'bold 14px', i === 7 ? '#b0302a' : '#2a1f14', 'left', 'middle');
+    const iy = y + 38 + i * 25;
+    if (i === menu.sel) box(x + 8, iy, w - 16, 24, 6, '#ffe6c7', '#c0501f');
+    text((i === menu.sel ? '▶ ' : '') + t, x + 18, iy + 12, 'bold 14px', i === 9 ? '#b0302a' : '#2a1f14', 'left', 'middle');
   });
   text(`${saveName} · Odznaki: ${state.badges.length}/8 · Album: ${Object.keys(state.caught).length}/150`, x + 16, y + h - 20, '11px', '#7a6a55');
   if (dialog) drawDialog(time);
@@ -95,7 +98,7 @@ function useOutside(id, m) {
   if (it.heal) {
     if (m.hp === 0) return `${c.name} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
     if (m.hp >= max) return `${c.name} jest w pełni sił.`;
-    state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save();
+    state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save(); sfx('heal');
     return it.berry ? `${c.name} zjada: ${it.name}. Mniam!` : `${c.name} wypija: ${it.name}. Pycha!`;
   }
   if (it.levelUp) {

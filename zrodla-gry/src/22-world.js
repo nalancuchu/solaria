@@ -2,39 +2,28 @@
 //  ŚWIAT: postacie, 12 miast, 11 tras, Areny, Klub Cienia, Wielki Turniej
 // =====================================================================
 const NPCS = {};
-const NPC_PALS = [
-  { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
-  { h: '#6b3a1f', s: '#f2c29b', e: '#222', r: '#e07a3a', b: '#5a4a8a', k: '#333' },
-  { h: '#1b1b1b', s: '#c98d64', e: '#222', r: '#d94a6a', b: '#333', k: '#5a3216' },
-  { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
-  { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
-  { h: '#8a3a1a', s: '#d9a27a', e: '#222', r: '#f2c230', b: '#7a5230', k: '#333' },
-  { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#2fae9a', b: '#1f5a50', k: '#333' },
-  { h: '#5a3a22', s: '#b07a52', e: '#222', r: '#ffffff', b: '#3a3a4a', k: '#222' },
-];
-const SHADOW_PAL = { h: '#222', s: '#e8c0a0', e: '#e8453a', r: '#2a2238', b: '#3a3050', k: '#111' };
 function addNpc(id, def) {
-  const h = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
-  NPCS[id] = Object.assign({ id, dir: 'down', long: h % 2 === 0, pal: NPC_PALS[h % NPC_PALS.length] }, def);
+  NPCS[id] = Object.assign({ id, dir: 'down' }, def);   // wygląd: 23-wyglad.js
   return id;
 }
+const residentName = (lines, n) => /łam\b/.test(lines.join(' ')) || n % 2 ? 'Mieszkanka' : 'Mieszkaniec';
 const leoName = () => 'Leo';
 const rivalAt = stage => lineStage(state.rival || 'torus', stage);
 
 // --- Postacie z Miasteczka Naranja i Trasy 1 ---
-addNpc('mama', { x: 3, y: 2, name: 'Mama', long: true,
+addNpc('mama', { x: 3, y: 2, name: 'Mama',
   pal: { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => state.starter
     ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
     : ['Dzień dobry, kochanie! Wyspałaś się?', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
-addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo', long: true,
+addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d08a3a', b: '#7a5230', k: '#333' },
   talk: () => state.leoBattle
     ? ['Leo ciągle opowiada o Waszych walkach!', 'Mówi, że kiedyś zostanie Mistrzem Solarii.']
     : ['Leo wybiegł do laboratorium z samego rana.', 'Zawsze musi być pierwszy! Nawet śniadania nie zjadł...'] });
-addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa', long: true,
+addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa',
   pal: { h: '#eeeeee', s: '#f2c29b', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
   talk: () => {
     if (!state.cake) { state.cake = true; state.bag.sok++; save();
@@ -42,7 +31,7 @@ addNpc('rosa', { x: 8, y: 2, name: 'Pani Rosa', long: true,
               'Dostajesz kawałek ciasta i sok pomarańczowy!']; }
     return ['Smakowało ciasto? Zajrzyj jeszcze kiedyś!'];
   } });
-addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta', long: true,
+addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta',
   pal: { h: '#d8d8d8', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#6a7f99', k: '#333' },
   talk: () => {
     if (state.starter) {
@@ -60,7 +49,7 @@ addNpc('profesor', { x: 6, y: 2, name: 'Profesor Floresta', long: true,
               'Na stole leżą trzy Solkule. W każdej śpi młody Solek.', 'Wybierz jednego. To będzie Twój pierwszy przyjaciel!']; }
     return ['Podejdź do stołu i obejrzyj Solkule. Nie spiesz się!'];
   } });
-addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo', long: false,
+addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo',
   pal: { h: '#1b1b1b', s: '#d9a27a', e: '#222', r: '#2f7fd8', b: '#444444', k: '#c0392b' },
   hideIf: () => state.badges.length > 0,
   talk: () => {
@@ -72,19 +61,19 @@ addNpc('leo', { x: 10, y: 4, dir: 'left', name: 'Leo', long: false,
     lines.push('Walczymy jeszcze raz?');
     return { lines, opts: { choice: ['Tak, walczymy!', 'Nie teraz'], onChoice: i => { if (i === 0) startLeoBattle(); } } };
   } });
-addNpc('paco', { x: 12, y: 6, dir: 'left', name: 'Ogrodnik Paco', long: false,
+addNpc('paco', { x: 12, y: 6, dir: 'left', name: 'Ogrodnik Paco',
   pal: { h: '#5a3a22', s: '#d9a27a', e: '#222', r: '#6a8f3a', b: '#7a5230', k: '#333' },
   trainer: { team: [['pomaranczka', 3]], reward: { sok: 1 },
     challenge: ['Hej! Ten gaj to mój ogród!', 'Zobaczmy, czy Twój Solek jest silny jak stare drzewo oliwne!'],
     lose: ['Ojej, moje oliwki! Wygrałaś uczciwie.', 'Weź sok pomarańczowy. Leczy Solki w czasie walki!'],
     after: ['Dbaj o drzewa, dobrze?', 'W wysokiej trawie mieszkają dzikie Solki.'] } });
-addNpc('lola', { x: 16, y: 27, dir: 'left', name: 'Dziewczynka Lola', long: true,
+addNpc('lola', { x: 16, y: 27, dir: 'left', name: 'Dziewczynka Lola',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#ff6b8b', b: '#8e5bd0', k: '#333' },
   trainer: { team: [['sjestus', 3], ['kamyczak', 4]], reward: { solkula: 2 },
     challenge: ['Mój Sjestuś właśnie się obudził!', 'Walczymy? Walczymy!'],
     lose: ['Ooo, jesteś naprawdę dobra!', 'Masz, weź 2 Solkule. Złap sobie nowego przyjaciela!'],
     after: ['Sjestuś znowu zasnął...', 'Wiesz, że Kamyczaki są twarde, ale boją się roślin i wody?'] } });
-addNpc('oliwia', { x: 4, y: 31, dir: 'right', name: 'Babcia Oliwia', long: true,
+addNpc('oliwia', { x: 4, y: 31, dir: 'right', name: 'Babcia Oliwia',
   pal: { h: '#e8e8e8', s: '#f0c09a', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
   talk: () => ({ lines: ['Och, zmęczone Solki? Usiądźcie przy mnie pod drzewem.', 'Mam tu oliwki i chłodną wodę...',
     'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }) });
@@ -371,7 +360,7 @@ function tradeTalk(npcId, T) {
     } } };
 }
 function makeHeal(id, cityName, exitTo, ci) {
-  const nurse = addNpc(id + '_nurse', { x: 7, y: 2, name: 'Pielęgniarka Sola', long: true,
+  const nurse = addNpc(id + '_nurse', { x: 7, y: 2, name: 'Pielęgniarka Sola',
     pal: { h: '#ff8fb1', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#ff8fb1', k: '#333' },
     talk: () => ({ lines: ['Witaj w Domu Uzdrowiciela!', 'Zajmę się Twoimi Solkami. Połóż ich Solkule na maszynie...'],
       opts: { onEnd: () => startHealAnim(() => {
@@ -386,7 +375,7 @@ function makeHeal(id, cityName, exitTo, ci) {
     npcs.push(petNpc(id + '_gosc_pet', V[1], 3, 7, 'left'));
   }
   // Pani Zapominajka (tylko w Alcantarze)
-  if (ci === 2) npcs.push(addNpc('zapominajka', { x: 12, y: 4, dir: 'down', name: 'Pani Zapominajka', long: true,
+  if (ci === 2) npcs.push(addNpc('zapominajka', { x: 12, y: 4, dir: 'down', name: 'Pani Zapominajka',
     pal: { h: '#d8d8e8', s: '#f0c09a', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
     talk: () => ({ lines: ['Witaj, kochanie! Jestem Zapominajka. Pomagam Solkom porządkować ruchy.',
       'Mogę sprawić, że Solek zapomni ruch. Albo przypomnę mu taki, który kiedyś znał lub mógł poznać. Za darmo!', 'Co robimy?'],
@@ -418,7 +407,7 @@ function makeHeal(id, cityName, exitTo, ci) {
              '0,4': { lines: ['Na ścianie wisi wielka Mapa Solarii.'], opts: { onEnd: () => openWorldMap('world') } } } });
 }
 function makeShop(id, cityName, exitTo) {
-  const clerk = addNpc(id + '_clerk', { x: 4, y: 2, name: 'Sprzedawca', long: false,
+  const clerk = addNpc(id + '_clerk', { x: 4, y: 2, name: 'Sprzedawca',
     pal: { h: '#3a2a1a', s: '#e8b48a', e: '#222', r: '#3aa3b0', b: '#2a4f5a', k: '#333' },
     talk: () => ({ lines: ['Dzień dobry! Czego potrzebujesz?'], opts: { onEnd: () => openShop() } }) });
   interior(id, { name: `Sklep – ${cityName}`, floor: 'O', floorColor: ['#e6f3f5', '#d6e9ec'],
@@ -429,7 +418,7 @@ const HOUSE_PETS = ['kicek', 'kundelek', 'sjestus', 'pluszak', 'mchowik', 'cmisi
 const HOUSE_SOUNDS = ['Mi-mi!', 'Hau!', 'Pip-pip!', 'Mruu...', 'Chrrr... (śpi)', 'Bzz!', 'Kiii!'];
 let housePetN = 0;
 function makeHouse(id, lines, exitTo, k) {
-  const who = addNpc(id + '_npc', { x: k % 2 ? 6 : 3, y: 2, dir: 'down', name: 'Mieszkaniec', talk: () => lines });
+  const who = addNpc(id + '_npc', { x: k % 2 ? 6 : 3, y: 2, dir: 'down', name: residentName(lines, k), talk: () => lines });
   const hn = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
   const pet = hn % 3 !== 0 ? petNpc(id + '_pet', HOUSE_PETS[housePetN++ % HOUSE_PETS.length], k % 2 ? 7 : 4, 2, 'down', HOUSE_SOUNDS[hn % HOUSE_SOUNDS.length]) : null;
   interior(id, { name: 'Dom', floor: 'o',
@@ -615,7 +604,7 @@ function makeGym(ci, city, id, exitTo) {
     x: L.helpers[k][0], y: L.helpers[k][1], dir: L.helpers[k][2], name,
     trainer: { team, money: sum(team) * 30, challenge: ['Zanim zmierzysz się z Mistrzem, musisz pokonać mnie!'],
       lose: ['Jesteś gotowa na Mistrza!'], after: [`Powodzenia w walce z: ${G.leader}!`] } }));
-  const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, long: ci % 2 === 1, wait: true,
+  const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, wait: true,
     trainer: { team: G.team, money: sum(G.team) * 60, needs: helpers, challenge: G.hello, lose: G.lost, reward: { [TYPE_ITEM[G.type]]: 1 },
       after: ['Ruszaj dalej! Kolejna Arena już czeka.'],
       onWin: () => { if (!state.badges.includes(badgeNo)) state.badges.push(badgeNo); },
@@ -694,7 +683,7 @@ function buildCity(ci) {
   // mieszkańcy
   city.people.forEach((lines, k) => {
     const [x, y] = PEOPLE_SPOTS[k];
-    m.npcs.push(addNpc(`${id}_p${k}`, { x, y, dir: ['down', 'left', 'up'][k], name: 'Mieszkaniec', talk: () => lines }));
+    m.npcs.push(addNpc(`${id}_p${k}`, { x, y, dir: ['down', 'left', 'up'][k], name: residentName(lines, ci + k), talk: () => lines }));
   });
   const CITY_PETS = { 2: 'kundelek', 3: 'wiatrakon', 4: 'mewka', 5: 'kastanietka', 6: 'lampionek', 7: 'swietlik', 8: 'grzybus', 9: 'gwiazdusia', 10: 'cienius', 11: 'sniezynek', 12: 'glazik' };
   if (CITY_PETS[ci]) m.npcs.push(petNpc(`${id}_pet`, CITY_PETS[ci], 9, 8, 'left', ['Hau!', 'Fiu-fiu!', 'Kiii!', 'Dzyń!', 'Pff!'][ci % 5]));
@@ -979,7 +968,7 @@ function transposeMap(m) {
 //  KLUB CIENIA, LEO, TURNIEJ, LEGENDY
 // =====================================================================
 function leoHQ() {
-  return addNpc('leo_hq', { x: 3, y: 4, dir: 'right', name: 'Leo', long: false, pal: LEO_PAL,
+  return addNpc('leo_hq', { x: 3, y: 4, dir: 'right', name: 'Leo',
     talk: () => {
       if (state.beaten.sombra) return ['Słyszałaś ten śpiew? To Lunaria! Wiedziałem, że damy radę!',
         'Kiedyś myślałem, że najważniejsze to być lepszym od Ciebie.', 'A teraz wiem, że razem jesteśmy najlepsi. Ale na Turnieju i tak Cię pokonam! Hehe.'];
@@ -989,10 +978,10 @@ function leoHQ() {
     } });
 }
 function makeHQ(id, exitTo) {
-  const grunt = (k, x, y, dir, team) => addNpc(`${id}_g${k}`, { x, y, dir, name: 'Członek Klubu Cienia', pal: SHADOW_PAL, long: k % 2 === 0,
+  const grunt = (k, x, y, dir, team) => addNpc(`${id}_g${k}`, { x, y, dir, name: 'Członek Klubu Cienia',
     trainer: { team, money: 900, challenge: ['Stój! Tu nie wolno wchodzić!', 'Klub Cienia nie lubi gości!'],
       lose: ['Ojej... Szefowa nie będzie zadowolona.'], after: ['Szefowa Sombra jest na samej górze...'] } });
-  const boss = addNpc('sombra', { x: 6, y: 2, dir: 'down', name: 'Szefowa Sombra', long: true, wait: true, hideIf: () => !!state.beaten.sombra,
+  const boss = addNpc('sombra', { x: 6, y: 2, dir: 'down', name: 'Szefowa Sombra', wait: true, hideIf: () => !!state.beaten.sombra,
     pal: { h: '#5a2a7a', s: '#e8c0a0', e: '#e8453a', r: '#1a1424', b: '#3a3050', k: '#111' },
     trainer: { needs: [`${id}_g0`, `${id}_g1`], team: [['mroczek', 43], ['zmierzchun', 44], ['czarnymruk', 44], ['cieniowaz', 45], ['mroczek', 46]], money: 4000,
       challenge: ['Więc to Ty pokonałaś moich ludzi?', 'Wiesz, skąd jestem? Z Luny. Z miasta wiecznej nocy.',
@@ -1024,11 +1013,10 @@ function makeTournament(id, exitTo) {
     ['Mistrz Ramón', [['plomieniogar', 55], ['fajerwerk', 55], ['burzokrol', 55], ['gromopies', 55], ['slonecznyptak', 56]], 'Ogień i błyskawice! Gotowa?'],
   ];
   const spots = [[1, 18, 'right'], [5, 14, 'left'], [1, 10, 'right'], [5, 6, 'left']];
-  const npcs = masters.map(([name, team, hello], k) => addNpc(`master${k}`, { x: spots[k][0], y: spots[k][1], dir: spots[k][2], name, long: k % 2 === 0,
-    pal: NPC_PALS[(k * 3 + 1) % NPC_PALS.length],
+  const npcs = masters.map(([name, team, hello], k) => addNpc(`master${k}`, { x: spots[k][0], y: spots[k][1], dir: spots[k][2], name,
     trainer: { team, money: 5000, healAfter: true, challenge: ['Witaj na Wielkim Turnieju Solarii!', hello], lose: ['Jesteś wspaniała! Idź dalej.'],
       after: ['Następny Mistrz czeka wyżej.'] } }));
-  npcs.push(addNpc('aurora', { x: 3, y: 2, dir: 'down', name: 'Mistrzyni Aurora', long: true, wait: true,
+  npcs.push(addNpc('aurora', { x: 3, y: 2, dir: 'down', name: 'Mistrzyni Aurora', wait: true,
     pal: { h: '#f2e6b0', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#d4a020', k: '#333' },
     trainer: { needs: ['master0', 'master1', 'master2', 'master3'], team: [['konstelacja', 56], ['selenis', 56], ['flamencoperz', 57], ['wichrolot', 57], ['krabotwierdza', 57], ['ametystor', 58]], money: 10000,
       challenge: ['Więc to Ty! Słyszałam o Tobie wiele dobrego.', 'Jestem Aurora, Mistrzyni Solarii.', 'Pokaż mi, jak bardzo kochasz swoje Solki!'],
@@ -1041,9 +1029,8 @@ function makeTournament(id, exitTo) {
     warps: { '3,23': exitTo }, npcs });
 }
 // Spotkania z Leo w drodze
-const LEO_PAL = { h: '#1b1b1b', s: '#d9a27a', e: '#222', r: '#2f7fd8', b: '#444444', k: '#c0392b' };
 function leoMeet(id, map, x, y, dir, teamFn, hello, bye, reward) {
-  addNpc(id, { x, y, dir, name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.beaten[id],
+  addNpc(id, { x, y, dir, name: 'Leo', hideIf: () => !!state.beaten[id],
     trainer: { team: teamFn, money: 0, challenge: hello, lose: bye, after: bye, noWhiteoutHeal: true, leo: true, reward } });
   if (map) MAPS[map].npcs.push(id);
 }
@@ -1061,7 +1048,7 @@ addNpc('cwirek_zgubiony', { name: 'Ćwirek', creature: 'cwirek', pet: true, hide
   talk: () => ({ lines: ['Ćwirek: Ćwir? Ćwir-ćwir!', 'Ćwirek ma na nóżce niebieską wstążkę. Ktoś go chyba szuka!', 'Ćwirek siada Ci na ramieniu. Zabierzesz go do Molinos?'],
     opts: { onEnd: () => { state.flags.cwirek_found = true; save(); } } }) });
 // Trasa 4: listonosz z listem do latarnika
-addNpc('listonosz', { name: 'Listonosz Correo', long: false,
+addNpc('listonosz', { name: 'Listonosz Correo',
   pal: { h: '#5a3a22', s: '#d9a27a', e: '#222', r: '#f2c230', b: '#2a4f8a', k: '#333' },
   talk: () => {
     if (state.flags.list) return state.flags.latarenka ? ['Faro dostał list? To dobrze. Wiatr tutaj zwiewa mi czapkę co pięć minut!']
@@ -1074,16 +1061,16 @@ addNpc('listonosz', { name: 'Listonosz Correo', long: false,
 leoMeet('leo2', null, 0, 0, 'up', () => [[rivalAt(1), 18], ['cwirek', 16]],
   ['Hej! Wreszcie Cię dogoniłem!', 'Mój Solek urósł. Zobaczmy, kto jest lepszy!'], ['Znowu przegrałem?! Dobra, trenuję dalej. Do zobaczenia!', 'Masz, weź to. Mi i tak spadał ze spodni!'], { pas: 1 });
 // Trasa 5: Klub Cienia kradnie lampiony z festynu w Fieście
-addNpc('cien_r5a', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL,
+addNpc('cien_r5a', { name: 'Członek Klubu Cienia',
   trainer: { team: [['cienius', 21], ['mrokoperz', 21]], money: 600, challenge: ['Klub Cienia zgasi Wielkie Słońce!', 'Nie przeszkadzaj nam!'],
     lose: ['Grr... Zapamiętamy Cię!'], after: ['Mój kolega niesie lampiony z festynu. Nie dostaniesz ich!'] } });
-addNpc('cien_r5b', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL,
+addNpc('cien_r5b', { name: 'Członek Klubu Cienia',
   trainer: { team: [['smuzek', 22], ['cienius', 21]], money: 700, reward: { lampiony: 1 },
     challenge: ['Te lampiony? Zabraliśmy je z Fiesty.', 'Im mniej świateł, tym dłuższa noc! Nie oddam!'],
     lose: ['Grr... Dobra, bierz te lampiony!', sayItem('lampiony'), 'Nasza szefowa jest w Castillo. Ona Ci pokaże!'],
     after: ['Nasza szefowa jest w Castillo. Ona Ci pokaże!'] } });
 // Trasa 7: nagroda za pokonanie wszystkich na moście
-addNpc('most_nagroda', { name: 'Kapitanka Mostu', long: true,
+addNpc('most_nagroda', { name: 'Kapitanka Mostu',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#2a4f8a', k: '#333' },
   talk: () => {
     const all = MAPS.trasa7.bridge || [], left = all.filter(id => !state.beaten[id]).length;
@@ -1092,22 +1079,22 @@ addNpc('most_nagroda', { name: 'Kapitanka Mostu', long: true,
     return { lines: ['Pokonałaś wszystkich na moście! Brawo!', 'Masz, oto nagroda: 3 Superkule i Odżywka!'],
       opts: { onEnd: () => { state.flags.most_nagroda = true; state.bag.superkula += 3; state.bag.odzywka += 1; save(); } } };
   } });
-addNpc('werbownik', { name: 'Werbownik Klubu Cienia', pal: SHADOW_PAL,
+addNpc('werbownik', { name: 'Werbownik Klubu Cienia',
   trainer: { team: [['mrokoperz', 28], ['cienius', 29]], money: 900,
     challenge: ['Gratulacje, przeszłaś przez most! Jesteś silna.', 'Może dołączysz do Klubu Cienia? Mamy fajne peleryny!', 'Nie? No to sprawdzimy, jak bardzo jesteś silna!'],
     lose: ['Ech... Szefowa mówiła, żebym szukał silnych trenerów. Ale nie AŻ tak silnych.'],
     after: ['Klub Cienia czeka w lesie za Azulejo. Uważaj na drogowskazy!'] } });
 // Trasa 8 i Zielony Las
-addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia', long: true,
+addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia',
   pal: { h: '#3a2a1a', s: '#d9a27a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => ['Za mną zaczyna się Zielony Las. Łatwo w nim zabłądzić!', 'Ktoś z Klubu Cienia poprzekręcał drogowskazy. Jeśli jakiś wskazuje głupoty, obróć go!',
     'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej bluzie pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
-addNpc('leo_las', { name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.flags.leo_las,
+addNpc('leo_las', { name: 'Leo', hideIf: () => !!state.flags.leo_las,
   talk: () => ({ lines: ['Ach, to Ty! Uff... Kręcę się w kółko od godziny.', 'Klub Cienia poprzekręcał drogowskazy. Ich Kapitan siedzi w Bosque i nikogo nie wypuszcza na zachód.',
     'Wiesz co? Pójdę za świetlikami. Spotkamy się w Bosque!', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
     opts: { onEnd: () => { state.flags.leo_las = true; state.bag.duzysok += 2; save(); } } }) });
 // Trasa 10: Nico zdradza hasło, astronomka i odłamki gwiazd
-addNpc('nico', { name: 'Nico z Klubu Cienia', pal: SHADOW_PAL, long: false,
+addNpc('nico', { name: 'Nico z Klubu Cienia',
   talk: () => {
     if (state.beaten.sombra) return ['Zdjąłem czarną pelerynę. Teraz pomagam w obserwatorium w Lunie!', 'Gwiazdy są piękniejsze, kiedy noc jest długa.'];
     const lines = ['Spokojnie, nie będę walczyć. Mam dość.', 'Szefowa Sombra nie jest zła. Ona naprawdę kocha nocne Solki.',
@@ -1116,7 +1103,7 @@ addNpc('nico', { name: 'Nico z Klubu Cienia', pal: SHADOW_PAL, long: false,
     else lines.push('Pamiętasz hasło? „Kołysanka Lunarii”. Ciii!');
     return { lines, opts: { onEnd: () => { state.flags.haslo = true; save(); } } };
   } });
-addNpc('astronomka', { name: 'Astronomka Estrella', long: true,
+addNpc('astronomka', { name: 'Astronomka Estrella',
   pal: { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#2fae9a', b: '#1f3a6a', k: '#333' },
   talk: () => {
     if (state.flags.teleskop) return ['W wieży zamku w Castillo coś śpi i świeci srebrnie... Ciekawe, co to jest?'];
@@ -1128,20 +1115,20 @@ addNpc('astronomka', { name: 'Astronomka Estrella', long: true,
       opts: { onEnd: () => { state.flags.teleskop = true; state.bag.odlamek = 0; state.bag.pyl++; state.bag.hiperkula += 2; save(); } } };
   } });
 // Trasa 11: posterunek Klubu Cienia
-addNpc('posterunek', { name: 'Członek Klubu Cienia', pal: SHADOW_PAL, long: true,
+addNpc('posterunek', { name: 'Członek Klubu Cienia',
   talk: () => state.beaten.sombra ? ['Posterunek zamknięty. Wracam do domu, do Luny.']
     : state.flags.haslo ? ['Hasło się zgadza. Idź, szefowa i tak Cię nie wpuści.'] : ['Stój! Dalej jest Castillo. Bez hasła nie przejdziesz!', 'Hasło zna każdy członek Klubu. Ty nie znasz, prawda?'] });
 // Trasa 12: schronisko w śniegu
-addNpc('ratownik', { name: 'Ratownik Górski Íñigo', long: false,
+addNpc('ratownik', { name: 'Ratownik Górski Íñigo',
   pal: { h: '#5a3a22', s: '#f2c29b', e: '#222', r: '#e8453a', b: '#c0392b', k: '#333' },
   talk: () => ({ lines: ['Zimno? Masz, gorąca czekolada z cynamonem! Twoje Solki też dostaną.', 'Twoje Solki są wypoczęte i pełne sił!',
     'Uważaj na lód dalej. Raz ruszysz, to jedziesz, aż na coś wpadniesz!'], opts: { onEnd: healTeam } }) });
-addNpc('narciarz', { name: 'Narciarz Pepe', long: false,
+addNpc('narciarz', { name: 'Narciarz Pepe',
   talk: () => state.flags.narciarz ? ['Dzięki jeszcze raz! Następnym razem jadę w kasku i z mapą.']
     : { lines: ['Pomocy! Wjechałem w zaspę i utknąłem!', 'Odkopujesz Narciarza Pepe ze śniegu...', 'Uff! Dziękuję! Masz, to moja szczęśliwa Hiperkula.', sayItem('hiperkula')],
         opts: { onEnd: () => { state.flags.narciarz = true; state.bag.hiperkula++; save(); } } } });
 // Trasa 13: strażnik Bramy Odznak
-addNpc('straznik_bramy', { name: 'Strażnik Bramy Odznak', long: true,
+addNpc('straznik_bramy', { name: 'Strażnik Bramy Odznak',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d4a020', b: '#5b3a8e', k: '#333' },
   talk: () => state.badges.length >= 8 ? ['Osiem odznak! Brama jest otwarta. Za Jaskinią Szczytu czeka Cumbre!', 'W jaskini są ciężkie głazy. Pchaj je z głową!']
     : ['Za mną jest Jaskinia Szczytu, a za nią Cumbre i Wielki Turniej.', `Wchodzą tylko trenerzy z 8 odznakami. Masz ich: ${state.badges.length}.`] });
@@ -1190,7 +1177,7 @@ for (const id in WATERS) {
 }
 
 // --- Zadania w miastach ---
-addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma', long: true,
+addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma',
   pal: { h: '#8a3a1a', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#7a5230', k: '#333' },
   talk: () => {
     if (state.bag.paczka) return { lines: ['Paczka od profesora Floresty? Wreszcie! To moje nowe atramenty.', 'Zrobiłam właśnie świeżą mapę Solarii. Weź ją, przyda Ci się w drodze!',
@@ -1200,7 +1187,7 @@ addNpc('alma', { x: 18, y: 8, dir: 'down', name: 'Kartografka Alma', long: true,
     return ['Jestem kartografką. Czekam na paczkę od profesora Floresty z Naranji.'];
   } });
 MAPS.city2.npcs.push('alma');
-addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés', long: true,
+addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés',
   pal: { h: '#e0a030', s: '#f2c29b', e: '#222', r: '#3a7bd0', b: '#8e5bd0', k: '#333' },
   talk: () => {
     if (state.flags.cwirek_dar) return ['Ćwirek nie odstępuje mnie na krok! Dziękuję jeszcze raz!'];
@@ -1210,7 +1197,7 @@ addNpc('ines_molinos', { x: 18, y: 8, dir: 'down', name: 'Dziewczynka Inés', lo
     return ['Mój Ćwirek zginął! Ma niebieską wstążkę na nóżce.', 'Ostatnio widziałam go na Trasie 2, przy wiatrakach...'];
   } });
 MAPS.city3.npcs.push('ines_molinos');
-addNpc('festyn', { x: 18, y: 8, dir: 'down', name: 'Organizatorka Festynu', long: true,
+addNpc('festyn', { x: 18, y: 8, dir: 'down', name: 'Organizatorka Festynu',
   pal: { h: '#1b1b1b', s: '#c98d64', e: '#222', r: '#d94a6a', b: '#f2c230', k: '#333' },
   talk: () => {
     if (state.flags.lampiony) return ['Lampiony świecą jak nigdy! Festyn trwa do rana!'];
@@ -1227,7 +1214,7 @@ MAPS.city6.npcs.push('festyn');
   return ['Ale tu ciemno! Ledwo widać ścieżkę.', 'Latarnik Faro w Port Marisol ma podobno starą latarenkę...'];
 }; });
 // Wędkarz w Port Marisol daje wędkę
-addNpc('wedkarz', { x: 18, y: 20, dir: 'left', name: 'Wędkarz Pablo', long: true,
+addNpc('wedkarz', { x: 18, y: 20, dir: 'left', name: 'Wędkarz Pablo',
   talk: () => {
     if (!state.bag.wedka && !state.flags.wedka) return { lines: ['Ahoj! Wiesz, że ryby to też Solki?', 'W trawie ich nie znajdziesz. Mieszkają w wodzie!',
       'Masz, weź moją zapasową wędkę.', 'Dostajesz: Wędka!', 'Stań przy wodzie, odwróć się do niej i naciśnij Enter.', 'Nie zawsze coś bierze, trzeba mieć cierpliwość. Rzadkie Solki biorą najrzadziej!'],
@@ -1243,7 +1230,7 @@ MAPS.route1.wild = wildTable(1, [2, 5]);
 // Leo
 leoMeet('leo3', 'city6', 15, 9, 'down', () => [[rivalAt(2), 30], ['cwirlot', 28], ['psotnik', 28]],
   ['Fiesta to moje ulubione miasto!', 'Ale walka jest jeszcze lepsza niż festyn!'], ['Ole... Wygrałaś. Idę na churrosy z rozpaczy.', 'Weź moje okulary. Podobno w nich Solki szybciej się uczą!'], { okulary: 1 });
-addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.beaten.leo4,
+addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', hideIf: () => !!state.beaten.leo4,
   talk: () => ({ lines: ['Jesteś! Czekałem na Ciebie.', 'Dowiedziałem się, że w zamku jest trzech członków Klubu Cienia i Szefowa Sombra.',
     'Jednego biorę na siebie. Ty zajmij się resztą!', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
     opts: { onEnd: () => { state.beaten.leo4 = true; if (!state.flags.dar_leo4) { state.bag.koszyk++; state.flags.dar_leo4 = true; } healTeam(); save(); } } }) });
@@ -1251,13 +1238,13 @@ MAPS.city10.npcs.push('leo4');
 leoMeet('leo5', 'city12', 7, 19, 'down', () => [[rivalAt(3), 55], ['wichrolot', 53], ['ogar', 53], ['burzokrol', 54], ['glazokrab', 52]],
   ['Tak myślałem, że Cię tu spotkam.', 'Razem pokonaliśmy Klub Cienia. Jesteś moją najlepszą przyjaciółką!', 'Ale przyjaciele też mogą być rywalami. Ostatnia walka przed Turniejem. Tylko Ty i ja!'],
   ['Jesteś najlepsza, wiesz? Idź i wygraj ten Turniej!', 'Będę trzymał kciuki!', 'Weź mój najcenniejszy zwój. Mnie i tak nie wychodzi ta burza...'], { zw_burza: 1 });
-addNpc('cien_bosque', { x: 3, y: 8, dir: 'up', name: 'Kapitan Klubu Cienia', pal: SHADOW_PAL, sight: 3,
+addNpc('cien_bosque', { x: 3, y: 8, dir: 'up', name: 'Kapitan Klubu Cienia', sight: 3,
   trainer: { team: [['mroczek', 36], ['mrokoperz', 37], ['skrytek', 37]], money: 1500,
     challenge: ['Ha! Las należy teraz do Klubu Cienia!', 'Nikt nie przejdzie na zachód!'],
     lose: ['Ojej... Jesteś silna.', 'Myślisz, że jesteśmy źli? My tylko chcemy, żeby nocne Solki mogły się wyspać.',
            'Noce są coraz krótsze, odkąd Lunaria zasnęła. Szefowa Sombra mówi, że to wina słońca.', 'Zmykam do zamku w Castillo!'], after: ['...'] }, hideIf: () => !!state.beaten.cien_bosque });
 MAPS.city8.npcs.push('cien_bosque');
-addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', long: false, pal: LEO_PAL, hideIf: () => !!state.flags.leo_druzyna,
+addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', hideIf: () => !!state.flags.leo_druzyna,
   talk: () => {
     if (!state.beaten.cien_bosque) return ['Ech... Kapitan Klubu Cienia mnie pokonał. Wszystkie moje Solki są zmęczone.',
       'Stoi przy zachodnim wyjściu z osady i nikogo nie przepuszcza.', 'Ty jesteś silniejsza ode mnie. Pokonasz go? Proszę!'];
@@ -1268,7 +1255,7 @@ addNpc('leo_bosque', { x: 17, y: 7, dir: 'left', name: 'Leo', long: false, pal: 
 MAPS.city8.npcs.push('leo_bosque');
 // --- Postacie poboczne ---
 // Stary latarnik w Port Marisol: legenda o Solarionie i Lunarii
-addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro', long: true,
+addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro',
   pal: { h: '#e8e8e8', s: '#d9a27a', e: '#222', r: '#2a4f8a', b: '#1f3a6a', k: '#333' },
   talk: () => (state.bag.list && !state.flags.latarenka)
     ? { lines: ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
@@ -1282,7 +1269,7 @@ addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro', long: tru
        'Moja latarnia jest coraz mniej potrzebna. Noce są takie krótkie...', 'Ciekawe, kto obudzi Lunarię.'] });
 MAPS.city4.npcs.push('latarnik');
 // Noemi w Lunie: jej Mrokoperz nie może spać
-addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi', long: true,
+addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi',
   pal: { h: '#3a2a5a', s: '#f2c29b', e: '#222', r: '#8e5bd0', b: '#5b3a8e', k: '#333' },
   talk: () => {
     if (state.beaten.sombra) {
@@ -1299,7 +1286,7 @@ addNpc('noemi', { x: 20, y: 8, dir: 'down', name: 'Noemi', long: true,
   } });
 MAPS.city9.npcs.push('noemi');
 // Sombra po walce wraca do Luny
-addNpc('sombra_luna', { x: 11, y: 8, dir: 'down', name: 'Sombra', long: true,
+addNpc('sombra_luna', { x: 11, y: 8, dir: 'down', name: 'Sombra',
   pal: { h: '#5a2a7a', s: '#e8c0a0', e: '#e8453a', r: '#1a1424', b: '#3a3050', k: '#111' }, showIf: () => !!state.beaten.sombra,
   talk: () => ['Och, to Ty. Wróciłam do Luny.', 'Lunaria śpiewa co noc. Moje Cieniusie śpią spokojnie, a rano wszystkie Solki witają słońce.',
     'Myślałam, że trzeba wybrać: albo dzień, albo noc. A trzeba było tylko obudzić Lunarię.', 'Przepraszam za cały ten kłopot.'] });
