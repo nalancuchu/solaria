@@ -127,6 +127,12 @@ function chOver(kind, dir) { return chLayer((add, dots) => {
       else if (up) add(gPg(10, 21, 23, 21, 25.5, 35.5, 7.5, 35.5), 'd');
       else { add(gPg(9, 21.5, 24, 21.5, 20, 25, 13, 25), 'd'); dots('#fff0a0', 16, 23, 16, 24); }
       break;
+    case 'cien': {   // peleryna Klubu Cienia: czarna, z fioletowym brzegiem i srebrnym półksiężycem
+      const edge = '#9a62e8', moon = (x, y, r) => add(gEl(x, y, r, r) & ~gEl(x + r * 0.62, y - r * 0.3, r * 0.8, r * 0.8), '#e4e8f4', 'osh');
+      if (side) { add(gPg(12, 21, 16, 21, 13.5, 35, 6.5, 35), 'd'); add(gPg(7, 33, 13.8, 33, 13.5, 35, 6.5, 35), edge, 'os'); dots('#e4e8f4', 19, 25, 20, 25, 18, 26, 19, 26, 18, 27, 19, 27, 19, 28, 20, 28); }
+      else if (up) { add(gPg(10, 21, 23, 21, 25.5, 35.5, 7.5, 35.5), 'd'); add(gPg(8, 33.5, 25, 33.5, 25.5, 35.5, 7.5, 35.5), edge, 'os'); moon(16.5, 28.3, 3.4); }
+      else { add(gPg(8, 21.5, 25, 21.5, 21, 25.6, 12, 25.6), edge, 'h'); add(gPg(8, 21, 25, 21, 20, 24.4, 13, 24.4), 'd', 'o'); moon(16.5, 28.3, 3.4); }
+      break; }
     case 'kamizelka':
       if (side) add(gRc(12, 22, 14.8, 31) | gRc(18.2, 22, 20, 31), 'd', 'h');
       else if (up) add(gRc(10.5, 21, 22.5, 31), 'd');
@@ -266,4 +272,8 @@ function makeCharacter(look) {
 const HERO_LOOK = { hair: 'dlugie', pal: { h: '#6b3a1f', s: '#f2c29b', r: '#e0443a', b: '#3a5bd0', k: '#333' } };
 let PLAYER_SPRITES = null;
 const playerSprites = () => PLAYER_SPRITES || (PLAYER_SPRITES = makeCharacter(HERO_LOOK));
-function spritesOf(n) { return n.sprites || (n.sprites = makeCharacter(lookOf(n))); }
+function spritesOf(n) {
+  const free = n.id === 'nico' && !!state.beaten.sombra;   // Nico odszedł z Klubu i zdjął pelerynę
+  if (!n.sprites || n.free !== free) { n.free = free; n.sprites = makeCharacter(lookOf(n)); }
+  return n.sprites;
+}

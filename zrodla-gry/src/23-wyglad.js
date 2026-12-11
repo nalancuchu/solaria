@@ -9,7 +9,7 @@
 //        kwiat cylinder czarodziej korona czepek kapelusz helm
 //  torso: bluza szeroka koszulka sukienka spodnica plaszcz ogrodniczki szata
 //  legs: spodnie szorty gole   face: wasy broda okulary ciemne
-//  over: fartuch szalik paski pasek plecak torba krawat peleryna kamizelka gwiazdki
+//  over: fartuch szalik paski pasek plecak torba krawat peleryna kamizelka gwiazdki cien
 // =====================================================================
 const HAIR_COLORS = ['#2b1a10', '#1b1b22', '#5a3a22', '#6b3a1f', '#8a3a1a', '#b5521f', '#c98a3a', '#e0b040', '#3a2a5a'];
 const HAIR_GREY = ['#d8d8d8', '#b8b8c0', '#f0f0f0'];
@@ -28,7 +28,7 @@ const ROLE_LOOKS = [
   [/^Sprzedawca/, { over: ['fartuch'], hat: ['czapka', '', 'beret'], face: [['wasy'], [], ['okulary'], ['broda']], torso: ['bluza', 'szeroka'], pal: { d: '#f4f0e6', c: '#2a7a8a', r: '#3aa3b0' } }],
   [/^Wędrowiec/, { over: ['plecak'], hat: ['kapelusz', 'opaska', 'czapka'], face: [['broda'], ['wasy'], []], torso: 'bluza', pal: { d: '#8a5a34', c: '#a8804a' } }],
   [/^Malar/, { hat: 'beret', over: ['fartuch'], face: [['wasy'], []], pal: { c: ['#c0392b', '#2f4a9a', '#3a3a4a'], d: '#f4f0e6' } }],
-  [/^Muzyk/, { hat: ['cylinder', 'kapelusz', ''], over: ['kamizelka'], hair: ['loki', 'dlugie', 'przedzialek'], face: [['ciemne'], ['wasy'], []], pal: { c: '#3a2a4a', d: '#7a2e5a', r: '#f4f0e6' } }],
+  [/^Muzyk/, { hat: ['cylinder', 'kapelusz', ''], over: ['kamizelka'], hair: ['loki', 'dlugie', 'przedzialek'], face: [['ciemne'], ['wasy'], []], pal: { c: ['#c0392b', '#2fae9a', '#3a7bd0', '#e07a3a', '#d94a6a'], d: ['#f2c230', '#7a2e5a', '#2a5a5a'], r: '#f4f0e6' } }],
   [/^Biegaczka/, { hat: 'opaska', torso: 'koszulka', legs: 'szorty', hair: ['kucyk', 'krotkie', 'warkocz'], over: [] }],
   [/^Kucharz/, { hat: 'kucharska', over: ['fartuch'], torso: ['szeroka', 'bluza'], face: [['wasy'], ['broda'], []], pal: { c: '#ffffff', d: '#ffffff', r: ['#c0392b', '#3a7bd0', '#f4f0e6'] } }],
   [/^Turystka/, { hat: ['slomkowy', 'czapka'], torso: 'koszulka', legs: 'szorty', over: ['plecak'], face: ['ciemne'], pal: { c: '#f0d890' } }],
@@ -54,11 +54,11 @@ const ROLE_LOOKS = [
   [/^Babcia/, { up: -2, hair: 'kok', grey: true, face: ['okulary'], torso: 'sukienka' }],
   [/^Pani /, { torso: ['sukienka', 'spodnica'], hair: ['kok', 'loki', 'bob', 'dlugie'] }],
   [/^Stary|^Pan /, { grey: true, hair: ['lyse', 'przedzialek'], face: [['broda'], ['wasy', 'okulary']], over: ['kamizelka'] }],
-  [/^(Członek|Werbownik|Nico|Kapitan) ?.*Klubu Cienia/, { hat: 'kaptur', over: ['peleryna'], pal: { r: '#2a2238', b: '#3a3050', k: '#15121c', c: '#3a2a56', d: '#5a3a8e' } }],
+  [/^(Członek|Werbownik|Nico|Kapitan) ?.*Klubu Cienia/, { hat: 'kaptur', over: ['cien'], pal: { r: '#2a2238', b: '#3a3050', k: '#15121c', c: '#3a2a56', d: '#1e1a28' } }],
   [/^Trenerka/, { hat: 'czapka', over: ['pasek'] }],
 ];
 const LEO_LOOK = { hair: 'jeze', torso: 'bluza', legs: 'spodnie', hat: '', over: ['kamizelka'], face: [], up: -1, pal: { h: '#1b1b22', s: '#d9a27a', r: '#f4f6fa', d: '#2f7fd8', b: '#444450', k: '#c0392b' } };
-const NURSE_LOOK = { hair: 'kok', torso: 'sukienka', legs: 'gole', hat: 'czepek', over: ['fartuch'], face: [], pal: { h: '#ff8fb1', s: '#f2c29b', r: '#ff9fc0', b: '#ff8fb1', k: '#f0ece0', d: '#ffffff', c: '#ffffff' } };
+const NURSE_LOOK = { hair: 'dlugie', torso: 'sukienka', legs: 'gole', hat: 'czepek', over: ['fartuch'], face: [], pal: { h: '#ff6fa8', s: '#f2c29b', r: '#ffd9e6', b: '#ff8fb1', k: '#f0ece0', d: '#ffffff', c: '#ffffff' } };
 // Ważne postacie mają swój własny wygląd
 const NPC_LOOKS = {
   mama: { hair: 'kucyk', torso: 'sukienka', over: ['fartuch'], hat: '', face: [], pal: { h: '#6b3a1f', s: '#f2c29b', r: '#3aa35b', d: '#fff6e0' } },
@@ -72,8 +72,9 @@ const NPC_LOOKS = {
   noemi: { hair: 'dlugie', torso: 'szata', hat: 'kwiat', over: ['gwiazdki'], pal: { h: '#3a2a5a', r: '#8e5bd0', c: '#ffe066', d: '#ffe066' } },
   nico: { hat: '', hair: 'przedzialek', pal: { h: '#3a5a8a' } },
   cien_bosque: { hat: 'kapelusz', face: ['ciemne'], torso: 'plaszcz', pal: { c: '#241a3a' } },
+  nico_wolny: { hat: '', hair: 'przedzialek', over: ['szalik'], torso: 'bluza', face: [], pal: { h: '#3a5a8a', r: '#f4f0e6', d: '#e07a3a', b: '#2d4a8a', k: '#5a3216' } },   // po odejściu z Klubu
   straznik_bramy: { grey: true, torso: 'szeroka', face: ['broda'], pal: { r: '#d4a020', d: '#5b3a8e', b: '#5b3a8e' } },
-  sombra: { hair: 'dlugie', torso: 'szata', over: ['peleryna'], hat: 'korona', face: [], up: 1, pal: { h: '#5a2a7a', s: '#e8c0a0', r: '#1a1424', d: '#8a2a5a', c: '#8a5ad0' } },
+  sombra: { hair: 'dlugie', torso: 'szata', over: ['cien'], hat: 'korona', face: [], up: 1, pal: { h: '#5a2a7a', s: '#e8c0a0', r: '#3a2a56', d: '#1e1a28', c: '#8a5ad0' } },
   sombra_luna: { hair: 'dlugie', torso: 'sukienka', over: ['szalik'], hat: '', face: [], pal: { h: '#5a2a7a', s: '#e8c0a0', r: '#4a3a6a', d: '#c8a0ff' } },
   // Mistrzowie Aren
   city2_gym_leader: { hair: 'lyse', face: ['broda'], torso: 'szeroka', legs: 'spodnie', over: ['pasek'], hat: '', up: 1, pal: { h: '#5a3a22', s: '#c08a5e', r: '#8a7a64', d: '#4a3424', b: '#5a4a3a', k: '#3a2a1a' } },
@@ -103,7 +104,7 @@ function lookOf(n) {
   if (/^Pielęgniarka/.test(n.name)) return NURSE_LOOK;   // ta sama Sola w każdym mieście
   const pick = (list, salt) => list[hashOf(n.id + '/' + salt) % list.length];
   const one = (v, salt) => Array.isArray(v) ? pick(v, salt) : v;
-  const woman = isWoman(n), role = (ROLE_LOOKS.find(([re]) => re.test(n.name)) || [0, {}])[1], own = NPC_LOOKS[n.id] || {};
+  const woman = isWoman(n), role = (ROLE_LOOKS.find(([re]) => re.test(n.name)) || [0, {}])[1], own = NPC_LOOKS[n.free ? 'nico_wolny' : n.id] || {};
   const get = key => own[key] !== undefined ? own[key] : role[key];
   const snow = /^(city1[12]|trasa1[2-9]|side11|route14|master)/.test(n.id);
   // listy w over/face: [['a'], []] to losowanie zestawu, ['a'] to po prostu zestaw
@@ -120,10 +121,12 @@ function lookOf(n) {
   if (woman) L.face = L.face.filter(f => f !== 'wasy' && f !== 'broda');
   L.legs = one(get('legs'), 'legs') || (['sukienka', 'spodnica'].includes(L.torso) ? (snow ? 'spodnie' : 'gole') : L.torso === 'koszulka' ? pick(['szorty', 'spodnie'], 'legs') : 'spodnie');
   if (L.hat && !['kwiat', 'opaska', 'gogle', 'czepek'].includes(L.hat)) L.hair = { jeze: 'krotkie', irokez: 'krotkie', kok: 'bob', loki: woman ? 'dlugie' : 'krotkie' }[L.hair] || L.hair;   // żeby włosy nie przebijały czapki
+  if (L.hat === 'kaptur') L.hair = 'krotkie';   // reszta włosów schowana pod kapturem
   if (L.hat === 'gogle' && L.hair === 'jeze') L.hair = 'krotkie';
   // kolory: losowe, potem z opisu postaci, potem z roli i własne
   const pal = { h: pick(get('grey') ? HAIR_GREY : HAIR_COLORS, 'h'), s: pick(SKINS, 's'), r: pick(SHIRTS, 'r'), b: pick(PANTS, 'b'), k: pick(SHOES, 'k'), d: pick(EXTRAS, 'd'), c: pick(EXTRAS, 'c') };
   if (pal.d === pal.r) pal.d = pal.r === '#f2c230' ? '#2f7fd8' : '#f2c230';
   for (const src of [n.pal, role.pal, own.pal]) for (const k in src || {}) if (k in pal) pal[k] = one(src[k], 'pal' + k);
+  if (pal.c === '#3a3a4a' && (L.hat === 'kapelusz' || L.hat === 'cylinder')) pal.c = '#b08a5a';   // ciemny kapelusz ma tylko Kapitan Klubu Cienia
   return Object.assign(L, { pal });
 }
