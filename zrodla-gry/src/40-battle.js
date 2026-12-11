@@ -258,7 +258,7 @@ function giveXp(m, gain, quiet) {
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
     if (!quiet) push({ fn: () => sfx('level') });
-    say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);
+    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
     movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
       say(`${c.name} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
@@ -268,17 +268,25 @@ function xpGain(foe) {
   // jak w Pokemonach: baza × poziom / 7 (trenerzy ×1,5)
   return Math.floor((CREATURES[foe.id].baseExp * foe.level / 7 + 10) * (battle.wild ? 1 : 1.5));
 }
+// Podział doświadczenia jak w Pokémon Let's Go: im niższy poziom Solka wobec pokonanego rywala, tym więcej
+// punktów, a im wyższy, tym mniej. Kto nie walczył, dostaje połowę, ale najsłabsi w drużynie nadrabiają:
+// przy 10 poziomach różnicy do najsilniejszego Solka dostają cały udział.
+function xpShare(m, foe, fought) {
+  const level = Math.max(0.15, Math.min(3, ((2 * foe.level + 10) / (foe.level + m.level + 10)) ** 2.5));
+  const gap = Math.max(...state.team.map(t => t.level)) - m.level;
+  return Math.max(1, Math.floor(xpGain(foe) * level * (fought ? 1 : 0.5 + 0.5 * Math.min(1, gap / 10))));
+}
 function foeFainted() {
   const b = battle;
-  const gain = xpGain(b.foe);
   const fighters = [...b.used].filter(m => m.hp > 0 && state.team.includes(m));
-  fighters.forEach(m => giveXp(m, gain));
-  if (state.expShare) {
-    const others = state.team.filter(m => !fighters.includes(m) && m.hp > 0 && m.level < 100);
-    if (others.length) {
-      say(`Wspólne doświadczenie: reszta drużyny dostaje po ${Math.floor(gain / 2)} punktów!`);
-      others.forEach(m => giveXp(m, Math.floor(gain / 2), true));
-    }
+  const others = state.expShare ? state.team.filter(m => !fighters.includes(m) && m.hp > 0 && m.level < 100) : [];
+  const gains = new Map([...fighters, ...others].map(m => [m, xpShare(m, b.foe, fighters.includes(m))]));   // liczone przed awansami
+  fighters.forEach(m => giveXp(m, gains.get(m)));
+  if (others.length) {
+    const top = others.reduce((a, m) => gains.get(m) > gains.get(a) ? m : a);
+    say(others.length === 1 ? `Wspólne doświadczenie: ${CREATURES[top.id].name} dostaje ${gains.get(top)} punktów!`
+      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${CREATURES[top.id].name}: ${gains.get(top)} punktów.`);
+    others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
   if (next) {

@@ -3428,7 +3428,7 @@ const CITIES = [
              ['Kiedy Solek zdobędzie odpowiedni poziom, ewoluuje w silniejszą formę!']] },
   { name: 'Molinos', theme: 'wiatraki', tagline: 'miasto wiatraków',
     gym: { type: 'Latający', leader: 'Mistrzyni Brisa', badge: 'Odznaka Wiatru',
-      team: [['cwirek', 15], ['gackis', 15], ['wiatrakon', 17]],
+      team: [['cwirek', 14], ['gackis', 14], ['wiatrakon', 15]],
       trainers: [['Pilotka Alba', [['cwirek', 13], ['gackis', 13]]], ['Młynarz Hugo', [['wiatrakon', 14]]]],
       hello: ['Czujesz ten wiatr? To moje Solki!', 'Złap mnie, jeśli potrafisz!'],
       lost: ['Wow! Złapałaś wiatr w żagle.', 'Oto Odznaka Wiatru!'] },
@@ -3446,7 +3446,7 @@ const CITIES = [
              ['Widziałam Mewkę, która ukradła kanapkę! Psotnica.']] },
   { name: 'Cristalia', theme: 'grota', tagline: 'miasto w kryształowej grocie',
     gym: { type: 'Kryształowy', leader: 'Mistrz Cristóbal', badge: 'Odznaka Kryształu',
-      team: [['krysztalek', 22], ['kastanietka', 23], ['szkliwka', 24]],
+      team: [['krysztalek', 25], ['kwarcyk', 25], ['kastanietka', 26], ['szkliwka', 27]],
       trainers: [['Górnik Iker', [['kamykrab', 20], ['krysztalek', 21]]], ['Badaczka Vera', [['szkliwka', 21], ['kastanietka', 21]]]],
       hello: ['Kryształy błyszczą, a moje Solki razem z nimi!', 'Pokaż, co potrafisz!'],
       lost: ['Twoje Solki świecą jaśniej niż moje kryształy.', 'Oto Odznaka Kryształu!'] },
@@ -3455,7 +3455,7 @@ const CITIES = [
              ['Mój Kryształek zmienia kolor, kiedy jest szczęśliwy.']] },
   { name: 'Fiesta', theme: 'fiesta', tagline: 'miasto wiecznego festynu',
     gym: { type: 'Ognisty', leader: 'Mistrz Ignacio', badge: 'Odznaka Płomienia',
-      team: [['zarptaszek', 27], ['zarek', 28], ['wulkanik', 28], ['lampionek', 30]],
+      team: [['zarptaszek', 27], ['zarek', 28], ['wulkanik', 29], ['lampionek', 31]],
       trainers: [['Tancerka Carmen', [['lampionek', 26], ['zarzyk', 26]]], ['Żongler Rafa', [['zarek', 27]]]],
       hello: ['Ole! Witaj na pokazie ognia!', 'Moje Solki tańczą w płomieniach!'],
       lost: ['Brawo, brawo! Co za występ!', 'Weź Odznakę Płomienia!'] },
@@ -4324,7 +4324,7 @@ function makeTournament(id, exitTo) {
       after: ['Następny Mistrz czeka wyżej.'] } }));
   npcs.push(addNpc('aurora', { x: 3, y: 2, dir: 'down', name: 'Mistrzyni Aurora', wait: true,
     pal: { h: '#f2e6b0', s: '#f2c29b', e: '#222', r: '#ffffff', b: '#d4a020', k: '#333' },
-    trainer: { needs: ['master0', 'master1', 'master2', 'master3'], team: [['konstelacja', 56], ['selenis', 56], ['flamencoperz', 57], ['wichrolot', 57], ['krabotwierdza', 57], ['ametystor', 58]], money: 10000,
+    trainer: { needs: ['master0', 'master1', 'master2', 'master3'], team: [['konstelacja', 53], ['selenis', 53], ['flamencoperz', 54], ['wichrolot', 54], ['krabotwierdza', 55], ['ametystor', 56]], money: 10000,
       challenge: ['Więc to Ty! Słyszałam o Tobie wiele dobrego.', 'Jestem Aurora, Mistrzyni Solarii.', 'Pokaż mi, jak bardzo kochasz swoje Solki!'],
       lose: ['To było piękne...', 'Twoje Solki walczyły z całego serca.', 'Od dziś to Ty jesteś Mistrzynią Solarii!'],
       after: ['Gratulacje, Mistrzyni!'],
@@ -6452,7 +6452,7 @@ function giveXp(m, gain, quiet) {
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
     if (!quiet) push({ fn: () => sfx('level') });
-    say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);
+    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
     movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
       say(`${c.name} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
@@ -6462,17 +6462,25 @@ function xpGain(foe) {
   // jak w Pokemonach: baza × poziom / 7 (trenerzy ×1,5)
   return Math.floor((CREATURES[foe.id].baseExp * foe.level / 7 + 10) * (battle.wild ? 1 : 1.5));
 }
+// Podział doświadczenia jak w Pokémon Let's Go: im niższy poziom Solka wobec pokonanego rywala, tym więcej
+// punktów, a im wyższy, tym mniej. Kto nie walczył, dostaje połowę, ale najsłabsi w drużynie nadrabiają:
+// przy 10 poziomach różnicy do najsilniejszego Solka dostają cały udział.
+function xpShare(m, foe, fought) {
+  const level = Math.max(0.15, Math.min(3, ((2 * foe.level + 10) / (foe.level + m.level + 10)) ** 2.5));
+  const gap = Math.max(...state.team.map(t => t.level)) - m.level;
+  return Math.max(1, Math.floor(xpGain(foe) * level * (fought ? 1 : 0.5 + 0.5 * Math.min(1, gap / 10))));
+}
 function foeFainted() {
   const b = battle;
-  const gain = xpGain(b.foe);
   const fighters = [...b.used].filter(m => m.hp > 0 && state.team.includes(m));
-  fighters.forEach(m => giveXp(m, gain));
-  if (state.expShare) {
-    const others = state.team.filter(m => !fighters.includes(m) && m.hp > 0 && m.level < 100);
-    if (others.length) {
-      say(`Wspólne doświadczenie: reszta drużyny dostaje po ${Math.floor(gain / 2)} punktów!`);
-      others.forEach(m => giveXp(m, Math.floor(gain / 2), true));
-    }
+  const others = state.expShare ? state.team.filter(m => !fighters.includes(m) && m.hp > 0 && m.level < 100) : [];
+  const gains = new Map([...fighters, ...others].map(m => [m, xpShare(m, b.foe, fighters.includes(m))]));   // liczone przed awansami
+  fighters.forEach(m => giveXp(m, gains.get(m)));
+  if (others.length) {
+    const top = others.reduce((a, m) => gains.get(m) > gains.get(a) ? m : a);
+    say(others.length === 1 ? `Wspólne doświadczenie: ${CREATURES[top.id].name} dostaje ${gains.get(top)} punktów!`
+      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${CREATURES[top.id].name}: ${gains.get(top)} punktów.`);
+    others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
   if (next) {
@@ -7204,7 +7212,7 @@ MODE_KEYS.menu = e => {
     case 5:
       state.expShare = !state.expShare; save();
       return openDialog(state.expShare
-        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają połowę punktów doświadczenia.']
+        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają punkty doświadczenia. Im niższy poziom, tym więcej!']
         : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
     case 6: return toggleSound('music');
     case 7: toggleSound('sfx'); return sfx('ok');

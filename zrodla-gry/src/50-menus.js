@@ -26,7 +26,7 @@ MODE_KEYS.menu = e => {
     case 5:
       state.expShare = !state.expShare; save();
       return openDialog(state.expShare
-        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają połowę punktów doświadczenia.']
+        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają punkty doświadczenia. Im niższy poziom, tym więcej!']
         : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
     case 6: return toggleSound('music');
     case 7: toggleSound('sfx'); return sfx('ok');
