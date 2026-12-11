@@ -181,6 +181,7 @@ const SFX = {
   coin:  (d, t) => seq(d, t, [79, 84], 0.07, 0.2, 0.08, { type: 'sine' }),
   item:  (d, t) => seq(d, t, [67, 71, 74, 79], 0.08, 0.25, 0.1, { type: 'sine' }),
   door:  (d, t) => { tone(d, 200, t, 0.16, 0.1, { to: 130, type: 'sine' }); tone(d, 260, t + 0.1, 0.16, 0.07, { to: 180, type: 'sine' }); },
+  pop:   (d, t) => { hiss(d, t, 0.16, 0.12, 900, 1500, { a: 0.01 }); seq(d, t + 0.03, [72, 79], 0.07, 0.2, 0.09, { type: 'sine' }); },
   jump:  (d, t) => tone(d, 260, t, 0.2, 0.08, { to: 440, type: 'sine', a: 0.02 }),
   push:  (d, t) => hiss(d, t, 0.22, 0.16, 260, 160),
   splash: (d, t) => { hiss(d, t, 0.35, 0.1, 1400, 500); tone(d, 420, t + 0.06, 0.16, 0.07, { to: 240, type: 'sine' }); },
@@ -237,6 +238,7 @@ function battleSfx(it) {
   else if (it.shake) sfx(it.eff > 1 ? 'hitBig' : it.eff < 1 ? 'hitWeak' : 'hit');
   else if (it.fx) sfx(it.heal ? 'heal' : it.up ? 'up' : 'down');
   else if (it.faint) sfx('faint');
+  else if (it.send) sfx('jump', it.lead + SEND.throw);
   else if (it.ball) { sfx('jump'); for (let i = 0; i < it.ball; i++) sfx('wobble', 0.55 + i * 0.55); if (it.caught) sfx('caught', 0.5 + it.ball * 0.55); }
 }
 

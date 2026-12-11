@@ -8,7 +8,11 @@ const ownedItems = () => BAG_ORDER.filter(k => state.bag[k] > 0);   // w plecaku
 const BAG_ROWS = 6;   // ile przedmiotów widać naraz (reszta po przewinięciu)
 const scrollTop = (sel, top, rows) => sel < top ? sel : sel >= top + rows ? sel - rows + 1 : top;
 
-// startBattle({ trainer: 'Imię' lub wild: true, foes: [Solki], onEnd(wynik) })
+// Trener wysyła Solka (sekundy): zamach, rzut, Solkula ląduje i się otwiera, koniec.
+// lead – ile wcześniej trener musi dopiero wejść na ekran (przy kolejnych Solkach)
+const SEND = { throw: 0.25, pop: 1.0, end: 1.5, lead: 0.45 };
+
+// startBattle({ trainer: 'Imię', npc: postać z mapy (duży obrazek na początku) lub wild: true, foes: [Solki], onEnd(wynik) })
 // wynik: true – wygrana, false – przegrana, 'run' – ucieczka, 'caught' – złapany
 function startBattle(opts) {
   held.length = 0; dialog = null;
@@ -20,17 +24,28 @@ function startBattle(opts) {
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
     theme: cur.theme || (cur.floorColor ? 'hala' : 'gaj'), floorColor: cur.floorColor,
     view: { me, foe }, stages: { me: freshStages(), foe: freshStages() }, showStages: { me: freshStages(), foe: freshStages() }, showCond: { me: null, foe: null }, sashUsed: new Set() }, opts);
+  battle.foeOut = !battle.npc;   // Solek trenera czeka w Solkuli, dziki jest od razu
   mode = 'battle';
   state.seen[foe.id] = true;
   const fc = CREATURES[foe.id], mc = CREATURES[me.id];
   if (opts.legend) say(`Legendarny Solek ${fc.name} staje do walki!`);
   else if (opts.fished) say(`Na haczyku jest dziki Solek: ${fc.name}!`);
   else if (opts.wild) say(`Z wysokiej trawy wyskakuje dziki Solek: ${fc.name}!`);
-  else { say(`${opts.trainer} chce się z Tobą zmierzyć!`); say(`${opts.trainer} wysyła do walki: ${fc.name}!`); }
+  else { say(`${opts.trainer} chce się z Tobą zmierzyć!`); sendFoe(foe, 0); }
   say(`Naprzód, ${mc.name}!`);
 }
 function say(t) { battle.queue.push({ say: t }); }
 function push(item) { battle.queue.push(item); }
+function sendFoe(m, lead) {
+  const label = `${battle.trainer} wysyła do walki: ${CREATURES[m.id].name}!`;
+  if (battle.npc) push({ send: m, lead, label });
+  push({ say: label, full: !!battle.npc });   // po rzucie napis już stoi i czeka na Enter
+  if (!battle.npc) push({ fn: () => foeEnters(m) });
+}
+function foeEnters(m) {
+  const b = battle;
+  b.view.foe = m; b.show.foe = m.hp; b.faint.foe = 0; b.showStages.foe = freshStages(); b.showCond.foe = null; b.foeOut = true;
+}
 
 // Stopnie statystyk w walce (od −6 do +6). Znikają po zmianie Solka i po walce.
 const freshStages = () => ({ atk: 0, def: 0, spd: 0, acc: 0 });
@@ -269,8 +284,7 @@ function foeFainted() {
   if (next) {
     b.foeIndex++;
     b.foe = next; b.used = new Set([b.me]); b.stages.foe = freshStages(); state.seen[next.id] = true;
-    say(`${b.trainer} wysyła do walki: ${CREATURES[next.id].name}!`);
-    push({ fn: () => { b.view.foe = next; b.show.foe = next.hp; b.faint.foe = 0; b.showStages.foe = freshStages(); b.showCond.foe = null; } });
+    sendFoe(next, SEND.lead);
     return;
   }
   if (!b.wild) push({ fn: () => sfx('win') });
@@ -372,6 +386,7 @@ MODE_KEYS.battle = function battleKey(e) {
     }
     return;
   }
+  if (b.cur && b.cur.send && isOk(e) && !e.repeat) { b.cur.t = 99; return; }   // Enter pomija też rzut Solkulą
   if (b.cur && b.cur.anim && isOk(e) && !e.repeat) { b.cur.t = 99; return; }   // Enter pomija animację ataku
   if (!b.menu) return;
   if (b.menu === 'bag') {
@@ -421,12 +436,19 @@ function updateBattle(dt) {
   if (!b.cur) {
     b.cur = b.queue.shift() || null;
     if (!b.cur) { if (!b.menu) { b.menu = 'main'; b.sel = b.last ? b.last.main : 0; } return; }
-    b.cur.t = 0; b.cur.shown = 0; battleSfx(b.cur);
+    b.cur.t = 0; b.cur.shown = b.cur.full ? b.cur.say.length : 0; battleSfx(b.cur);
   }
   const it = b.cur;
   it.t += dt;
   if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + dt * 55); return; }
   if (it.fn) { it.fn(); b.cur = null; return; }
+  if (it.send) {
+    const t = it.t - it.lead;
+    if (!it.started) { it.started = true; b.foeOut = false; }
+    if (t >= SEND.pop && !b.foeOut) { foeEnters(it.send); sfx('pop'); }
+    if (t >= SEND.end) b.cur = null;
+    return;
+  }
   if (it.anim) { b.anim = it; if (it.t > moveAnim(it.anim).dur) { b.anim = null; b.cur = null; } return; }
   if (it.shake) { b.shake = it.shake; if (it.t > 0.45) { b.shake = null; b.cur = null; } return; }
   if (it.hp) {
@@ -501,7 +523,14 @@ function renderBattle(time) {
     if (flip) ctx.scale(-1, 1);
     ctx.drawImage(c.img, 0, 0, size, size); ctx.restore();
   };
-  if (!b.ball && !b.caught) drawMon('foe', fc, 350 + slide, 134, fc.size, false);
+  const send = b.cur && b.cur.send ? b.cur : null, sendT = send ? send.t - send.lead : 0;
+  if (!b.foeOut) drawTrainer(b, send, sendT, slide);
+  else if (!b.ball && !b.caught) {
+    const grow = send ? Math.min(1, (sendT - SEND.pop) / 0.28) : 1, k = 0.15 + 0.85 * (1 - (1 - grow) ** 2);   // Solek wyskakuje z Solkuli
+    ctx.save(); ctx.translate(350, 132); ctx.scale(k, k); ctx.translate(-350, -132);
+    drawMon('foe', fc, 350 + slide, 134, fc.size, false); ctx.restore();
+    if (send) drawPop(350, 108, (sendT - SEND.pop) / (SEND.end - SEND.pop));
+  }
   if (b.ball) {
     const bt = b.ball.t;
     let bx = 350, by = 104, rot = 0;
@@ -554,11 +583,16 @@ function renderBattle(time) {
       ctx.fillStyle = '#4aa3df'; ctx.fillRect(x + 12, y + 57, Math.round(176 * Math.min(1, (m.xp - prev) / (next - prev))), 3);
     }
   };
-  info(V.foe, 'foe', 16 - slide, 16, false);
+  if (b.foeOut) info(V.foe, 'foe', 16 - slide, 16, false);
+  else {   // zamiast paska zdrowia: kto walczy i ile ma Solków
+    box(16 - slide, 16, 200, 48, 10, '#fffaf0', '#3a2a1a');
+    text(b.trainer, 28 - slide, 24, `bold ${b.trainer.length > 20 ? 13 : 15}px`, '#2a1f14');
+    b.foes.forEach((f, i) => circle(ctx, 34 + i * 15 - slide, 51, 5, f.hp > 0 ? '#e8761a' : '#9a9080'));
+  }
   info(V.me, 'me', 266 + slide, 188, true);
   stagePills('foe', 222 - slide, 18);
   stagePills('me', 198 + slide, 188);
-  if (!b.wild) {   // ile Solków zostało trenerowi
+  if (!b.wild && b.foeOut) {   // ile Solków zostało trenerowi
     b.foes.forEach((f, i) => circle(ctx, 30 + i * 12 - slide, 72, 4, f.hp > 0 ? '#e8761a' : '#9a9080'));
   }
   const by = SCREEN_H - 84;
@@ -571,6 +605,8 @@ function renderBattle(time) {
     if (b.cur.shown >= b.cur.say.length && Math.floor(time * 2.5) % 2 === 0) {
       ctx.fillStyle = '#c0501f'; ctx.beginPath(); ctx.moveTo(SCREEN_W - 34, by + 56); ctx.lineTo(SCREEN_W - 22, by + 56); ctx.lineTo(SCREEN_W - 28, by + 64); ctx.fill();
     }
+  } else if (b.cur && b.cur.send) {
+    ctx.font = `bold 15px ${FONT}`; wrap(b.cur.label, SCREEN_W - 52).forEach((ln, i) => text(ln, 24, by + 14 + i * 21, 'bold 15px', '#2a1f14'));
   } else if (b.cur && b.cur.anim) {
     text(`${MOVES[b.cur.anim].name}!`, 24, by + 14, 'bold 15px', '#2a1f14');
   } else if (b.menu === 'main') {
@@ -606,6 +642,28 @@ function renderBattle(time) {
     const k = b.intro / 0.55, e = 1 - (1 - k) * (1 - k), hh = SCREEN_H / 2 * (1 - e);
     ctx.fillStyle = '#111'; ctx.fillRect(0, 0, SCREEN_W, hh); ctx.fillRect(0, SCREEN_H - hh, SCREEN_W, hh);
   }
+}
+// Trener na początku walki i przy wysyłaniu Solka: wchodzi, rzuca Solkulę i schodzi na bok
+function drawTrainer(b, send, t, slide) {
+  const art = trainerArt(b.npc), top = 136 - TP_FEET, ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  let x = 350 + slide, pose = 0;
+  if (send) {
+    if (t < 0) x += 200 * (1 - ease(1 + t / send.lead));
+    else { pose = t > SEND.throw - 0.08 ? 1 : 0; x += 200 * ease((t - SEND.throw - 0.15) / 0.5); }
+  }
+  ctx.drawImage(art[pose], Math.round(x - TP_CX), top);
+  if (send && t >= SEND.throw) {
+    const k = Math.min(1, (t - SEND.throw) / (SEND.pop - SEND.throw)), [hx, hy] = art[1].hand, ax = 350 - TP_CX + hx, ay = top + hy;
+    const bx = ax + (350 - ax) * k, y = ay + (118 - ay) * k - Math.sin(k * Math.PI) * 34;
+    ctx.save(); ctx.translate(bx, y); ctx.rotate(k * 12); spr(ctx, 'ball_solkula', -8, -8); ctx.restore();
+  }
+}
+function drawPop(x, y, k) {   // błysk otwieranej Solkuli
+  if (k < 0 || k >= 1) return;
+  ctx.save(); ctx.globalAlpha = 1 - k;
+  ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.arc(x, y, 14 + k * 50, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r = 12 + k * 62; ctx.fillStyle = i % 2 ? '#ffffff' : '#ffd447'; const px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r); ctx.fillRect(px - 1, py - 4, 3, 9); ctx.fillRect(px - 4, py - 1, 9, 3); }
+  ctx.restore();
 }
 function drawGrid(items, sel, x, y, w) {
   items.forEach((it, i) => {

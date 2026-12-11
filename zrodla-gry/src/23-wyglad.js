@@ -118,7 +118,8 @@ function lookOf(n) {
     hat: get('hat') !== undefined ? one(get('hat'), 'hat') : pick(woman ? ['', '', '', '', 'kwiat', 'beret', 'slomkowy'] : ['', '', '', '', 'czapka', 'kapelusz', 'beret'], 'hat'),
   };
   if (snow && !NPC_LOOKS[n.id] && !role.hat) { L.hat = 'pompon'; L.over = ['szalik']; if (L.torso === 'koszulka') L.torso = 'bluza'; }
-  if (woman) L.face = L.face.filter(f => f !== 'wasy' && f !== 'broda');
+  if (L.up <= -3) { if (L.hair === 'lyse') L.hair = 'krotkie'; }   // dzieci: bez łysin, wąsów i bród
+  if (woman || L.up <= -3) L.face = L.face.filter(f => f !== 'wasy' && f !== 'broda');
   L.legs = one(get('legs'), 'legs') || (['sukienka', 'spodnica'].includes(L.torso) ? (snow ? 'spodnie' : 'gole') : L.torso === 'koszulka' ? pick(['szorty', 'spodnie'], 'legs') : 'spodnie');
   if (L.hat && !['kwiat', 'opaska', 'gogle', 'czepek'].includes(L.hat)) L.hair = { jeze: 'krotkie', irokez: 'krotkie', kok: 'bob', loki: woman ? 'dlugie' : 'krotkie' }[L.hair] || L.hair;   // żeby włosy nie przebijały czapki
   if (L.hat === 'kaptur') L.hair = 'krotkie';   // reszta włosów schowana pod kapturem

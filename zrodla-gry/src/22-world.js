@@ -84,7 +84,7 @@ function leoChallenge() {
 }
 function startLeoBattle() {
   const foe = makeMon(state.rival, Math.max(4, state.team[0].level - 1));
-  enterBattle({ trainer: 'Leo', foes: [foe], noWhiteout: true, onEnd: win => {
+  enterBattle({ trainer: 'Leo', npc: NPCS.leo, foes: [foe], noWhiteout: true, onEnd: win => {
     state.leoBattle = win ? 'win' : 'lose';
     healTeam();
     NPCS.leo.dir = OPPOSITE[P.dir];

@@ -396,7 +396,7 @@ function trainerTalk(n) {
   const left = (tr.needs || []).filter(h => !state.beaten[h]);
   if (left.length) return openDialog([left.length > 1 ? `Najpierw pokonaj moich pomocników! Zostało ich jeszcze: ${left.length}.` : 'Najpierw pokonaj mojego ostatniego pomocnika!',
     'Wróć, kiedy będziesz gotowa.'], { name: n.name });
-  openDialog(tr.challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, leader: !!tr.onWin || !!tr.leo,
+  openDialog(tr.challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
     foes: trainerTeam(tr), onEnd: win => {
       if (!win && tr.leo) {
         healTeam();
