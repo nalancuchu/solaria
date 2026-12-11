@@ -4357,7 +4357,7 @@ addNpc('cwirek_zgubiony', { name: 'Ćwirek', creature: 'cwirek', pet: true, hide
 addNpc('listonosz', { name: 'Listonosz Correo',
   pal: { h: '#5a3a22', s: '#d9a27a', e: '#222', r: '#f2c230', b: '#2a4f8a', k: '#333' },
   talk: () => {
-    if (state.flags.list) return state.flags.latarenka ? ['Faro dostał list? To dobrze. Wiatr tutaj zwiewa mi czapkę co pięć minut!']
+    if (state.flags.list) return !state.bag.list ? ['Faro dostał list? To dobrze. Wiatr tutaj zwiewa mi czapkę co pięć minut!']
       : ['Latarnik Faro mieszka w latarni w Port Marisol. Na samym wschodzie miasta!'];
     return { lines: ['Uff, ale wieje na tych klifach! Torba mi ciąży...', 'Słuchaj, idziesz do Port Marisol? Mam list do latarnika Faro.',
       'Zaniesiesz mu? Ja muszę jeszcze obejść całą Trasę 3.', sayItem('list')],
@@ -4563,8 +4563,10 @@ MAPS.city8.npcs.push('leo_bosque');
 // Stary latarnik w Port Marisol: legenda o Solarionie i Lunarii
 addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro',
   pal: { h: '#e8e8e8', s: '#d9a27a', e: '#222', r: '#2a4f8a', b: '#1f3a6a', k: '#333' },
-  talk: () => (state.bag.list && !state.flags.latarenka)
-    ? { lines: ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
+  // Latarenkę można już mieć, zanim odda się list (starsze zapisy dostają ją przy 3 odznakach)
+  talk: () => state.bag.list
+    ? { lines: state.bag.latarenka ? ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
+        'Dziękuję, dziecko! Widzę, że moja stara Latarenka już Ci służy. Niech Ci świeci w ciemnych grotach!'] : ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
         'Dziękuję, dziecko. Weź moją starą Latarenkę. W Grocie Flamenco jest ciemno jak w nocy.', sayItem('latarenka'), 'Z Latarenką zobaczysz w ciemnych grotach dużo więcej!'],
         opts: { onEnd: () => { state.bag.list = 0; state.bag.latarenka = 1; state.flags.latarenka = true; save(); } } }
     : state.beaten.sombra
