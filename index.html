@@ -5712,7 +5712,7 @@ function lookAtBall(id) {
   if (!state.metProf) return openDialog(['Zaczekaj! Najpierw porozmawiaj ze mną.'], { name: 'Profesor Floresta' });
   state.seen[id] = true;
   openDialog([`To ${c.name}, ${c.type.toLowerCase()} Solek.`, c.desc, `Czy wybierasz ${c.acc}?`], {
-    creature: id, choice: ['Tak, wybieram!', 'Jeszcze pomyślę'], onChoice: i => { if (i === 0) chooseStarter(id); } });
+    creature: id, choice: ['Tak, wybieram!', 'Jeszcze pomyślę'], sel: 1, onChoice: i => { if (i === 0) chooseStarter(id); } });
 }
 function chooseStarter(id) {
   state.starter = id; state.rival = COUNTER[id]; state.team = [makeMon(id, 5)];
