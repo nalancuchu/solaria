@@ -3,8 +3,7 @@
 // =====================================================================
 const menu = { sel: 0 };
 const MENU_ITEMS = () => ['Drużyna', 'Plecak', 'Album Solków', 'Odznaki', 'Tabela żywiołów',
-  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 
-  `Muzyka: ${sound.music ? 'WŁ.' : 'WYŁ.'}`, `Dźwięki: ${sound.sfx ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
+  'Dziennik przygód', 'Mapa Solarii', 'Ustawienia', 'Zmień zapis', 'Nowa gra', 'Zamknij'];
 function openMenu() { mode = 'menu'; }
 function panelTitle(t, x, y) { text(t, x, y, 'bold 18px', '#7a2e10'); }
 function footer(t) { text(t, 38, SCREEN_H - 34, '12px', '#7a6a55'); }
@@ -19,18 +18,15 @@ MODE_KEYS.menu = e => {
     case 0:
       if (!state.team.length) return openDialog(['Nie masz jeszcze żadnego Solka. Odwiedź profesor Florestę!']);
       return openTeam('world');
-    case 1: bag.sel = 0; mode = 'bag'; return;
-    case 2: album.sel = 0; album.top = 0; mode = 'album'; return;
+    case 1: bag.category = bag.sel = 0; mode = 'bag'; return;
+    case 2: resetAlbum(); mode = 'album'; return;
     case 3: mode = 'badges'; return;
     case 4: mode = 'types'; return;
-    case 5:
-      state.expShare = !state.expShare; save();
-      return openDialog(state.expShare
-        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają punkty doświadczenia. Im niższy poziom, tym więcej!']
-        : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
-    case 6: return toggleSound('music');
-    case 7: toggleSound('sfx'); return sfx('ok');
+    case 5: return openJournal('menu');
+    case 6: return showMap('menu');
+    case 7: settingIndex=0; mode='settings'; return;
     case 8:
+      if(saveError) return openDialog(['Postęp nie został zapisany. Pobierz kopię w Ustawieniach przed zmianą zapisu.']);
       return openDialog([`Teraz grasz na zapisie: ${saveName}. Gra zapisuje się sama.`, 'Wrócić do ekranu wyboru zapisu?'], {
         choice: ['Nie', 'Tak, zmień zapis'], sel: 0,
         onChoice: i => { if (i === 1) { save(); resetting = true; location.reload(); } } });
@@ -167,6 +163,10 @@ MODE_KEYS.team = e => {
   if (!isOk(e) || e.repeat) return;
   const m = state.team[team.sel];
   if (team.from === 'battle') {
+    if (team.use) {
+      if (m.hp) { team.msg = 'Wybierz zmęczonego Solka (0 HP).'; return; }
+      mode='battle'; return useItem(team.use,m);
+    }
     if (m !== battle.me) {
       if (m.hp > 0) { const forced = team.force; mode = 'battle'; battle.menu = null; switchTo(m, forced); }
       else team.msg = `${CREATURES[m.id].name} jest zmęczony i nie może walczyć.`;
@@ -239,7 +239,7 @@ function renderTeam(time) {
     }
   }
   if (team.msg) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
-  footer(team.from === 'battle'
+  footer(team.from === 'battle' && team.use ? 'Odżywka · Enter wybierz Solka z 0 HP · Esc wróć' : team.from === 'battle'
     ? (team.force ? 'Wybierz Solka, który walczy dalej (Enter)' : 'Enter – wyślij do walki · Esc – wróć')
     : team.special ? 'Enter – wybierz Solka · Esc – wyjdź'
     : team.from === 'bag' ? (team.tm ? 'Enter – naucz · Esc – wróć do plecaka' : 'Enter – użyj · Esc – wróć do plecaka')
@@ -290,15 +290,32 @@ function drawStatsCard(m) {
 // =====================================================================
 //  PLECAK
 // =====================================================================
-const bag = { sel: 0 };
+const bag = { sel: 0, category:0 };
+const bagTabs=['Wszystko','Solkule','Leczenie','Jagody','Zwoje','Do noszenia','Przygoda'];
+function bagItems() {
+  return ownedItems().filter(id=>{
+    const it=ITEMS[id];
+    return !bag.category || bag.category === (it.ball?1:it.keyItem?6:it.berry?3:it.tm?4:it.hold?5:2);
+  });
+}
 MODE_KEYS.bag = e => {
   if (dialog) return dialogKey(e);
-  bag.sel = listNav(e, bag.sel, ownedItems().length);
+  const d=KEY_DIR[e.code];
+  if (d==='left'||d==='right') {
+    do { bag.category=(bag.category+(d==='left'?-1:1)+bagTabs.length)%bagTabs.length; }
+    while(bag.category && !bagItems().length);
+    bag.sel=bag.top=0;
+  }
+  bag.sel = Math.max(0, Math.min(bagItems().length-1,listNav(e, bag.sel, bagItems().length)));
   if (isBack(e) || e.code === 'KeyM') { mode = 'menu'; return; }
   if (!isOk(e) || e.repeat) return;
-  const id = ownedItems()[bag.sel], it = ITEMS[id];
+  const id = bagItems()[bag.sel], it = ITEMS[id];
   if (!id) return;
   if (!state.bag[id]) return openDialog([`Nie masz jeszcze: ${it.name}. Kupisz w sklepie!`]);
+  if (id==='aromat') {
+    state.bag[id]--; state.repelUntil=Math.max(state.steps||0,state.repelUntil||0)+100; save();
+    return openDialog(['Zapach cytrusów odstrasza słabsze dzikie Solki przez 100 kroków.']);
+  }
   if (it.ball) return openDialog(['Solkule rzucasz w czasie walki z dzikim Solkiem.', 'Najłatwiej złapać zmęczonego Solka!']);
   if (!state.team.length) return openDialog(['Nie masz jeszcze żadnego Solka.']);
   const holdIt = () => { openTeam('bag', false, id); team.hold = true; };
@@ -316,13 +333,13 @@ function renderBag(time) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
-  panelTitle('Plecak', 38, 26);
+  panelTitle('Plecak  ‹ '+bagTabs[bag.category]+' ›', 38, 26);
   text(`${state.money} monet`, SCREEN_W - 38, 30, 'bold 14px', '#b07a10', 'right');
-  bag.sel = Math.max(0, Math.min(bag.sel, ownedItems().length - 1));
+  bag.sel = Math.max(0, Math.min(bag.sel, bagItems().length - 1));
   bag.top = scrollTop(bag.sel, bag.top || 0, BAG_ROWS);
   if (bag.top > 0) text('▲', SCREEN_W / 2, 48, 'bold 10px', '#c0501f', 'center');
-  if (bag.top + BAG_ROWS < ownedItems().length) text('▼', SCREEN_W / 2, 284, 'bold 10px', '#c0501f', 'center');
-  ownedItems().slice(bag.top, bag.top + BAG_ROWS).forEach((k, r) => {
+  if (bag.top + BAG_ROWS < bagItems().length) text('▼', SCREEN_W / 2, 284, 'bold 10px', '#c0501f', 'center');
+  bagItems().slice(bag.top, bag.top + BAG_ROWS).forEach((k, r) => {
     const i = bag.top + r, y = 60 + r * 37, sel = i === bag.sel;
     box(36, y, SCREEN_W - 72, 32, 8, sel ? '#ffe6c7' : '#f4ecdc', sel ? '#c0501f' : null);
     if (ITEMS[k].ball) drawBall(40, y + 2, k); else drawItemIcon(k, 56, y + 16);
@@ -330,9 +347,13 @@ function renderBag(time) {
     text(`×${state.bag[k] || 0}`, SCREEN_W - 52, y + 16, 'bold 15px', '#2a1f14', 'right', 'middle');
   });
   box(36, 284, SCREEN_W - 72, 28, 8, '#f1ead8');
-  if (!ownedItems().length) text('Plecak jest pusty. Kup coś w sklepie albo zerwij jagody!', 46, 80, 'bold 14px', '#7a6a55');
-  else text(ITEMS[ownedItems()[bag.sel]].desc, 46, 298, 'bold 13px', '#5a4a38', 'left', 'middle');
-  footer('Enter – użyj · Esc – wróć');
+  if (!bagItems().length) text(bag.category?'Tu już nic nie ma. Zmień kategorię strzałkami.':'Plecak jest pusty. Kup coś w sklepie albo zerwij jagody!', 46, 80, 'bold 14px', '#7a6a55');
+  else {
+    ctx.font='12px '+FONT;
+    const desc=wrap(ITEMS[bagItems()[bag.sel]].desc,388);
+    desc.slice(0,2).forEach((line,i)=>text(line,46,desc.length===1?292:285+i*13,'12px','#5a4a38'));
+  }
+  footer('← → kategoria · Enter użyj · Esc wróć');
   if (dialog) drawDialog(time);
 }
 function itemIconName(k) {
@@ -349,41 +370,32 @@ function drawItemIcon(k, x, y) { spr(ctx, 'icon_' + itemIconName(k), Math.round(
 // =====================================================================
 //  ALBUM SOLKÓW (150)
 // =====================================================================
-const album = { sel: 0, top: 0 };
-const ALBUM_ROWS = 12;
-MODE_KEYS.album = e => {
-  const d = KEY_DIR[e.code];
-  if (d === 'up' || d === 'down') album.sel = listNav(e, album.sel, DEX.length);
-  if (d === 'left') album.sel = Math.max(0, album.sel - ALBUM_ROWS);
-  if (d === 'right') album.sel = Math.min(DEX.length - 1, album.sel + ALBUM_ROWS);
-  if (album.sel < album.top) album.top = album.sel;
-  if (album.sel >= album.top + ALBUM_ROWS) album.top = album.sel - ALBUM_ROWS + 1;
-  if (isBack(e) || e.code === 'KeyM' || isOk(e)) mode = 'menu';
-};
 function renderAlbum() {
+  if (album.detail) return renderDexDetail();
+  const ids = album.ids;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
   panelTitle('Album Solków', 38, 24);
   text(`Widziane: ${Object.keys(state.seen).length} · Złapane: ${Object.keys(state.caught).length} / ${DEX.length}`, SCREEN_W - 38, 28, 'bold 12px', '#5a4a38', 'right');
   for (let r = 0; r < ALBUM_ROWS; r++) {
-    const i = album.top + r; if (i >= DEX.length) break;
-    const id = DEX[i], y = 50 + r * 21, sel = i === album.sel;
+    const i = album.top + r; if (i >= ids.length) break;
+    const id = ids[i], y = 50 + r * 21, sel = i === album.sel;
     if (sel) box(34, y, 196, 20, 5, '#ffe6c7', '#c0501f');
     const seen = state.seen[id], caught = state.caught[id];
-    text(String(i + 1).padStart(3, '0'), 42, y + 10, 'bold 12px', '#9a8a70', 'left', 'middle');
+    text(String(DEX.indexOf(id)+1).padStart(3, '0'), 42, y + 10, 'bold 12px', '#9a8a70', 'left', 'middle');
     if (caught) circle(ctx, 78, y + 10, 4, '#e8761a');
     text(seen ? CREATURES[id].name : '? ? ?', 88, y + 10, 'bold 13px', seen ? '#2a1f14' : '#b0a690', 'left', 'middle');
   }
   // przewijanie
   ctx.fillStyle = '#e8e0cc'; ctx.fillRect(234, 50, 4, ALBUM_ROWS * 21);
-  ctx.fillStyle = '#c0501f'; ctx.fillRect(234, 50 + (album.top / DEX.length) * ALBUM_ROWS * 21, 4, Math.max(8, ALBUM_ROWS / DEX.length * ALBUM_ROWS * 21));
-  const id = DEX[album.sel], c = CREATURES[id], seen = state.seen[id], caught = state.caught[id];
+  ctx.fillStyle = '#c0501f'; ctx.fillRect(234, 50 + (album.top / ids.length) * ALBUM_ROWS * 21, 4, Math.max(8, ALBUM_ROWS / ids.length * ALBUM_ROWS * 21));
+  const id = ids[album.sel], c = CREATURES[id], seen = state.seen[id], caught = state.caught[id];
   const px = 250;
   box(px, 48, 196, 128, 10, '#f1ead8');
   if (seen) ctx.drawImage(c.img, px + 42, 50, 112, 112);
   else text('?', px + 98, 112, 'bold 60px', '#c8bea8', 'center', 'middle');
-  text(`Nr ${album.sel + 1}`, px, 184, 'bold 12px', '#9a8a70');
+  text(`Nr ${DEX.indexOf(id)+1}`, px, 184, 'bold 12px', '#9a8a70');
   if (seen) {
     text(c.name, px, 198, 'bold 16px', '#2a1f14');
     text(caught ? 'Złapany' : 'Widziany', px + 196, 198, 'bold 11px', caught ? '#e8761a' : '#7a8aa0', 'right');
@@ -392,7 +404,7 @@ function renderAlbum() {
     if (caught) wrap(c.desc, 196).slice(0, 4).forEach((ln, i) => ctx.fillText(ln, px, 242 + i * 15));
     else wrap('Widziany w walce. Złap go, żeby przeczytać więcej!', 196).forEach((ln, i) => ctx.fillText(ln, px, 242 + i * 15));
   } else text('Jeszcze go nie spotkałaś.', px, 200, '13px', '#7a6a55');
-  footer('↑ ↓ – przewijaj · ← → – szybko · Esc – wróć');
+  footer('← → filtr: '+album.filterName+' · Enter szczegóły · Esc wróć');
 }
 
 // =====================================================================
@@ -518,12 +530,21 @@ function renderShop() {
 //  SKRZYNKA SOLKÓW (w Domu Uzdrowiciela)
 // =====================================================================
 const boxUi = { col: 0, sel: [0, 0], top: 0, msg: null };
-function openBox() { Object.assign(boxUi, { col: 0, sel: [0, 0], top: 0, msg: 'Enter przenosi Solka. ← → zmienia kolumnę.' }); mode = 'box'; }
+function openBox() { Object.assign(boxUi, { col: 0, sel: [0, 0], top: 0, sort:0,query:'',wasRight:false,msg:'W prawej kolumnie naciśnij →, aby zmienić sortowanie.' }); mode = 'box'; }
 MODE_KEYS.box = e => {
   const d = KEY_DIR[e.code];
   if (d === 'left') boxUi.col = 0;
   if (d === 'right') boxUi.col = 1;
-  const list = boxUi.col ? state.box : state.team;
+  if (e.code==='KeyM') {
+    const q=prompt('Szukaj w Skrzynce po nazwie lub żywiole. Puste pole pokaże wszystko.',boxUi.query);
+    if(q!==null) { boxUi.query=q.trim().toLocaleLowerCase('pl'); boxUi.col=1; boxUi.sel[1]=boxUi.top=0; }
+    return;
+  }
+  if (d==='right' && boxUi.col===1 && boxUi.wasRight && !e.repeat) {
+    boxUi.sort=(boxUi.sort+1)%3; boxUi.sel[1]=boxUi.top=0;
+  }
+  boxUi.wasRight=boxUi.col===1;
+  const list = boxUi.col ? boxList() : state.team;
   boxUi.sel[boxUi.col] = Math.min(Math.max(0, list.length - 1), listNav(e, boxUi.sel[boxUi.col], list.length));
   if (boxUi.sel[1] < boxUi.top) boxUi.top = boxUi.sel[1];
   if (boxUi.sel[1] >= boxUi.top + 6) boxUi.top = boxUi.sel[1] - 5;
@@ -536,13 +557,19 @@ MODE_KEYS.box = e => {
     boxUi.msg = `${CREATURES[m.id].name} idzie odpocząć do skrzynki.`;
   } else {
     if (state.team.length >= 6) { boxUi.msg = 'Drużyna jest pełna (6 Solków). Najpierw odłóż kogoś.'; return; }
-    state.box.splice(i, 1); m.hp = statsOf(m).maxHp; state.team.push(m);
+    state.box.splice(state.box.indexOf(m), 1); m.hp = statsOf(m).maxHp; state.team.push(m);
     boxUi.msg = `${CREATURES[m.id].name} dołącza do drużyny!`;
   }
   boxUi.sel[0] = Math.min(boxUi.sel[0], Math.max(0, state.team.length - 1));
-  boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, state.box.length - 1));
+  boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, boxList().length - 1));
   save();
 };
+function boxList() {
+  const list=state.box.filter(m=>(CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
+  if(boxUi.sort===1) list.sort((a,b)=>CREATURES[a.id].name.localeCompare(CREATURES[b.id].name,'pl'));
+  if(boxUi.sort===2) list.sort((a,b)=>b.level-a.level);
+  return list;
+}
 function renderBox() {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
@@ -562,9 +589,9 @@ function renderBox() {
     }
   };
   col(`Drużyna (${state.team.length}/6)`, state.team, 36, 0, 0);
-  col(`W skrzynce (${state.box.length})`, state.box, 248, 1, boxUi.top);
+  col((boxUi.query?'Wyniki':'Skrzynka')+' ('+boxList().length+') · '+['kolejność','A–Z','poziom'][boxUi.sort], boxList(), 248, 1, boxUi.top);
   if (boxUi.msg) { box(36, SCREEN_H - 64, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(boxUi.msg, 46, SCREEN_H - 51, 'bold 12px', '#5a3a10', 'left', 'middle'); }
-  text('Enter – przenieś · ← → – kolumna · Esc – wyjdź', 38, SCREEN_H - 32, '11px', '#7a6a55');
+  text('Enter przenieś · ← → kolumna / sortuj · M (Menu) szukaj · Esc wyjdź', 38, SCREEN_H - 32, '11px', '#7a6a55');
 }
 
 // =====================================================================

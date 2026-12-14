@@ -18,7 +18,7 @@ function startBattle(opts) {
   held.length = 0; dialog = null;
   const me = state.team.find(m => m.hp > 0) || state.team[0];
   const foe = opts.foes[0];
-  battle = Object.assign({ me, foe, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
+  battle = Object.assign({ me, foe, turn:0, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
     // ostatnie wybory gracza: kursor wraca na nie w kolejnej turze
     last: { main: 0, moves: new Map(), bag: null, bagIdx: 0 },
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
@@ -27,6 +27,12 @@ function startBattle(opts) {
   battle.foeOut = !battle.npc;   // Solek trenera czeka w Solkuli, dziki jest od razu
   mode = 'battle';
   state.seen[foe.id] = true;
+  if (battle.duo) {
+    battle.partner=makeMon(rivalAt(3),42);
+    battle.other=battle.foes[1];
+    state.seen[battle.other.id]=true;
+    say('Leo wysyła do walki: '+CREATURES[battle.partner.id].name+'! Razem przeciw dwóm strażnikom!');
+  }
   const fc = CREATURES[foe.id], mc = CREATURES[me.id];
   if (opts.legend) say(`Legendarny Solek ${fc.name} staje do walki!`);
   else if (opts.fished) say(`Na haczyku jest dziki Solek: ${fc.name}!`);
@@ -228,7 +234,35 @@ function attack(side, moveId) {
   say(`${CREATURES[def.id].name} nie może dalej walczyć!`);
   return defSide;
 }
+// Druga para w zamku działa samodzielnie. Ocalały Solek pomaga przy pierwszym rywalu.
+function pairTurn() {
+  const b=battle;
+  const hit=(a,d,who)=>{
+    if(!a.hp || !d.hp) return;
+    const move=movesOf(a).map(k=>MOVES[k]).filter(m=>!m.status && m.power).sort((x,y)=>y.power-x.power)[0];
+    const power=move ? move.power : 35;
+    const mult=move ? effectiveness(move.type,CREATURES[d.id].type) : 1;
+    const value=Math.max(1,Math.floor(((2*a.level/5+2)*power*statsOf(a).atk/statsOf(d).def/50+2)*mult));
+    d.hp=Math.max(0,d.hp-value);
+    if(d===b.me || d===b.foe) {
+      say(who+' pomaga! '+CREATURES[d.id].name+' traci '+value+' HP.');
+      const side=d===b.me?'me':'foe';
+      push({hp:side,to:d.hp});
+      if(!d.hp) push({faint:side});
+      else checkBerry(side);
+    }
+    if(d===b.other && d.hp===0) say('Leo: Teraz pomogę Tobie!');
+    if(!d.hp) say(CREATURES[d.id].name+' nie ma już siły!');
+  };
+  if(b.partner.hp && b.other && b.other.hp) {
+    hit(b.partner,b.other,'Leo');
+    hit(b.other,b.partner,'Strażnik');
+  } else if(b.partner.hp) hit(b.partner,b.foe,'Leo');
+  else if(b.other && b.other.hp) hit(b.other,b.me,'Strażnik');
+  return !b.foe.hp?'foe':!b.me.hp?'me':null;
+}
 function afterFaint(side) {
+  if(!side && battle.duo) side=pairTurn();
   if (side === 'foe') return foeFainted();
   if (side === 'me') return meFainted();
 }
@@ -289,8 +323,9 @@ function foeFainted() {
     others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
-  if (next) {
+  if (next && next.hp>0) {
     b.foeIndex++;
+    if (b.duo) { b.other=null; say('Został drugi strażnik!'); }
     b.foe = next; b.used = new Set([b.me]); b.stages.foe = freshStages(); state.seen[next.id] = true;
     sendFoe(next, SEND.lead);
     return;
@@ -319,12 +354,24 @@ function addCaught(mon) {
   if (state.team.length < 6) { state.team.push(mon); return `${name} dołącza do Twojej drużyny!`; }
   state.box.push(mon); return `Drużyna jest pełna, więc ${name} trafia do Skrzynki Solków. Zabierzesz go w Domu Uzdrowiciela.`;
 }
-function useItem(id) {
+function catchChance(b,it) {
+  if(it.ball==='zlota') return 1;
+  const st = statsOf(b.foe), sp = CREATURES[b.foe.id];
+  const night = ['noc', 'grota'].includes(b.theme);
+  const mult = typeof it.ball === 'number' ? it.ball
+    : it.ball === 'szybka' ? (b.turn === 0 ? 4 : 1)
+    : it.ball === 'nocna' ? (night ? 3 : 1)
+    : it.ball === 'morska' ? (['Wodny', 'Owadzi'].includes(sp.type) ? 3 : 1) : 1;
+  const lvl = sp.legend ? 1 : Math.max(0.35, Math.min(1, 1 - (b.foe.level - 8) / 55));   // wyższy poziom = trudniej złapać
+  const chance = Math.min(0.98, (0.3 + 0.65 * (1 - b.foe.hp / st.maxHp)) * sp.rate * lvl * mult * (b.foe.cond ? (['sleep', 'freeze'].includes(b.foe.cond.kind) ? 1.5 : 1.2) : 1));
+  return chance;
+}
+function useItem(id,target) {
   const b = battle; b.menu = null;
   const it = ITEMS[id];
   if (!state.bag[id]) return say(`Nie masz już: ${it.name}.`);
   if (it.levelUp) return say(`${it.name} najlepiej smakuje w spokoju. Daj ją Solkowi po walce, w Plecaku.`);
-  if (it.keyItem) return say('Tego nie używa się w walce.');
+  if (id==='aromat' || it.keyItem) return say('Tego nie używa się w walce.');
   if (it.tm) return say('Zwoje czyta się w spokoju, po walce. Otwórz je w Plecaku.');
   if (it.hold) return say('Przedmioty do noszenia daje się Solkom po walce, w Plecaku.');
   if (it.boost) {
@@ -354,8 +401,9 @@ function useItem(id) {
     return foeTurn();
   }
   if (it.revive) {
-    const m = state.team.find(x => x.hp === 0);
+    const m = target || state.team.find(x => x.hp === 0);
     if (!m) return say('Żaden Solek nie jest zmęczony. Odżywka się jeszcze przyda!');
+    if (!target) { b.menu='bag'; openTeam('battle',false,id); team.sel=state.team.indexOf(m); return; }
     state.bag[id]--;
     m.hp = Math.floor(statsOf(m).maxHp / 2); delete m.cond;
     say(`${CREATURES[m.id].name} zjada Odżywkę i znowu ma siłę!`);
@@ -364,22 +412,15 @@ function useItem(id) {
   if (it.ball) {
     if (!b.wild) return say('Nie można łapać Solków, które mają już trenera!');
     state.bag[id]--;
-    const st = statsOf(b.foe), sp = CREATURES[b.foe.id];
-    const night = ['noc', 'grota'].includes(b.theme);
-    const mult = typeof it.ball === 'number' ? it.ball
-      : it.ball === 'szybka' ? (b.turn === 0 ? 4 : 1)
-      : it.ball === 'nocna' ? (night ? 3 : 1)
-      : it.ball === 'morska' ? (['Wodny', 'Owadzi'].includes(sp.type) ? 3 : 1) : 1;
-    const lvl = sp.legend ? 1 : Math.max(0.35, Math.min(1, 1 - (b.foe.level - 8) / 55));   // wyższy poziom = trudniej złapać
-    const chance = Math.min(0.98, (0.3 + 0.65 * (1 - b.foe.hp / st.maxHp)) * sp.rate * lvl * mult * (b.foe.cond ? (['sleep', 'freeze'].includes(b.foe.cond.kind) ? 1.5 : 1.2) : 1));
+    const sp=CREATURES[b.foe.id], chance=catchChance(b,it);
     const ok = it.ball === 'zlota' || Math.random() < chance;
-    b.turn = (b.turn || 0) + 1;
+    if (ok) b.turn++;
     const name = sp.name;
     say(`Rzucasz: ${it.name}!`);
     push({ ball: ok ? 3 : 1 + Math.floor(Math.random() * 2), caught: ok, kind: id });
     if (!ok) { say(`Och nie! ${name} wyskakuje z Solkuli!`); return foeTurn(); }
     say(`Hurra! ${name} jest złapany!`);
-    if (it.healCaught) { b.foe.hp = st.maxHp; say(`Kwiatowa Solkula leczy: ${name} jest w pełni sił!`); }
+    if (it.healCaught) { b.foe.hp = statsOf(b.foe).maxHp; say(`Kwiatowa Solkula leczy: ${name} jest w pełni sił!`); }
     if (!state.caught[b.foe.id]) say(`${name} zostaje zapisany w Albumie!`);
     say(addCaught(b.foe));
     push({ end: 'caught' });
@@ -439,6 +480,8 @@ function bagStartSel(b) {
 }
 
 function updateBattle(dt) {
+  const textDelta=dt*textSpeed();
+  if(state.fastBattle) dt*=2;
   const b = battle;
   b.intro = Math.min(1, b.intro + dt * 1.5);
   if (!b.cur) {
@@ -448,7 +491,7 @@ function updateBattle(dt) {
   }
   const it = b.cur;
   it.t += dt;
-  if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + dt * 55); return; }
+  if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + textDelta); return; }
   if (it.fn) { it.fn(); b.cur = null; return; }
   if (it.send) {
     const t = it.t - it.lead;
@@ -477,6 +520,7 @@ function updateBattle(dt) {
   if (it.end !== undefined) {
     const onEnd = b.onEnd, res = it.end;
     state.team.forEach(m => { delete m.cond; });   // stany mijają po walce
+    if(b.wild) quietSteps=4;
     battle = null; mode = 'world'; save();
     // po walce: ewolucje, potem dalszy ciąg historii
     runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); }));
@@ -603,6 +647,15 @@ function renderBattle(time) {
   if (!b.wild && b.foeOut) {   // ile Solków zostało trenerowi
     b.foes.forEach((f, i) => circle(ctx, 30 + i * 12 - slide, 72, 4, f.hp > 0 ? '#e8761a' : '#9a9080'));
   }
+  if(b.duo && b.foeOut) {
+    for(const [m,x,y,label] of [[b.partner,12,175,'Leo'],[b.other,408,51,'Klub']]) {
+      if(!m || !m.hp) continue;
+      box(x,y,60,78,8,'#fffaf0','#705130');
+      text(label,x+30,y+3,'bold 11px','#52361e','center');
+      ctx.drawImage(CREATURES[m.id].img,x+6,y+16,48,48);
+      hpBar(x+6,y+65,48,6,m.hp/statsOf(m).maxHp);
+    }
+  }
   const by = SCREEN_H - 84;
   box(8, by, SCREEN_W - 16, 76, 10, '#fffaf0', '#3a2a1a');
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#2a1f14'; ctx.textBaseline = 'top';
@@ -633,7 +686,9 @@ function renderBattle(time) {
       text(`×${state.bag[k] || 0}`, px + 220, y + 13, 'bold 14px', '#2a1f14', 'right', 'middle');
     });
     if (ownedItems()[b.sel]) text(ITEMS[ownedItems()[b.sel]].desc, 24, by + 16, 'bold 14px', '#2a1f14');
-    text('Enter – użyj · Esc – wróć', 24, by + 50, '12px', '#7a6a55');
+    const it=ITEMS[ownedItems()[b.sel]];
+    const chance=b.wild && it && it.ball ? '  ·  Szansa: '+Math.round(catchChance(b,it)*100)+'%' : '';
+    text('Enter – użyj · Esc – wróć'+chance, 24, by + 50, '12px', '#7a6a55');
   } else if (b.menu === 'moves') {
     const moves = movesOf(b.me).map(id => MOVES[id]);
     drawGrid(moves.map(mv => ({ t: mv.name, c: TYPE_COLORS[mv.type] })), b.sel, 18, by + 6, 300);
@@ -695,7 +750,7 @@ function runEvolutions(list, done) {
   openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
+  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
   if (!evo) return;
   evo.t += dt;
   if (evo.phase === 1 && evo.t > 3.2) {

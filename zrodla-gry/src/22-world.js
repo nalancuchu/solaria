@@ -16,7 +16,7 @@ addNpc('mama', { x: 3, y: 2, name: 'Mama',
   talk: () => state.starter
     ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
-    : ['Dzień dobry, kochanie! Wyspałaś się?', 'Profesor Floresta czeka na Ciebie w laboratorium.',
+    : ['Dzień dobry, kochanie! Wyspałaś się?', 'Słońce obudziło mnie przed kogutem. Już trzeci raz w tym tygodniu!', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
 addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d08a3a', b: '#7a5230', k: '#333' },
@@ -175,8 +175,8 @@ const CITIES = [
       trainers: [['Astronom Bruno', [['blasik', 38], ['kwarcyk', 38]]], ['Astronomka Lucía', [['gwiazdusia', 39]]]],
       hello: ['Gwiazdy powiedziały mi, że przyjdziesz.', 'Zobaczmy, czy masz szczęśliwą gwiazdę!'],
       lost: ['Świecisz jaśniej niż wszystkie gwiazdy!', 'Oto Odznaka Gwiazdy!', 'Wiesz... nasze noce są coraz krótsze. Gwiazdy widać tylko przez chwilę.',
-             'Podobno to dlatego, że Lunaria zasnęła. Jej kołysanka trzymała noc w miejscu.'] },
-    people: [['Gwiezdne Solki boją się owadów.'], ['W Luna zawsze jest noc. Za to jakie gwiazdy!']],
+             'Kiedy Sombra była mała, śpiewała chorym Solkom. Znała prawie całą kołysankę Lunarii.', 'Brakowało jej tylko ostatniej nuty. Nikt jej nie słyszał od stu lat.'] },
+    people: [['Gwiezdne Solki boją się owadów.'], ['W Lunie nawet w dzień widać gwiazdy. Tylko noc jakoś tak szybko mija…']],
     houses: [['Patrzę w gwiazdy przez teleskop co noc.'], ['Podobno legendarna Lunaria strzeże snów dzieci.'],
              ['Na północy jest Castillo. Klub Cienia ma tam swój zamek!']] },
   { name: 'Castillo', theme: 'zamek', tagline: 'miasto pod Zamkiem Cienia',
@@ -972,7 +972,7 @@ function leoHQ() {
     talk: () => {
       if (state.beaten.sombra) return ['Słyszałaś ten śpiew? To Lunaria! Wiedziałem, że damy radę!',
         'Kiedyś myślałem, że najważniejsze to być lepszym od Ciebie.', 'A teraz wiem, że razem jesteśmy najlepsi. Ale na Turnieju i tak Cię pokonam! Hehe.'];
-      return { lines: ['Psst! Tego członka Klubu wziąłem na siebie. Uciekł, aż się kurzyło!',
+      return { lines: [state.flags.pieczec ? 'Widzisz? Udało nam się zdjąć pieczęć!' : 'Pod moimi stopami jest księżyc. Stań na złotym słońcu po prawej. Razem zdejmiemy pieczęć!',
         'Daj, podleczę Twoje Solki. Mam w plecaku mnóstwo kanapek.', 'Gotowe! Sombra jest na samej górze. Idź, ja pilnuję tyłów!'],
         opts: { onEnd: () => { healTeam(); save(); } } };
     } });
@@ -994,7 +994,7 @@ function makeHQ(id, exitTo) {
       after: ['Idź już. Droga na wschód jest wolna.'],
       reward: { zw_zacmienie: 1 },
       onWin: () => { state.flags.sombra = true; },
-      winExtra: ['Nagle z głębi zamku dobiega cichy śpiew...', 'Sombra: To... kołysanka Lunarii! Ona się obudziła!',
+      winExtra: ['Leo nuci melodię z lasu. Sombra dołącza, lecz urywa na ostatniej nucie.', 'Twój Solek dopowiada ją cichutkim piskiem. Z wieży odpowiada mu śpiew…', 'Sombra: To... kołysanka Lunarii! Ona się obudziła!',
                  'Sombra: Słońce i noc znów będą w równowadze. Klub Cienia już nie jest potrzebny.',
                  'Sombra: Dziękuję Ci. Wracam do Luny, do moich Solków.', 'Klub Cienia opuszcza zamek!'] } });
   const lunaria = addNpc('legend_lunaria', { x: 6, y: 1, dir: 'down', name: 'Lunaria', creature: 'lunaria',
@@ -1091,8 +1091,8 @@ addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia',
     'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej bluzie pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
 addNpc('leo_las', { name: 'Leo', hideIf: () => !!state.flags.leo_las,
   talk: () => ({ lines: ['Ach, to Ty! Uff... Kręcę się w kółko od godziny.', 'Klub Cienia poprzekręcał drogowskazy. Ich Kapitan siedzi w Bosque i nikogo nie wypuszcza na zachód.',
-    'Wiesz co? Pójdę za świetlikami. Spotkamy się w Bosque!', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
-    opts: { onEnd: () => { state.flags.leo_las = true; state.bag.duzysok += 2; save(); } } }) });
+    'Chodźmy razem przez las! Poprowadzisz? Przy pniu pójdę przodem.', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
+    opts: { onEnd: () => { state.flags.leo_las = true; state.flags.wspolnyLas = !state.visited.city8; state.bag.duzysok += 2; save(); } } }) });
 // Trasa 10: Nico zdradza hasło, astronomka i odłamki gwiazd
 addNpc('nico', { name: 'Nico z Klubu Cienia',
   talk: () => {
@@ -1232,7 +1232,7 @@ leoMeet('leo3', 'city6', 15, 9, 'down', () => [[rivalAt(2), 30], ['cwirlot', 28]
   ['Fiesta to moje ulubione miasto!', 'Ale walka jest jeszcze lepsza niż festyn!'], ['Ole... Wygrałaś. Idę na churrosy z rozpaczy.', 'Weź moje okulary. Podobno w nich Solki szybciej się uczą!'], { okulary: 1 });
 addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', hideIf: () => !!state.beaten.leo4,
   talk: () => ({ lines: ['Jesteś! Czekałem na Ciebie.', 'Dowiedziałem się, że w zamku jest trzech członków Klubu Cienia i Szefowa Sombra.',
-    'Jednego biorę na siebie. Ty zajmij się resztą!', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
+    'Dwóch pilnuje wejścia. Zmierzymy się z nimi razem! Potem pomogę Ci z zamkiem.', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
     opts: { onEnd: () => { state.beaten.leo4 = true; if (!state.flags.dar_leo4) { state.bag.koszyk++; state.flags.dar_leo4 = true; } healTeam(); save(); } } }) });
 MAPS.city10.npcs.push('leo4');
 leoMeet('leo5', 'city12', 7, 19, 'down', () => [[rivalAt(3), 55], ['wichrolot', 53], ['ogar', 53], ['burzokrol', 54], ['glazokrab', 52]],
@@ -1259,13 +1259,13 @@ addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro',
   pal: { h: '#e8e8e8', s: '#d9a27a', e: '#222', r: '#2a4f8a', b: '#1f3a6a', k: '#333' },
   // Latarenkę można już mieć, zanim odda się list (starsze zapisy dostają ją przy 3 odznakach)
   talk: () => state.bag.list
-    ? { lines: state.bag.latarenka ? ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
-        'Dziękuję, dziecko! Widzę, że moja stara Latarenka już Ci służy. Niech Ci świeci w ciemnych grotach!'] : ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
+    ? { lines: state.bag.latarenka ? ['List? Do mnie? Od mojej siostry z Molinos!', letterNews(),
+        'Dziękuję, dziecko! Widzę, że moja stara Latarenka już Ci służy. Niech Ci świeci w ciemnych grotach!'] : ['List? Do mnie? Od mojej siostry z Molinos!', letterNews(),
         'Dziękuję, dziecko. Weź moją starą Latarenkę. W Grocie Flamenco jest ciemno jak w nocy.', sayItem('latarenka'), 'Z Latarenką zobaczysz w ciemnych grotach dużo więcej!'],
         opts: { onEnd: () => { state.bag.list = 0; state.bag.latarenka = 1; state.flags.latarenka = true; save(); } } }
     : state.beaten.sombra
     ? ['Słyszałem, że Lunaria znów śpiewa! Teraz noc jest długa, a dzień jasny. Tak jak dawniej.', 'Mój latarniany Pluskacz wreszcie się wysypia. Dziękuję, dziecko.']
-    : ['Opowiem Ci starą legendę. Dawno temu były dwa duchy: Solarion, duch Słońca, i Lunaria, duch Nocy.',
+    : ['Spójrz na tę starą księgę. Dawno temu były dwa duchy: Solarion, duch Słońca, i Lunaria, duch Nocy.',
        'Byli jak brat i siostra. Solarion dawał światło i ciepło, a Lunaria kołysanką sprowadzała spokojny sen.',
        'Ale sto lat temu Lunaria zasnęła i nikt nie wie, gdzie. Od tamtej pory słońce świeci coraz dłużej.',
        'Moja latarnia jest coraz mniej potrzebna. Noce są takie krótkie...', 'Ciekawe, kto obudzi Lunarię.'] });

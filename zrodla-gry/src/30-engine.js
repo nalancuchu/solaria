@@ -57,9 +57,13 @@ const LAST_SLOT_KEY = 'solaria-ostatni-zapis';
 let SAVE_KEY = null;       // ustawiany po wyborze zapisu na ekranie startowym
 let saveName = '';
 let resetting = false;   // po wybraniu "Nowa gra" niczego już nie zapisujemy
+let saveError = false;
+function snapshot() {
+  return { lastPlayed: Date.now(), name: saveName, map: cur.id, x: P.x, y: P.y, dir: P.dir, state };
+}
 function save() {
   if (resetting || !SAVE_KEY) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ name: saveName, map: cur.id, x: P.x, y: P.y, dir: P.dir, state })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); saveError = false; } catch (e) { saveError = true; }
 }
 function readSlot(i) { try { return JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { return null; } }
 function fixState() {
@@ -68,6 +72,8 @@ function fixState() {
   for (const k of ['beaten', 'seen', 'caught', 'taken', 'flags']) state[k] = state[k] || {};
   state.badges = state.badges || [];
   state.worldVer = 3;
+  if (!state.story11 && (state.beaten.sombra || (state.beaten.city10_hq_g0 && state.beaten.city10_hq_g1))) state.flags.pieczec=true;
+  state.story11=true;
   if (!state.visited) seedVisited();
   // przedmioty fabularne dla zapisów sprzed dłuższych tras
   if (state.gotBag && !state.flags.paczka && !state.bag.paczka && !state.bag.mapa) state.bag.paczka = 1;
@@ -122,8 +128,9 @@ function startSlot(i, name) {
   mode = 'world'; banner = 3.5;
   save();
   if (firstVisit) openDialog([`Dzień dobry, ${saveName}! Dziś wielki dzień – dostaniesz swojego pierwszego Solka!`,
-    'Chodź strzałkami, a przyciskiem Enter rozmawiaj z ludźmi i oglądaj rzeczy.',
-    'Klawisz M otwiera menu. Najpierw przywitaj się z mamą.']);
+    touchLayout() ? 'Przytrzymaj strzałkę, żeby iść. OK służy do rozmowy i wyboru. Wróć zamyka okna.' : 'Chodź strzałkami, a przyciskiem Enter rozmawiaj z ludźmi i oglądaj rzeczy.',
+    'W menu znajdziesz Dziennik przygód. Najpierw przywitaj się z mamą.']);
+  else if (s.lastPlayed && Date.now()-s.lastPlayed>86400000) openDialog(['Witaj z powrotem, '+saveName+'!',storyGoal()[1]]);
 }
 P.px = P.x * TILE; P.py = P.y * TILE;
 function healTeam() { state.team.forEach(m => { m.hp = statsOf(m).maxHp; }); save(); }
@@ -153,6 +160,7 @@ function forcedDir(lastDir) {
 function startMove(d, kind) {
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
   if (kind === 'jump') sfx('jump');
+  P.previousDir = P.mdir;
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = P.x + dx * n; P.ty = P.y + dy * n; P.mdir = d; P.kind = kind || 'walk';
 }
 
@@ -169,6 +177,7 @@ function advance() {
   if (d.shown < d.lines[d.i].length) { d.shown = d.lines[d.i].length; return; }
   if (dialogAtChoice()) { dialog = null; d.onChoice && d.onChoice(d.sel); return; }
   d.i++; d.shown = 0;
+  if (d.i===d.songLine) sfx('kolysanka');
   if (d.i >= d.lines.length) { dialog = null; d.onEnd && d.onEnd(); }
 }
 
@@ -216,14 +225,19 @@ const isOk = e => e.code === 'Enter' || e.code === 'Space' || e.code === 'Numpad
 const isBack = e => e.code === 'Escape' || e.code === 'Backspace';
 const held = [];
 let running = false;
+let tapDir = null;
 
 addEventListener('keydown', e => {
-  if (saveIO.open) return;   // okno eksportu/importu zapisu – klawisze idą do pola tekstowego
+  if (saveIO.open) return;
+  if (mode === 'world' && !dialog && !warp && !P.moving && !cutscene && !trans && !healAnim && !e.repeat && ['KeyP','KeyJ'].includes(e.code)) {
+    held.length = 0;
+    return e.code === 'KeyP' ? showMap('world') : openJournal('world');
+  }   // okno eksportu/importu zapisu – klawisze idą do pola tekstowego
   if (KEY_DIR[e.code] || e.code === 'Space' || e.code === 'Backspace') e.preventDefault();
   const handler = MODE_KEYS[mode];
   if (handler) return handler(e);
   // tryb chodzenia
-  if ((e.code === 'KeyM' || e.code === 'Escape') && !dialog && !warp && !P.moving && !cutscene && !trans) {
+  if ((e.code === 'KeyM' || e.code === 'Escape') && !dialog && !warp && !P.moving && !cutscene && !trans && !healAnim && !e.repeat) {
     held.length = 0;
     return openMenu();
   }
@@ -248,11 +262,14 @@ addEventListener('keyup', e => {
   if (d) { const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); }
   if (e.key === 'Shift') running = false;
 });
-addEventListener('blur', () => { held.length = 0; running = false; });
+addEventListener('blur', () => { held.length = 0; tapDir=null; running = false; });
 
 function talkTo(npc) {
   npc.dir = OPPOSITE[P.dir];
   if (npc.trainer) return trainerTalk(npc);
+  if (['ines_molinos','festyn','astronomka','ratownik','noemi','nieznajoma','most_nagroda'].includes(npc.id)) {
+    state.flags[npc.id==='most_nagroda'?'mostStart':npc.id]=true; save();
+  }
   const r = npc.talk();
   const name = npc.creature ? null : npc.name;
   return Array.isArray(r) ? openDialog(r, { name }) : openDialog(r.lines, Object.assign({ name, creature: npc.creature }, r.opts));
@@ -329,9 +346,12 @@ function trainerSees() {
   }
   return null;
 }
+let quietSteps = 0;
 function afterStep() {
   const n = trainerSees();
   if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; sfx('alert'); return true; }
+  if (castleStep()) return true;
+  if (quietSteps > 0) { quietSteps--; return false; }
   if (cur.wild && cur.wild.length && tileOf(cur, P.x, P.y) === '"' && state.team.some(m => m.hp > 0) && Math.random() < 0.1) {
     held.length = 0; startWild(); return true;
   }
@@ -342,6 +362,7 @@ function startWild() {
   let r = Math.random() * total, pick = table[0];
   for (const row of table) { r -= row[3]; if (r < 0) { pick = row; break; } }
   const level = pick[1] + Math.floor(Math.random() * (pick[2] - pick[1] + 1));
+  if (state.steps <= state.repelUntil && level < state.team.find(m => m.hp > 0).level) return;
   enterBattle({ wild: true, foes: [makeMon(pick[0], level)], onEnd: res => { if (res === false) whiteout(); } }, 'wild');
 }
 // Przejście do walki: trawa się trzęsie (dzikie), błyski i paski zasłaniające ekran
@@ -379,7 +400,7 @@ function renderTrans(time, camX, camY) {
     return;
   }
   const k = T.t - start;
-  if (k < 0.3) { if (Math.floor(k / 0.075) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); } return; }
+  if (k < 0.3) { if (!state.noFlash && Math.floor(k / 0.075) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); } return; }
   const c = Math.min(1, (k - 0.3) / 0.6), rows = 8, h = SCREEN_H / rows;
   ctx.fillStyle = '#111';
   for (let r = 0; r < rows; r++) {
@@ -396,8 +417,13 @@ function trainerTalk(n) {
   const left = (tr.needs || []).filter(h => !state.beaten[h]);
   if (left.length) return openDialog([left.length > 1 ? `Najpierw pokonaj moich pomocników! Zostało ich jeszcze: ${left.length}.` : 'Najpierw pokonaj mojego ostatniego pomocnika!',
     'Wróć, kiedy będziesz gotowa.'], { name: n.name });
-  openDialog(tr.challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
-    foes: trainerTeam(tr), onEnd: win => {
+  if (n.id==='sombra' && !state.flags.pieczec) return openDialog([castleHint()],{name:'Leo'});
+  const challenge = tr.duo && state.flags.wsparcie ? [
+    state.flags.wsparcie==='zwiad' ? 'Leo: Mój zwiad się opłacił. Za strażnikami są dwa znaki, słońce i księżyc!' : 'Leo: Pamiętasz nasz trening w Bosque? Powtórzmy to razem!',
+    ...tr.challenge] : n.id==='sombra' && state.flags.nieznajoma
+    ? [state.flags.uratowany ? 'Poznajesz mnie? Ten Mrokoperz z lasu wyzdrowiał dzięki Twojej Borówce.' : 'Poznajesz mój szalik? Spotkałyśmy się w lesie przy rannym Mrokoperzu.', ...tr.challenge] : tr.challenge;
+  openDialog(challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
+    foes: trainerTeam(tr), duo:tr.duo, onEnd: win => {
       if (!win && tr.leo) {
         healTeam();
         return openDialog(['Hehe, tym razem ja wygrałem!', 'Twoje Solki odpoczęły. Spróbuj jeszcze raz, kiedy zechcesz!'], { name: n.name });
@@ -411,10 +437,11 @@ function trainerTalk(n) {
       if (money) lines.push(`Dostajesz ${money} monet!${amulet ? ' (Amulet Monet podwaja nagrodę)' : ''}`);
       for (const k in tr.reward || {}) { state.bag[k] += tr.reward[k]; if (ITEMS[k].hold) state.flags['dar_' + n.id] = true; if (ITEMS[k].hold) lines.push(`Dostajesz przedmiot: ${ITEMS[k].name}! ${ITEMS[k].desc}`); if (ITEMS[k].tm) { state.flags['dar_' + n.id] = true; lines.push(`Dostajesz ${ITEMS[k].name}! ${ITEMS[k].desc}`); } }
       if (tr.onWin) { tr.onWin(); sfx('badge'); }
+      const songLine = n.id==='sombra' ? lines.length : null;
       if (tr.winExtra) lines.push(...tr.winExtra);
       if (tr.healAfter) { healTeam(); lines.push('Twoje Solki zostają uleczone przed następną walką.'); }
       save();
-      openDialog(lines, { name: n.name, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
+      openDialog(lines, { name: n.name, songLine, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
     } }) });
 }
 function whiteout() {
@@ -458,7 +485,7 @@ function update(dt) {
       warp.switched = true;
       const to = warp.to;
       const prev = cur;
-      resetMovedNpcs();
+      P.mdir=null; resetMovedNpcs();
       cur = MAPS[to.map]; P.x = to.x; P.y = to.y; P.dir = to.dir; P.moving = false;
       P.px = P.x * TILE; P.py = P.y * TILE;
       resetBoulders(cur);
@@ -467,6 +494,9 @@ function update(dt) {
     }
     if (warp.t >= 2) {
       warp = null;
+      const scene = storyArrival();
+      noteVisit(); save();
+      if (scene) return;
       if (cur.onEnter) { const t = cur.onEnter(); if (t) openDialog(t); }
     }
     return;
@@ -487,13 +517,13 @@ function update(dt) {
     return;
   }
   if (banner > 0 && !dialog) banner -= dt;
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
+  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
 
   for (const b of cur.bpos || []) if (b.anim) { b.anim.t += dt * 5; if (b.anim.t >= 1) b.anim = null; }
   if (pushLock > 0) { pushLock -= dt; return; }
   if (P.moving) {
     const sand = tileOf(cur, P.tx, P.ty) === ':' || tileOf(cur, P.fx, P.fy) === ':';
-    const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running ? 8 : 4.5;   // kafelki na sekundę
+    const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running || state.autoRun ? 8 : 4.5;   // kafelki na sekundę
     P.t += dt * speed; if (P.kind === 'walk') P.walk += dt * speed;
     if (P.t >= 1) {
       P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; save();
@@ -506,8 +536,10 @@ function update(dt) {
   }
   if (!P.moving) {
     P.px = P.x * TILE; P.py = P.y * TILE;
-    const d = held[held.length - 1];
-    if (!d) { P.walk = 0; return; }
+    const d = held[held.length - 1] || tapDir;
+    if(tapDir && tapDir===P.dir) P.turnHold=0;
+    tapDir=null;
+    if (!d) { P.walk = 0; P.turnHold=0; return; }
     if (d !== P.dir) { P.dir = d; P.turnHold = 0.08; return; }   // krótkie stuknięcie = tylko obrót
     if (P.turnHold > 0) { P.turnHold -= dt; return; }
     const [dx, dy] = DV[d];
@@ -571,6 +603,7 @@ function box(x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 function text(t, x, y, font, color, align = 'left', base = 'top') {
+  if (touchLayout() && typeof t === 'string') t = t.replace(/Enter/g,'OK').replace(/Esc\b/g,'Wróć').replace(/Wróć (?:– )?wróć/gi,'Wróć').replace('M (Menu)','Menu');
   ctx.font = `${font} ${FONT}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(t, x, y); ctx.textAlign = 'left';
 }
@@ -637,11 +670,18 @@ function render(time) {
   }
 
   // postacie (od góry do dołu, żeby się dobrze zasłaniały)
+  drawSeal(camX,camY);
   const people = npcsHere().map(n => {
     const walking = cutscene && cutscene.npc === n && cutscene.phase === 'walk' && cutscene.steps > 0;
     const [dx, dy] = walking ? DV[n.dir] : [0, 0], w = walking ? cutscene.w : 0;
     return { n, px: (n.x + dx * w) * TILE, py: (n.y + dy * w) * TILE, dir: n.dir, frame: walking ? [0, 1, 0, 2][Math.floor(cutscene.w * 4) % 4] : 0 };
   });
+  if (cur.id==='las' && state.flags.wspolnyLas && !state.visited.city8 && P.mdir) {
+    const dir=P.moving && P.previousDir ? P.previousDir : P.mdir;
+    const [dx,dy]=DV[dir], t=P.moving?P.t:1;
+    const x=P.fx-dx*(1-t), y=P.fy-dy*(1-t);
+    if(!blocked(Math.round(x),Math.round(y))) people.push({n:NPCS.leo_las,px:x*TILE,py:y*TILE,dir,frame:P.moving?1:0});
+  }
   people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving && P.kind === 'walk' ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
   people.sort((a, b) => a.py - b.py);
   for (const p of people) {

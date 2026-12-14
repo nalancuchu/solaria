@@ -83,7 +83,10 @@ function openWorldMap(from) {
   mode = 'mapa';
 }
 MODE_KEYS.mapa = e => {
-  if (isBack(e) || isOk(e) || e.code === 'KeyM') { mode = wmapUi.from; return; }
+  if (dialog && isBack(e)) {dialog=null; return;}
+  if (dialog) return dialogKey(e);
+  if (isOk(e) && !e.repeat) return travel();
+  if (isBack(e) || e.code === 'KeyP' || e.code === 'KeyM') { mode = wmapUi.from; return; }
   const d = KEY_DIR[e.code]; if (!d) return;
   const [vx, vy] = DV[d], here = WMAP.nodes[wmapUi.sel].pos;
   let best = null, bestS = Infinity;
@@ -151,6 +154,12 @@ function renderWorldMap(t) {
       ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   });
+  const goal=W.nodes[storyGoal()[0]];
+  if(goal) {
+    const [gx,gy]=wmPx(goal.pos);
+    text('★',gx-10,gy-14,'bold 17px','#af490b','center','middle');
+    text('★  Cel: '+goal.name,323,12,'bold 11px','#924510','right');
+  }
   // Jesteś tutaj: czerwona pinezka
   if (here && W.nodes[here]) {
     const [x, y] = wmPx(W.nodes[here].pos), b = Math.abs(Math.sin(t * 4)) * 3;
@@ -177,10 +186,41 @@ function renderWorldMap(t) {
       const g = s.ci > 1 && CITIES[s.ci].gym;
       if (g) info += state.badges.includes(state_badgeIndex(s.ci)) ? ` Arena: ${g.badge} ✓` : ` Arena: ${g.type.toLowerCase()} – ${g.leader}.`;
     } else info = `${s.kind === 'side' ? 'Boczna ścieżka. ' : ''}Dzikie Solki: poziom ${s.lv[0]}–${s.lv[1]}.`;
+    if (seen && s.kind!=='city') {
+      const ids=habitat(s.id);
+      if(ids.length) info += '  ·  Widziane '+ids.filter(id=>state.seen[id]).length+'/'+ids.length;
+    } else if (seen && s.kind==='city') info += state.badges.length>=2?'  ·  Enter: podróż':'  ·  Podróż od 2 odznak';
     text(info, 26, 317, '10px', '#5a4a3a');
   }
   text(here === wmapUi.sel ? 'Jesteś tutaj' : '← ↑ → ↓ wybór · Esc zamknij', SCREEN_W - 26, 299, here === wmapUi.sel ? 'bold 10px' : '9px', here === wmapUi.sel ? '#d8302a' : '#9a8a75', 'right');
+  if(dialog) drawDialog(t);
 }
+function showMap(from) {
+  if (!state.bag.mapa) return openDialog(['Zanieś paczkę kartografce Almie w Alcantarze, żeby otrzymać mapę. Mapy wiszą też w Domach Uzdrowiciela.']);
+  openWorldMap(from);
+}
+function travel() {
+  const n=WMAP.nodes[wmapUi.sel];
+  if (!n || n.kind!=='city' || !state.visited[n.id]) return openDialog(['Możesz podróżować do odwiedzonych miast.']);
+  if(state.badges.length<2) return openDialog(['Podróże odblokujesz po zdobyciu drugiej odznaki.']);
+  if(cur.id.endsWith('_turniej')) return openDialog(['Najpierw wyjdź z Turnieju.']);
+  openDialog(['Wyruszyć do miasta '+n.name+'?'],{choice:['Tak','Nie'],onChoice:i=>{
+    if(i) return;
+    mode='world'; held.length=0;
+    if(n.ci===1) teleport('town',4,6,'down');
+    else teleport(n.id+'_heal',7,9,'up');
+  }});
+}
+document.getElementById('game').addEventListener('pointerdown',e=>{
+  if(mode!=='mapa'||dialog||!WMAP) return;
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=(e.clientX-r.left)*SCREEN_W/r.width, y=(e.clientY-r.top)*SCREEN_H/r.height;
+  let best=19;
+  for(const n of WMAP.list) {
+    const [nx,ny]=wmPx(n.pos), dist=Math.hypot(nx-x,ny-y);
+    if(dist<best) { best=dist; wmapUi.sel=n.id; }
+  }
+});
 // mała mapa w ramce na ścianie (rysowana na kafelku ściany)
 function drawWallMap(g) {
   rect(g, 5, 7, 22, 18, '#7a4a22'); rect(g, 7, 9, 18, 14, '#f6ecd2');

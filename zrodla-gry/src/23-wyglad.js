@@ -100,6 +100,7 @@ function isWoman(n) {
   return !/^(Sprzedawca|Łowca)$/.test(role) && /(a|ni|Noemi)$/.test(role);
 }
 function lookOf(n) {
+  if (n.id === 'opieka' || n.id === 'nieznajoma') return lookOf(NPCS.sombra_luna);
   if (/^leo/.test(n.id)) return LEO_LOOK;
   if (/^Pielęgniarka/.test(n.name)) return NURSE_LOOK;   // ta sama Sola w każdym mieście
   const pick = (list, salt) => list[hashOf(n.id + '/' + salt) % list.length];

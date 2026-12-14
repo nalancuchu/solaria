@@ -175,6 +175,12 @@ function updateMusic() {
 // =====================================================================
 const seq = (d, t, notes, step, dur, vol, o) => notes.forEach((n, i) => tone(d, hz(n), t + i * step, dur, vol, o));
 const SFX = {
+  fragment: (d,t) => seq(d,t,[69,74,76],0.36,0.82,0.105,{type:'sine',a:0.045}),
+  kolysanka: (d,t) => {
+    SFX.fragment(d,t);
+    tone(d,hz(74),t+1.23,1.8,0.13,{type:'sine',a:0.08});
+    tone(d,hz(62),t+1.23,1.8,0.065,{type:'triangle',a:0.1});
+  },
   move:  (d, t) => tone(d, 520, t, 0.05, 0.05, { type: 'sine', a: 0.005 }),
   ok:    (d, t) => seq(d, t, [72, 76], 0.05, 0.11, 0.07, { type: 'sine' }),
   back:  (d, t) => seq(d, t, [72, 67], 0.05, 0.1, 0.06, { type: 'sine' }),
@@ -222,7 +228,7 @@ const TYPE_SFX = {
 function sfx(name, delay = 0) {
   if (!AU || !sound.sfx || AU.ctx.state !== 'running' || !SFX[name]) return;
   SFX[name](AU.sfx, AU.ctx.currentTime + 0.005 + delay);
-  if (sound.music && ['win', 'badge', 'caught', 'evolved', 'healMachine'].includes(name)) {   // muzyka ustępuje fanfarom
+  if (sound.music && ['win', 'badge', 'caught', 'evolved', 'healMachine', 'fragment', 'kolysanka'].includes(name)) {   // muzyka ustępuje fanfarom
     const g = AU.music.gain, t = AU.ctx.currentTime + delay;
     g.setTargetAtTime(VOL.music * 0.35, t, 0.08); g.setTargetAtTime(VOL.music, t + 1.6, 0.4);
   }

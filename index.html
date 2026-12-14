@@ -2,7 +2,8 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<title>Solaria – przygoda ze Solkami</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solaria 1.1 – przygoda ze Solkami</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1d2b3a; color: #f5ead0;
     font-family: "Trebuchet MS", Verdana, sans-serif; }
@@ -13,6 +14,31 @@
   .help { font-size: 15px; opacity: .9; text-align: center; }
   kbd { background: #f5ead0; color: #1d2b3a; border-radius: 4px; padding: 1px 6px;
     font-family: inherit; font-weight: bold; }
+  #controls { display:none }
+  @media (any-pointer:coarse), (max-width:760px) {
+    body { height:100vh; height:100dvh; box-sizing:border-box; overflow:hidden; gap:14px;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .help { display:none }
+    canvas { width:min(98%, calc((100dvh - 230px)*1.36)); flex:none; touch-action:none }
+    #controls { --u:min(14vw,64px); display:flex; align-items:center; justify-content:space-between;
+      width:min(96%,540px); touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+    #controls div { display:grid; gap:4px; grid-auto-rows:var(--u); grid-template-columns:repeat(3,var(--u)) }
+    #controls .keys { grid-template-columns:repeat(2,calc(var(--u)*1.55)); }
+    #controls button { touch-action:none; background:#344c61; border:1px solid #587790; border-radius:14px;
+      padding:0; color:#fff5da; box-shadow:inset 0 -4px #0003; font-family:inherit; font-weight:bold; font-size:21px }
+    #controls .keys button { font-size:clamp(12px,3.8vw,16px) }
+    #controls button[data-k=Enter] { color:#53240e; background:#ffc968; border-color:#ffdc94; font-size:19px }
+    #controls button.pressed { transform:translateY(2px); background:#287f81; box-shadow:none }
+    #controls button.active { outline:2px solid #ffcc70 }
+    #controls button[hidden] {display:none}
+  }
+  @media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:760px) {
+    #controls { --u:min(6.7vw,17dvh,60px); width:100%; pointer-events:none; position:absolute; inset:0;
+      box-sizing:border-box; padding:0 max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left)) }
+    #controls button { pointer-events:auto }
+    #controls .keys button { font-size:clamp(11px,1.9vw,15px) }
+    canvas {width:min(calc(100vw - 6.4 * min(6.7vw,17dvh,60px) - 30px - env(safe-area-inset-left) - env(safe-area-inset-right)), 133dvh)}
+  }
 </style>
 </head>
 <body>
@@ -21,8 +47,21 @@
   <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> chodzenie ·
   <kbd>Enter</kbd> lub <kbd>Spacja</kbd> rozmowa i wybór ·
   <kbd>Esc</kbd> wstecz ·
-  przytrzymaj <kbd>Shift</kbd>, żeby biec · <kbd>M</kbd> menu
+  przytrzymaj <kbd>Shift</kbd>, żeby biec · <kbd>M</kbd> menu · <kbd>J</kbd> dziennik · <kbd>P</kbd> mapa
 </div>
+<section id="controls" aria-label="Sterowanie">
+  <div>
+    <button data-k="ArrowUp" style="grid-column:2" aria-label="Góra">▲</button>
+    <button data-k="ArrowLeft" style="grid-column:1" aria-label="Lewo">◀</button>
+    <button data-k="ArrowRight" style="grid-column:3" aria-label="Prawo">▶</button>
+    <button data-k="ArrowDown" style="grid-column:2" aria-label="Dół">▼</button>
+  </div>
+  <div class="keys">
+    <button data-k="KeyM">Menu</button><button data-k="KeyP">Mapa</button>
+    <button data-k="Escape">Wróć</button><button data-k="Enter">OK</button>
+    <button data-k="KeyJ">Dziennik</button><button data-k="Run">Bieg</button>
+  </div>
+</section>
 <script>
 "use strict";
 // =====================================================================
@@ -3322,7 +3361,7 @@ addNpc('mama', { x: 3, y: 2, name: 'Mama',
   talk: () => state.starter
     ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
-    : ['Dzień dobry, kochanie! Wyspałaś się?', 'Profesor Floresta czeka na Ciebie w laboratorium.',
+    : ['Dzień dobry, kochanie! Wyspałaś się?', 'Słońce obudziło mnie przed kogutem. Już trzeci raz w tym tygodniu!', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
 addNpc('babcia', { x: 8, y: 5, dir: 'left', name: 'Babcia Leo',
   pal: { h: '#c4c4c4', s: '#f0c09a', e: '#222', r: '#d08a3a', b: '#7a5230', k: '#333' },
@@ -3481,8 +3520,8 @@ const CITIES = [
       trainers: [['Astronom Bruno', [['blasik', 38], ['kwarcyk', 38]]], ['Astronomka Lucía', [['gwiazdusia', 39]]]],
       hello: ['Gwiazdy powiedziały mi, że przyjdziesz.', 'Zobaczmy, czy masz szczęśliwą gwiazdę!'],
       lost: ['Świecisz jaśniej niż wszystkie gwiazdy!', 'Oto Odznaka Gwiazdy!', 'Wiesz... nasze noce są coraz krótsze. Gwiazdy widać tylko przez chwilę.',
-             'Podobno to dlatego, że Lunaria zasnęła. Jej kołysanka trzymała noc w miejscu.'] },
-    people: [['Gwiezdne Solki boją się owadów.'], ['W Luna zawsze jest noc. Za to jakie gwiazdy!']],
+             'Kiedy Sombra była mała, śpiewała chorym Solkom. Znała prawie całą kołysankę Lunarii.', 'Brakowało jej tylko ostatniej nuty. Nikt jej nie słyszał od stu lat.'] },
+    people: [['Gwiezdne Solki boją się owadów.'], ['W Lunie nawet w dzień widać gwiazdy. Tylko noc jakoś tak szybko mija…']],
     houses: [['Patrzę w gwiazdy przez teleskop co noc.'], ['Podobno legendarna Lunaria strzeże snów dzieci.'],
              ['Na północy jest Castillo. Klub Cienia ma tam swój zamek!']] },
   { name: 'Castillo', theme: 'zamek', tagline: 'miasto pod Zamkiem Cienia',
@@ -4278,7 +4317,7 @@ function leoHQ() {
     talk: () => {
       if (state.beaten.sombra) return ['Słyszałaś ten śpiew? To Lunaria! Wiedziałem, że damy radę!',
         'Kiedyś myślałem, że najważniejsze to być lepszym od Ciebie.', 'A teraz wiem, że razem jesteśmy najlepsi. Ale na Turnieju i tak Cię pokonam! Hehe.'];
-      return { lines: ['Psst! Tego członka Klubu wziąłem na siebie. Uciekł, aż się kurzyło!',
+      return { lines: [state.flags.pieczec ? 'Widzisz? Udało nam się zdjąć pieczęć!' : 'Pod moimi stopami jest księżyc. Stań na złotym słońcu po prawej. Razem zdejmiemy pieczęć!',
         'Daj, podleczę Twoje Solki. Mam w plecaku mnóstwo kanapek.', 'Gotowe! Sombra jest na samej górze. Idź, ja pilnuję tyłów!'],
         opts: { onEnd: () => { healTeam(); save(); } } };
     } });
@@ -4300,7 +4339,7 @@ function makeHQ(id, exitTo) {
       after: ['Idź już. Droga na wschód jest wolna.'],
       reward: { zw_zacmienie: 1 },
       onWin: () => { state.flags.sombra = true; },
-      winExtra: ['Nagle z głębi zamku dobiega cichy śpiew...', 'Sombra: To... kołysanka Lunarii! Ona się obudziła!',
+      winExtra: ['Leo nuci melodię z lasu. Sombra dołącza, lecz urywa na ostatniej nucie.', 'Twój Solek dopowiada ją cichutkim piskiem. Z wieży odpowiada mu śpiew…', 'Sombra: To... kołysanka Lunarii! Ona się obudziła!',
                  'Sombra: Słońce i noc znów będą w równowadze. Klub Cienia już nie jest potrzebny.',
                  'Sombra: Dziękuję Ci. Wracam do Luny, do moich Solków.', 'Klub Cienia opuszcza zamek!'] } });
   const lunaria = addNpc('legend_lunaria', { x: 6, y: 1, dir: 'down', name: 'Lunaria', creature: 'lunaria',
@@ -4397,8 +4436,8 @@ addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia',
     'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej bluzie pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
 addNpc('leo_las', { name: 'Leo', hideIf: () => !!state.flags.leo_las,
   talk: () => ({ lines: ['Ach, to Ty! Uff... Kręcę się w kółko od godziny.', 'Klub Cienia poprzekręcał drogowskazy. Ich Kapitan siedzi w Bosque i nikogo nie wypuszcza na zachód.',
-    'Wiesz co? Pójdę za świetlikami. Spotkamy się w Bosque!', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
-    opts: { onEnd: () => { state.flags.leo_las = true; state.bag.duzysok += 2; save(); } } }) });
+    'Chodźmy razem przez las! Poprowadzisz? Przy pniu pójdę przodem.', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],
+    opts: { onEnd: () => { state.flags.leo_las = true; state.flags.wspolnyLas = !state.visited.city8; state.bag.duzysok += 2; save(); } } }) });
 // Trasa 10: Nico zdradza hasło, astronomka i odłamki gwiazd
 addNpc('nico', { name: 'Nico z Klubu Cienia',
   talk: () => {
@@ -4538,7 +4577,7 @@ leoMeet('leo3', 'city6', 15, 9, 'down', () => [[rivalAt(2), 30], ['cwirlot', 28]
   ['Fiesta to moje ulubione miasto!', 'Ale walka jest jeszcze lepsza niż festyn!'], ['Ole... Wygrałaś. Idę na churrosy z rozpaczy.', 'Weź moje okulary. Podobno w nich Solki szybciej się uczą!'], { okulary: 1 });
 addNpc('leo4', { x: 7, y: 19, dir: 'down', name: 'Leo', hideIf: () => !!state.beaten.leo4,
   talk: () => ({ lines: ['Jesteś! Czekałem na Ciebie.', 'Dowiedziałem się, że w zamku jest trzech członków Klubu Cienia i Szefowa Sombra.',
-    'Jednego biorę na siebie. Ty zajmij się resztą!', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
+    'Dwóch pilnuje wejścia. Zmierzymy się z nimi razem! Potem pomogę Ci z zamkiem.', 'Masz, weź mój koszyk z jedzeniem. I odpocznijcie chwilę.', 'Twoje Solki są w pełni sił!'],
     opts: { onEnd: () => { state.beaten.leo4 = true; if (!state.flags.dar_leo4) { state.bag.koszyk++; state.flags.dar_leo4 = true; } healTeam(); save(); } } }) });
 MAPS.city10.npcs.push('leo4');
 leoMeet('leo5', 'city12', 7, 19, 'down', () => [[rivalAt(3), 55], ['wichrolot', 53], ['ogar', 53], ['burzokrol', 54], ['glazokrab', 52]],
@@ -4565,13 +4604,13 @@ addNpc('latarnik', { x: 26, y: 13, dir: 'left', name: 'Latarnik Faro',
   pal: { h: '#e8e8e8', s: '#d9a27a', e: '#222', r: '#2a4f8a', b: '#1f3a6a', k: '#333' },
   // Latarenkę można już mieć, zanim odda się list (starsze zapisy dostają ją przy 3 odznakach)
   talk: () => state.bag.list
-    ? { lines: state.bag.latarenka ? ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
-        'Dziękuję, dziecko! Widzę, że moja stara Latarenka już Ci służy. Niech Ci świeci w ciemnych grotach!'] : ['List? Do mnie? Od mojej siostry z Molinos!', 'Ojej, pisze, że jej Ćwirek się znalazł. Ale się cieszę!',
+    ? { lines: state.bag.latarenka ? ['List? Do mnie? Od mojej siostry z Molinos!', letterNews(),
+        'Dziękuję, dziecko! Widzę, że moja stara Latarenka już Ci służy. Niech Ci świeci w ciemnych grotach!'] : ['List? Do mnie? Od mojej siostry z Molinos!', letterNews(),
         'Dziękuję, dziecko. Weź moją starą Latarenkę. W Grocie Flamenco jest ciemno jak w nocy.', sayItem('latarenka'), 'Z Latarenką zobaczysz w ciemnych grotach dużo więcej!'],
         opts: { onEnd: () => { state.bag.list = 0; state.bag.latarenka = 1; state.flags.latarenka = true; save(); } } }
     : state.beaten.sombra
     ? ['Słyszałem, że Lunaria znów śpiewa! Teraz noc jest długa, a dzień jasny. Tak jak dawniej.', 'Mój latarniany Pluskacz wreszcie się wysypia. Dziękuję, dziecko.']
-    : ['Opowiem Ci starą legendę. Dawno temu były dwa duchy: Solarion, duch Słońca, i Lunaria, duch Nocy.',
+    : ['Spójrz na tę starą księgę. Dawno temu były dwa duchy: Solarion, duch Słońca, i Lunaria, duch Nocy.',
        'Byli jak brat i siostra. Solarion dawał światło i ciepło, a Lunaria kołysanką sprowadzała spokojny sen.',
        'Ale sto lat temu Lunaria zasnęła i nikt nie wie, gdzie. Od tamtej pory słońce świeci coraz dłużej.',
        'Moja latarnia jest coraz mniej potrzebna. Noce są takie krótkie...', 'Ciekawe, kto obudzi Lunarię.'] });
@@ -4663,6 +4702,125 @@ function placeMills(m, want = 0) {
   return placed;
 }
 for (const id in MAPS) if (MAPS[id].theme === 'wiatraki') placeMills(MAPS[id], /^city\d+$/.test(id) ? 3 : 0);
+// Krótkie sceny na szlaku. Odwiedzone miejsca w starych zapisach nie powtarzają wstępu.
+ITEMS.aromat={name:'Cytrusowa Mgiełka',price:180,minBadges:1,desc:'Odstrasza słabsze Solki w trawie na 100 kroków.'};
+const arrivals = {
+  city2:['W skalnej wnęce przy wejściu do Alcantary widać malowidło. Złoty i srebrny Solek trzymają się za łapki.', 'Spod srebrnej łapki biegną nuty. Deszcz zmył ostatnią z nich.'],
+  city3:['Pod wiatrakiem coś chrapie. To nocne Solki! Zasnęły w samo południe, przy całym tym hałasie.'],
+  city4:['Latarnik macha z daleka grubą księgą. Na okładce widać złotą i srebrną łapkę.'],
+  city5:['Jeden po drugim gasną kryształy nad ulicą.', '„Już świt?” – dziwi się sprzedawczyni. „Przecież dopiero zapaliłam latarnie!”'],
+  city6:['Zegar wybija północ. Muzycy grają na placu, gdy nagle… robi się jasno jak w dzień!', 'Kogut pieje w rytm muzyki. Nawet on stracił rachubę czasu.'],
+  las:['Spomiędzy drzew dobiega melodia. Ktoś nuci trzy nuty i milknie. Obok drogowskazu widać fioletowy szalik.'],
+  city8:['Za drzewami dwie czarne peleryny. Ktoś z Klubu Cienia układa w koszu śpiące Solki.', '„Ciii… Jeszcze chwila do świtu. Dajmy im pospać.”'],
+  city9:['Na murze dzieci narysowały dziewczynkę w fioletowym szaliku. Kołysze w ramionach małego Mrokoperza.', 'Podpis pod rysunkiem brzmi „Sombra, najlepsza opiekunka w Lunie”.']
+};
+function storyArrival() {
+  const lines=arrivals[cur.id];
+  if (!lines || state.visited[cur.id] || state.beaten.sombra) return false;
+  if(cur.id==='las') sfx('fragment');
+  held.length=0; openDialog(lines); return true;
+}
+function letterNews() {
+  return state.flags.cwirek_dar ? 'Pisze, że jej Ćwirek się znalazł. Ale się cieszę!' :
+    'Pyta, czy wiatr nie przywiał do portu Ćwirka z niebieską wstążką. Tęskni za nim.';
+}
+MAPS.las.npcs.push(addNpc('nieznajoma',{name:'Nieznajoma',x:25,y:19,dir:'down',
+  pal:NPCS.sombra_luna.pal, hideIf:()=>!!state.beaten.sombra ,
+  talk:()=>{
+    if(state.flags.uratowany) return ['Popatrz, już rusza skrzydełkiem. Słyszysz? Próbuje śpiewać ze mną.'];
+    const lines=['Cii… Ten Mrokoperz zasnął w locie i uderzył w drzewo. Owinęłam go szalikiem.',
+      'Wszyscy tak kochają słońce, że czasem zapominają o tych, którzy potrzebują nocy.'];
+    if(!state.bag.borowka) return [...lines,'Przyniesiesz Borówkę? Rośnie na Trasie 8. Będę tutaj.'];
+    return {lines:[...lines,'Dasz mu jedną Borówkę?'],opts:{choice:['Tak','Zostawię ją na później'],onChoice:i=>{
+      if(i) return;
+      state.bag.borowka--; state.flags.uratowany=true; save();
+      openDialog(['Nieznajoma dzieli owoc na cztery kawałki. Mrokoperz wyjada jej z dłoni wszystkie po kolei.',
+        '„Dziękuję. Może jeszcze kiedyś zaśpiewamy razem?”']);
+    }}};
+  }
+}));
+MAPS.las.npcs.push(addNpc('ranny',{creature:'mrokoperz',pet:true,x:26,y:19,
+  hideIf:()=>!!state.beaten.sombra,
+  talk:()=>state.flags.uratowany ? ['Mrokoperz macha do Ciebie zdrowym skrzydełkiem.'] :
+    ['Mrokoperz leży zawinięty w szalik. Nieznajoma próbuje go uspokoić.']
+}));
+const leoBosqueTalk=NPCS.leo_bosque.talk;
+NPCS.leo_bosque.talk=()=>{
+  if(state.beaten.cien_bosque || state.flags.wsparcie) return leoBosqueTalk();
+  return {lines:['Kapitan mnie pokonał. Chciałem pokazać, że dam sobie radę sam…', 'Co teraz?'],
+    opts:{choice:['Poćwiczymy razem!','Ty zbierz wieści, ja zawalczę.'],onChoice:i=>{
+      state.flags.wsparcie=i?'zwiad':'trening'; save();
+      if(!i) healTeam();
+      openDialog(i?['Wrócę do lasu. Sprawdzę, dokąd niosą te kołyski. Kapitan stoi przy zachodnim wyjściu!']:
+        ['Po kilku próbach Leo znów się uśmiecha. Dzielicie się kanapkami. Drużyna odzyskuje siły!',
+         '„Dzięki! Teraz Twoja kolej. Kapitan czeka na zachodzie.”']);
+    }}};
+};
+const duoGuard=NPCS.city10_hq_g0;
+duoGuard.name='Strażnicy Klubu';
+Object.assign(duoGuard.trainer,{duo:true,team:[['cienius',41],['mrokoperz',41]],
+  challenge:['Do wieży? Najpierw pokonajcie naszą dwójkę!',
+    'Leo: Ty prowadź swojego Solka. Mój atakuje drugiego rywala. Kto skończy pierwszy, pomaga drugiemu!'],
+  lose:['Gdzie się tak zgraliście?', 'Leo: Świetny z nas duet! Poszukajmy dwóch znaków na podłodze!']});
+function castleHint() {
+  if(!state.beaten.city10_hq_g0) return 'W zamku pokonaj z Leo strażników przy wejściu.';
+  if(!state.flags.pieczec) return 'Stań na złotym słońcu po prawej stronie sali. Leo stoi na księżycu.';
+  return !state.beaten.city10_hq_g1?'Pokonaj ostatniego strażnika po prawej stronie zamku.':'Porozmawiaj z Sombrą na górze sali.';
+}
+function castleStep() {
+  if(cur.id!=='city10_hq'||state.beaten.sombra||state.flags.pieczec||P.y!==4||P.x!==9) return false;
+  held.length=0;
+  if(!state.beaten.city10_hq_g0) openDialog([castleHint()]);
+  else {
+    state.flags.pieczec=true; sfx('fragment'); save();
+    openDialog(['Raz, dwa… teraz!','Naciskacie oba znaki naraz. Zamek rozbrzmiewa trzema nutami. Pieczęć pęka!'],{name:'Leo'});
+  }
+  return true;
+}
+function drawSeal(camX,camY) {
+  if(cur.id!=='city10_hq'||state.beaten.sombra) return;
+  for(const x of [3,9]) {
+    const sx=x*TILE-camX, sy=4*TILE-camY;
+    box(sx,sy,32,32,8,state.flags.pieczec?'#a1e7bb':x===9?'#ffdc62':'#b5cbff','#754429');
+    text(x===9?'☀':'☾',sx+16,sy+16,'bold 24px','#633d22','center','middle');
+  }
+}
+// Po powrocie Sombry jeden z domów mieści schronisko.
+const shelter=MAPS.city9_h0;
+NPCS.sombra_luna.talk=()=>{
+  if (!state.flags.schronisko) { state.flags.schroniskoStart=true; save(); }
+  else return ['Zajrzyj do naszego schroniska w domu pod Domem Uzdrowiciela. Wszyscy czekają!'];
+  return ['Wróciłam do Luny i otworzyłam schronisko. Wejdź do domu po lewej, pod Domem Uzdrowiciela.',
+  'W nocy śpiewamy, a rano otwieramy okna na oścież. Przydałyby się dwie Malinki do śniadania!'];
+};
+shelter.npcs.push(addNpc('opieka',{name:'Sombra',x:7,y:3,dir:'down',pal:NPCS.sombra_luna.pal,showIf:()=>!!state.beaten.sombra,
+  talk:()=>{
+    const f=state.flags;
+    if(!f.schronisko) {
+      f.schroniskoStart=true; save();
+      if(state.bag.malinka<2) return ['Witaj w schronisku! Przyniesiesz dwie Malinki? Mieszam je z owsianką dla maluchów.'];
+      return {lines:['Oddać dwie Malinki na śniadanie?'],opts:{choice:['Tak','Później'],onChoice:i=>{
+        if(i) return;
+        state.bag.malinka-=2; state.bag.hiperkula+=2; f.schronisko=f.nuty=true; save();
+        openDialog(['Cieniusie wylizują miseczki. Dostajesz dwie Hiperkule!',
+          'Chcę zapisać kołysankę dla dzieci. Poprosisz latarnika Faro w Port Marisol o nuty?'],{name:'Sombra'});
+      }}};
+    }
+    if(!f.maNuty) return ['Faro ma w latarni księgę z nutami. Poprosisz go o kopię?'];
+    if(f.melodia) return ['Teraz każda mała opiekunka zna ostatnią nutkę. Nawet mój Mrokoperz śpiewa!'];
+    sfx('kolysanka');
+    return {lines:['Wpisujesz ostatnią nutę w puste miejsce. Całe schronisko śpiewa z Wami!', 'Sombra daje Ci Gwiezdny Pył.'],
+      opts:{onEnd:()=>{f.melodia=true; state.bag.pyl++; save();}}};
+  }
+}));
+shelter.npcs.push(addNpc('podopieczny',{creature:'mrokoperz',pet:true,x:6,y:3,showIf:()=>!!state.beaten.sombra,
+  talk:()=>['Mruuu… Chrrr…']}));
+const faroTalk=NPCS.latarnik.talk;
+NPCS.latarnik.talk=()=>{
+  if(!state.flags.nuty||state.flags.maNuty||state.bag.list) return faroTalk();
+  return {lines:['Dla Sombry? Oczywiście. Przepiszę melodię z księgi. Ostatniej nuty wciąż brakuje…',
+    'Zabierasz zapis melodii do schroniska w Lunie.'],opts:{onEnd:()=>{state.flags.maNuty=true;save();}}};
+};
 // =====================================================================
 //  WYGLĄD LUDZI
 //  lookOf(npc) → { pal, hair, hat, torso, legs, over, face, up }
@@ -4765,6 +4923,7 @@ function isWoman(n) {
   return !/^(Sprzedawca|Łowca)$/.test(role) && /(a|ni|Noemi)$/.test(role);
 }
 function lookOf(n) {
+  if (n.id === 'opieka' || n.id === 'nieznajoma') return lookOf(NPCS.sombra_luna);
   if (/^leo/.test(n.id)) return LEO_LOOK;
   if (/^Pielęgniarka/.test(n.name)) return NURSE_LOOK;   // ta sama Sola w każdym mieście
   const pick = (list, salt) => list[hashOf(n.id + '/' + salt) % list.length];
@@ -5417,9 +5576,13 @@ const LAST_SLOT_KEY = 'solaria-ostatni-zapis';
 let SAVE_KEY = null;       // ustawiany po wyborze zapisu na ekranie startowym
 let saveName = '';
 let resetting = false;   // po wybraniu "Nowa gra" niczego już nie zapisujemy
+let saveError = false;
+function snapshot() {
+  return { lastPlayed: Date.now(), name: saveName, map: cur.id, x: P.x, y: P.y, dir: P.dir, state };
+}
 function save() {
   if (resetting || !SAVE_KEY) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ name: saveName, map: cur.id, x: P.x, y: P.y, dir: P.dir, state })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); saveError = false; } catch (e) { saveError = true; }
 }
 function readSlot(i) { try { return JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { return null; } }
 function fixState() {
@@ -5428,6 +5591,8 @@ function fixState() {
   for (const k of ['beaten', 'seen', 'caught', 'taken', 'flags']) state[k] = state[k] || {};
   state.badges = state.badges || [];
   state.worldVer = 3;
+  if (!state.story11 && (state.beaten.sombra || (state.beaten.city10_hq_g0 && state.beaten.city10_hq_g1))) state.flags.pieczec=true;
+  state.story11=true;
   if (!state.visited) seedVisited();
   // przedmioty fabularne dla zapisów sprzed dłuższych tras
   if (state.gotBag && !state.flags.paczka && !state.bag.paczka && !state.bag.mapa) state.bag.paczka = 1;
@@ -5482,8 +5647,9 @@ function startSlot(i, name) {
   mode = 'world'; banner = 3.5;
   save();
   if (firstVisit) openDialog([`Dzień dobry, ${saveName}! Dziś wielki dzień – dostaniesz swojego pierwszego Solka!`,
-    'Chodź strzałkami, a przyciskiem Enter rozmawiaj z ludźmi i oglądaj rzeczy.',
-    'Klawisz M otwiera menu. Najpierw przywitaj się z mamą.']);
+    touchLayout() ? 'Przytrzymaj strzałkę, żeby iść. OK służy do rozmowy i wyboru. Wróć zamyka okna.' : 'Chodź strzałkami, a przyciskiem Enter rozmawiaj z ludźmi i oglądaj rzeczy.',
+    'W menu znajdziesz Dziennik przygód. Najpierw przywitaj się z mamą.']);
+  else if (s.lastPlayed && Date.now()-s.lastPlayed>86400000) openDialog(['Witaj z powrotem, '+saveName+'!',storyGoal()[1]]);
 }
 P.px = P.x * TILE; P.py = P.y * TILE;
 function healTeam() { state.team.forEach(m => { m.hp = statsOf(m).maxHp; }); save(); }
@@ -5513,6 +5679,7 @@ function forcedDir(lastDir) {
 function startMove(d, kind) {
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
   if (kind === 'jump') sfx('jump');
+  P.previousDir = P.mdir;
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.tx = P.x + dx * n; P.ty = P.y + dy * n; P.mdir = d; P.kind = kind || 'walk';
 }
 
@@ -5529,6 +5696,7 @@ function advance() {
   if (d.shown < d.lines[d.i].length) { d.shown = d.lines[d.i].length; return; }
   if (dialogAtChoice()) { dialog = null; d.onChoice && d.onChoice(d.sel); return; }
   d.i++; d.shown = 0;
+  if (d.i===d.songLine) sfx('kolysanka');
   if (d.i >= d.lines.length) { dialog = null; d.onEnd && d.onEnd(); }
 }
 
@@ -5576,14 +5744,19 @@ const isOk = e => e.code === 'Enter' || e.code === 'Space' || e.code === 'Numpad
 const isBack = e => e.code === 'Escape' || e.code === 'Backspace';
 const held = [];
 let running = false;
+let tapDir = null;
 
 addEventListener('keydown', e => {
-  if (saveIO.open) return;   // okno eksportu/importu zapisu – klawisze idą do pola tekstowego
+  if (saveIO.open) return;
+  if (mode === 'world' && !dialog && !warp && !P.moving && !cutscene && !trans && !healAnim && !e.repeat && ['KeyP','KeyJ'].includes(e.code)) {
+    held.length = 0;
+    return e.code === 'KeyP' ? showMap('world') : openJournal('world');
+  }   // okno eksportu/importu zapisu – klawisze idą do pola tekstowego
   if (KEY_DIR[e.code] || e.code === 'Space' || e.code === 'Backspace') e.preventDefault();
   const handler = MODE_KEYS[mode];
   if (handler) return handler(e);
   // tryb chodzenia
-  if ((e.code === 'KeyM' || e.code === 'Escape') && !dialog && !warp && !P.moving && !cutscene && !trans) {
+  if ((e.code === 'KeyM' || e.code === 'Escape') && !dialog && !warp && !P.moving && !cutscene && !trans && !healAnim && !e.repeat) {
     held.length = 0;
     return openMenu();
   }
@@ -5608,11 +5781,14 @@ addEventListener('keyup', e => {
   if (d) { const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); }
   if (e.key === 'Shift') running = false;
 });
-addEventListener('blur', () => { held.length = 0; running = false; });
+addEventListener('blur', () => { held.length = 0; tapDir=null; running = false; });
 
 function talkTo(npc) {
   npc.dir = OPPOSITE[P.dir];
   if (npc.trainer) return trainerTalk(npc);
+  if (['ines_molinos','festyn','astronomka','ratownik','noemi','nieznajoma','most_nagroda'].includes(npc.id)) {
+    state.flags[npc.id==='most_nagroda'?'mostStart':npc.id]=true; save();
+  }
   const r = npc.talk();
   const name = npc.creature ? null : npc.name;
   return Array.isArray(r) ? openDialog(r, { name }) : openDialog(r.lines, Object.assign({ name, creature: npc.creature }, r.opts));
@@ -5689,9 +5865,12 @@ function trainerSees() {
   }
   return null;
 }
+let quietSteps = 0;
 function afterStep() {
   const n = trainerSees();
   if (n) { held.length = 0; if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; } cutscene = { npc: n, t: 0, phase: 'alert', w: 0 }; sfx('alert'); return true; }
+  if (castleStep()) return true;
+  if (quietSteps > 0) { quietSteps--; return false; }
   if (cur.wild && cur.wild.length && tileOf(cur, P.x, P.y) === '"' && state.team.some(m => m.hp > 0) && Math.random() < 0.1) {
     held.length = 0; startWild(); return true;
   }
@@ -5702,6 +5881,7 @@ function startWild() {
   let r = Math.random() * total, pick = table[0];
   for (const row of table) { r -= row[3]; if (r < 0) { pick = row; break; } }
   const level = pick[1] + Math.floor(Math.random() * (pick[2] - pick[1] + 1));
+  if (state.steps <= state.repelUntil && level < state.team.find(m => m.hp > 0).level) return;
   enterBattle({ wild: true, foes: [makeMon(pick[0], level)], onEnd: res => { if (res === false) whiteout(); } }, 'wild');
 }
 // Przejście do walki: trawa się trzęsie (dzikie), błyski i paski zasłaniające ekran
@@ -5739,7 +5919,7 @@ function renderTrans(time, camX, camY) {
     return;
   }
   const k = T.t - start;
-  if (k < 0.3) { if (Math.floor(k / 0.075) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); } return; }
+  if (k < 0.3) { if (!state.noFlash && Math.floor(k / 0.075) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H); } return; }
   const c = Math.min(1, (k - 0.3) / 0.6), rows = 8, h = SCREEN_H / rows;
   ctx.fillStyle = '#111';
   for (let r = 0; r < rows; r++) {
@@ -5756,8 +5936,13 @@ function trainerTalk(n) {
   const left = (tr.needs || []).filter(h => !state.beaten[h]);
   if (left.length) return openDialog([left.length > 1 ? `Najpierw pokonaj moich pomocników! Zostało ich jeszcze: ${left.length}.` : 'Najpierw pokonaj mojego ostatniego pomocnika!',
     'Wróć, kiedy będziesz gotowa.'], { name: n.name });
-  openDialog(tr.challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
-    foes: trainerTeam(tr), onEnd: win => {
+  if (n.id==='sombra' && !state.flags.pieczec) return openDialog([castleHint()],{name:'Leo'});
+  const challenge = tr.duo && state.flags.wsparcie ? [
+    state.flags.wsparcie==='zwiad' ? 'Leo: Mój zwiad się opłacił. Za strażnikami są dwa znaki, słońce i księżyc!' : 'Leo: Pamiętasz nasz trening w Bosque? Powtórzmy to razem!',
+    ...tr.challenge] : n.id==='sombra' && state.flags.nieznajoma
+    ? [state.flags.uratowany ? 'Poznajesz mnie? Ten Mrokoperz z lasu wyzdrowiał dzięki Twojej Borówce.' : 'Poznajesz mój szalik? Spotkałyśmy się w lesie przy rannym Mrokoperzu.', ...tr.challenge] : tr.challenge;
+  openDialog(challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
+    foes: trainerTeam(tr), duo:tr.duo, onEnd: win => {
       if (!win && tr.leo) {
         healTeam();
         return openDialog(['Hehe, tym razem ja wygrałem!', 'Twoje Solki odpoczęły. Spróbuj jeszcze raz, kiedy zechcesz!'], { name: n.name });
@@ -5771,10 +5956,11 @@ function trainerTalk(n) {
       if (money) lines.push(`Dostajesz ${money} monet!${amulet ? ' (Amulet Monet podwaja nagrodę)' : ''}`);
       for (const k in tr.reward || {}) { state.bag[k] += tr.reward[k]; if (ITEMS[k].hold) state.flags['dar_' + n.id] = true; if (ITEMS[k].hold) lines.push(`Dostajesz przedmiot: ${ITEMS[k].name}! ${ITEMS[k].desc}`); if (ITEMS[k].tm) { state.flags['dar_' + n.id] = true; lines.push(`Dostajesz ${ITEMS[k].name}! ${ITEMS[k].desc}`); } }
       if (tr.onWin) { tr.onWin(); sfx('badge'); }
+      const songLine = n.id==='sombra' ? lines.length : null;
       if (tr.winExtra) lines.push(...tr.winExtra);
       if (tr.healAfter) { healTeam(); lines.push('Twoje Solki zostają uleczone przed następną walką.'); }
       save();
-      openDialog(lines, { name: n.name, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
+      openDialog(lines, { name: n.name, songLine, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
     } }) });
 }
 function whiteout() {
@@ -5818,7 +6004,7 @@ function update(dt) {
       warp.switched = true;
       const to = warp.to;
       const prev = cur;
-      resetMovedNpcs();
+      P.mdir=null; resetMovedNpcs();
       cur = MAPS[to.map]; P.x = to.x; P.y = to.y; P.dir = to.dir; P.moving = false;
       P.px = P.x * TILE; P.py = P.y * TILE;
       resetBoulders(cur);
@@ -5827,6 +6013,9 @@ function update(dt) {
     }
     if (warp.t >= 2) {
       warp = null;
+      const scene = storyArrival();
+      noteVisit(); save();
+      if (scene) return;
       if (cur.onEnter) { const t = cur.onEnter(); if (t) openDialog(t); }
     }
     return;
@@ -5847,13 +6036,13 @@ function update(dt) {
     return;
   }
   if (banner > 0 && !dialog) banner -= dt;
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
+  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
 
   for (const b of cur.bpos || []) if (b.anim) { b.anim.t += dt * 5; if (b.anim.t >= 1) b.anim = null; }
   if (pushLock > 0) { pushLock -= dt; return; }
   if (P.moving) {
     const sand = tileOf(cur, P.tx, P.ty) === ':' || tileOf(cur, P.fx, P.fy) === ':';
-    const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running ? 8 : 4.5;   // kafelki na sekundę
+    const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running || state.autoRun ? 8 : 4.5;   // kafelki na sekundę
     P.t += dt * speed; if (P.kind === 'walk') P.walk += dt * speed;
     if (P.t >= 1) {
       P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; save();
@@ -5866,8 +6055,10 @@ function update(dt) {
   }
   if (!P.moving) {
     P.px = P.x * TILE; P.py = P.y * TILE;
-    const d = held[held.length - 1];
-    if (!d) { P.walk = 0; return; }
+    const d = held[held.length - 1] || tapDir;
+    if(tapDir && tapDir===P.dir) P.turnHold=0;
+    tapDir=null;
+    if (!d) { P.walk = 0; P.turnHold=0; return; }
     if (d !== P.dir) { P.dir = d; P.turnHold = 0.08; return; }   // krótkie stuknięcie = tylko obrót
     if (P.turnHold > 0) { P.turnHold -= dt; return; }
     const [dx, dy] = DV[d];
@@ -5931,6 +6122,7 @@ function box(x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 function text(t, x, y, font, color, align = 'left', base = 'top') {
+  if (touchLayout() && typeof t === 'string') t = t.replace(/Enter/g,'OK').replace(/Esc\b/g,'Wróć').replace(/Wróć (?:– )?wróć/gi,'Wróć').replace('M (Menu)','Menu');
   ctx.font = `${font} ${FONT}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(t, x, y); ctx.textAlign = 'left';
 }
@@ -5997,11 +6189,18 @@ function render(time) {
   }
 
   // postacie (od góry do dołu, żeby się dobrze zasłaniały)
+  drawSeal(camX,camY);
   const people = npcsHere().map(n => {
     const walking = cutscene && cutscene.npc === n && cutscene.phase === 'walk' && cutscene.steps > 0;
     const [dx, dy] = walking ? DV[n.dir] : [0, 0], w = walking ? cutscene.w : 0;
     return { n, px: (n.x + dx * w) * TILE, py: (n.y + dy * w) * TILE, dir: n.dir, frame: walking ? [0, 1, 0, 2][Math.floor(cutscene.w * 4) % 4] : 0 };
   });
+  if (cur.id==='las' && state.flags.wspolnyLas && !state.visited.city8 && P.mdir) {
+    const dir=P.moving && P.previousDir ? P.previousDir : P.mdir;
+    const [dx,dy]=DV[dir], t=P.moving?P.t:1;
+    const x=P.fx-dx*(1-t), y=P.fy-dy*(1-t);
+    if(!blocked(Math.round(x),Math.round(y))) people.push({n:NPCS.leo_las,px:x*TILE,py:y*TILE,dir,frame:P.moving?1:0});
+  }
   people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving && P.kind === 'walk' ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
   people.sort((a, b) => a.py - b.py);
   for (const p of people) {
@@ -6212,7 +6411,7 @@ function startBattle(opts) {
   held.length = 0; dialog = null;
   const me = state.team.find(m => m.hp > 0) || state.team[0];
   const foe = opts.foes[0];
-  battle = Object.assign({ me, foe, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
+  battle = Object.assign({ me, foe, turn:0, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
     // ostatnie wybory gracza: kursor wraca na nie w kolejnej turze
     last: { main: 0, moves: new Map(), bag: null, bagIdx: 0 },
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
@@ -6221,6 +6420,12 @@ function startBattle(opts) {
   battle.foeOut = !battle.npc;   // Solek trenera czeka w Solkuli, dziki jest od razu
   mode = 'battle';
   state.seen[foe.id] = true;
+  if (battle.duo) {
+    battle.partner=makeMon(rivalAt(3),42);
+    battle.other=battle.foes[1];
+    state.seen[battle.other.id]=true;
+    say('Leo wysyła do walki: '+CREATURES[battle.partner.id].name+'! Razem przeciw dwóm strażnikom!');
+  }
   const fc = CREATURES[foe.id], mc = CREATURES[me.id];
   if (opts.legend) say(`Legendarny Solek ${fc.name} staje do walki!`);
   else if (opts.fished) say(`Na haczyku jest dziki Solek: ${fc.name}!`);
@@ -6422,7 +6627,35 @@ function attack(side, moveId) {
   say(`${CREATURES[def.id].name} nie może dalej walczyć!`);
   return defSide;
 }
+// Druga para w zamku działa samodzielnie. Ocalały Solek pomaga przy pierwszym rywalu.
+function pairTurn() {
+  const b=battle;
+  const hit=(a,d,who)=>{
+    if(!a.hp || !d.hp) return;
+    const move=movesOf(a).map(k=>MOVES[k]).filter(m=>!m.status && m.power).sort((x,y)=>y.power-x.power)[0];
+    const power=move ? move.power : 35;
+    const mult=move ? effectiveness(move.type,CREATURES[d.id].type) : 1;
+    const value=Math.max(1,Math.floor(((2*a.level/5+2)*power*statsOf(a).atk/statsOf(d).def/50+2)*mult));
+    d.hp=Math.max(0,d.hp-value);
+    if(d===b.me || d===b.foe) {
+      say(who+' pomaga! '+CREATURES[d.id].name+' traci '+value+' HP.');
+      const side=d===b.me?'me':'foe';
+      push({hp:side,to:d.hp});
+      if(!d.hp) push({faint:side});
+      else checkBerry(side);
+    }
+    if(d===b.other && d.hp===0) say('Leo: Teraz pomogę Tobie!');
+    if(!d.hp) say(CREATURES[d.id].name+' nie ma już siły!');
+  };
+  if(b.partner.hp && b.other && b.other.hp) {
+    hit(b.partner,b.other,'Leo');
+    hit(b.other,b.partner,'Strażnik');
+  } else if(b.partner.hp) hit(b.partner,b.foe,'Leo');
+  else if(b.other && b.other.hp) hit(b.other,b.me,'Strażnik');
+  return !b.foe.hp?'foe':!b.me.hp?'me':null;
+}
 function afterFaint(side) {
+  if(!side && battle.duo) side=pairTurn();
   if (side === 'foe') return foeFainted();
   if (side === 'me') return meFainted();
 }
@@ -6483,8 +6716,9 @@ function foeFainted() {
     others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
-  if (next) {
+  if (next && next.hp>0) {
     b.foeIndex++;
+    if (b.duo) { b.other=null; say('Został drugi strażnik!'); }
     b.foe = next; b.used = new Set([b.me]); b.stages.foe = freshStages(); state.seen[next.id] = true;
     sendFoe(next, SEND.lead);
     return;
@@ -6513,12 +6747,24 @@ function addCaught(mon) {
   if (state.team.length < 6) { state.team.push(mon); return `${name} dołącza do Twojej drużyny!`; }
   state.box.push(mon); return `Drużyna jest pełna, więc ${name} trafia do Skrzynki Solków. Zabierzesz go w Domu Uzdrowiciela.`;
 }
-function useItem(id) {
+function catchChance(b,it) {
+  if(it.ball==='zlota') return 1;
+  const st = statsOf(b.foe), sp = CREATURES[b.foe.id];
+  const night = ['noc', 'grota'].includes(b.theme);
+  const mult = typeof it.ball === 'number' ? it.ball
+    : it.ball === 'szybka' ? (b.turn === 0 ? 4 : 1)
+    : it.ball === 'nocna' ? (night ? 3 : 1)
+    : it.ball === 'morska' ? (['Wodny', 'Owadzi'].includes(sp.type) ? 3 : 1) : 1;
+  const lvl = sp.legend ? 1 : Math.max(0.35, Math.min(1, 1 - (b.foe.level - 8) / 55));   // wyższy poziom = trudniej złapać
+  const chance = Math.min(0.98, (0.3 + 0.65 * (1 - b.foe.hp / st.maxHp)) * sp.rate * lvl * mult * (b.foe.cond ? (['sleep', 'freeze'].includes(b.foe.cond.kind) ? 1.5 : 1.2) : 1));
+  return chance;
+}
+function useItem(id,target) {
   const b = battle; b.menu = null;
   const it = ITEMS[id];
   if (!state.bag[id]) return say(`Nie masz już: ${it.name}.`);
   if (it.levelUp) return say(`${it.name} najlepiej smakuje w spokoju. Daj ją Solkowi po walce, w Plecaku.`);
-  if (it.keyItem) return say('Tego nie używa się w walce.');
+  if (id==='aromat' || it.keyItem) return say('Tego nie używa się w walce.');
   if (it.tm) return say('Zwoje czyta się w spokoju, po walce. Otwórz je w Plecaku.');
   if (it.hold) return say('Przedmioty do noszenia daje się Solkom po walce, w Plecaku.');
   if (it.boost) {
@@ -6548,8 +6794,9 @@ function useItem(id) {
     return foeTurn();
   }
   if (it.revive) {
-    const m = state.team.find(x => x.hp === 0);
+    const m = target || state.team.find(x => x.hp === 0);
     if (!m) return say('Żaden Solek nie jest zmęczony. Odżywka się jeszcze przyda!');
+    if (!target) { b.menu='bag'; openTeam('battle',false,id); team.sel=state.team.indexOf(m); return; }
     state.bag[id]--;
     m.hp = Math.floor(statsOf(m).maxHp / 2); delete m.cond;
     say(`${CREATURES[m.id].name} zjada Odżywkę i znowu ma siłę!`);
@@ -6558,22 +6805,15 @@ function useItem(id) {
   if (it.ball) {
     if (!b.wild) return say('Nie można łapać Solków, które mają już trenera!');
     state.bag[id]--;
-    const st = statsOf(b.foe), sp = CREATURES[b.foe.id];
-    const night = ['noc', 'grota'].includes(b.theme);
-    const mult = typeof it.ball === 'number' ? it.ball
-      : it.ball === 'szybka' ? (b.turn === 0 ? 4 : 1)
-      : it.ball === 'nocna' ? (night ? 3 : 1)
-      : it.ball === 'morska' ? (['Wodny', 'Owadzi'].includes(sp.type) ? 3 : 1) : 1;
-    const lvl = sp.legend ? 1 : Math.max(0.35, Math.min(1, 1 - (b.foe.level - 8) / 55));   // wyższy poziom = trudniej złapać
-    const chance = Math.min(0.98, (0.3 + 0.65 * (1 - b.foe.hp / st.maxHp)) * sp.rate * lvl * mult * (b.foe.cond ? (['sleep', 'freeze'].includes(b.foe.cond.kind) ? 1.5 : 1.2) : 1));
+    const sp=CREATURES[b.foe.id], chance=catchChance(b,it);
     const ok = it.ball === 'zlota' || Math.random() < chance;
-    b.turn = (b.turn || 0) + 1;
+    if (ok) b.turn++;
     const name = sp.name;
     say(`Rzucasz: ${it.name}!`);
     push({ ball: ok ? 3 : 1 + Math.floor(Math.random() * 2), caught: ok, kind: id });
     if (!ok) { say(`Och nie! ${name} wyskakuje z Solkuli!`); return foeTurn(); }
     say(`Hurra! ${name} jest złapany!`);
-    if (it.healCaught) { b.foe.hp = st.maxHp; say(`Kwiatowa Solkula leczy: ${name} jest w pełni sił!`); }
+    if (it.healCaught) { b.foe.hp = statsOf(b.foe).maxHp; say(`Kwiatowa Solkula leczy: ${name} jest w pełni sił!`); }
     if (!state.caught[b.foe.id]) say(`${name} zostaje zapisany w Albumie!`);
     say(addCaught(b.foe));
     push({ end: 'caught' });
@@ -6633,6 +6873,8 @@ function bagStartSel(b) {
 }
 
 function updateBattle(dt) {
+  const textDelta=dt*textSpeed();
+  if(state.fastBattle) dt*=2;
   const b = battle;
   b.intro = Math.min(1, b.intro + dt * 1.5);
   if (!b.cur) {
@@ -6642,7 +6884,7 @@ function updateBattle(dt) {
   }
   const it = b.cur;
   it.t += dt;
-  if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + dt * 55); return; }
+  if (it.say !== undefined) { it.shown = Math.min(it.say.length, it.shown + textDelta); return; }
   if (it.fn) { it.fn(); b.cur = null; return; }
   if (it.send) {
     const t = it.t - it.lead;
@@ -6671,6 +6913,7 @@ function updateBattle(dt) {
   if (it.end !== undefined) {
     const onEnd = b.onEnd, res = it.end;
     state.team.forEach(m => { delete m.cond; });   // stany mijają po walce
+    if(b.wild) quietSteps=4;
     battle = null; mode = 'world'; save();
     // po walce: ewolucje, potem dalszy ciąg historii
     runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); }));
@@ -6797,6 +7040,15 @@ function renderBattle(time) {
   if (!b.wild && b.foeOut) {   // ile Solków zostało trenerowi
     b.foes.forEach((f, i) => circle(ctx, 30 + i * 12 - slide, 72, 4, f.hp > 0 ? '#e8761a' : '#9a9080'));
   }
+  if(b.duo && b.foeOut) {
+    for(const [m,x,y,label] of [[b.partner,12,175,'Leo'],[b.other,408,51,'Klub']]) {
+      if(!m || !m.hp) continue;
+      box(x,y,60,78,8,'#fffaf0','#705130');
+      text(label,x+30,y+3,'bold 11px','#52361e','center');
+      ctx.drawImage(CREATURES[m.id].img,x+6,y+16,48,48);
+      hpBar(x+6,y+65,48,6,m.hp/statsOf(m).maxHp);
+    }
+  }
   const by = SCREEN_H - 84;
   box(8, by, SCREEN_W - 16, 76, 10, '#fffaf0', '#3a2a1a');
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#2a1f14'; ctx.textBaseline = 'top';
@@ -6827,7 +7079,9 @@ function renderBattle(time) {
       text(`×${state.bag[k] || 0}`, px + 220, y + 13, 'bold 14px', '#2a1f14', 'right', 'middle');
     });
     if (ownedItems()[b.sel]) text(ITEMS[ownedItems()[b.sel]].desc, 24, by + 16, 'bold 14px', '#2a1f14');
-    text('Enter – użyj · Esc – wróć', 24, by + 50, '12px', '#7a6a55');
+    const it=ITEMS[ownedItems()[b.sel]];
+    const chance=b.wild && it && it.ball ? '  ·  Szansa: '+Math.round(catchChance(b,it)*100)+'%' : '';
+    text('Enter – użyj · Esc – wróć'+chance, 24, by + 50, '12px', '#7a6a55');
   } else if (b.menu === 'moves') {
     const moves = movesOf(b.me).map(id => MOVES[id]);
     drawGrid(moves.map(mv => ({ t: mv.name, c: TYPE_COLORS[mv.type] })), b.sel, 18, by + 6, 300);
@@ -6889,7 +7143,7 @@ function runEvolutions(list, done) {
   openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55); return; }
+  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
   if (!evo) return;
   evo.t += dt;
   if (evo.phase === 1 && evo.t > 3.2) {
@@ -7189,8 +7443,7 @@ function drawMoveAnim(f) {
 // =====================================================================
 const menu = { sel: 0 };
 const MENU_ITEMS = () => ['Drużyna', 'Plecak', 'Album Solków', 'Odznaki', 'Tabela żywiołów',
-  `Wspólne doświadczenie: ${state.expShare ? 'WŁ.' : 'WYŁ.'}`, 
-  `Muzyka: ${sound.music ? 'WŁ.' : 'WYŁ.'}`, `Dźwięki: ${sound.sfx ? 'WŁ.' : 'WYŁ.'}`, 'Zmień zapis', 'Nowa gra', 'Zamknij'];
+  'Dziennik przygód', 'Mapa Solarii', 'Ustawienia', 'Zmień zapis', 'Nowa gra', 'Zamknij'];
 function openMenu() { mode = 'menu'; }
 function panelTitle(t, x, y) { text(t, x, y, 'bold 18px', '#7a2e10'); }
 function footer(t) { text(t, 38, SCREEN_H - 34, '12px', '#7a6a55'); }
@@ -7205,18 +7458,15 @@ MODE_KEYS.menu = e => {
     case 0:
       if (!state.team.length) return openDialog(['Nie masz jeszcze żadnego Solka. Odwiedź profesor Florestę!']);
       return openTeam('world');
-    case 1: bag.sel = 0; mode = 'bag'; return;
-    case 2: album.sel = 0; album.top = 0; mode = 'album'; return;
+    case 1: bag.category = bag.sel = 0; mode = 'bag'; return;
+    case 2: resetAlbum(); mode = 'album'; return;
     case 3: mode = 'badges'; return;
     case 4: mode = 'types'; return;
-    case 5:
-      state.expShare = !state.expShare; save();
-      return openDialog(state.expShare
-        ? ['Wspólne doświadczenie jest WŁĄCZONE.', 'Solki, które nie walczyły, też dostają punkty doświadczenia. Im niższy poziom, tym więcej!']
-        : ['Wspólne doświadczenie jest WYŁĄCZONE.', 'Punkty dostają tylko Solki, które walczyły.']);
-    case 6: return toggleSound('music');
-    case 7: toggleSound('sfx'); return sfx('ok');
+    case 5: return openJournal('menu');
+    case 6: return showMap('menu');
+    case 7: settingIndex=0; mode='settings'; return;
     case 8:
+      if(saveError) return openDialog(['Postęp nie został zapisany. Pobierz kopię w Ustawieniach przed zmianą zapisu.']);
       return openDialog([`Teraz grasz na zapisie: ${saveName}. Gra zapisuje się sama.`, 'Wrócić do ekranu wyboru zapisu?'], {
         choice: ['Nie', 'Tak, zmień zapis'], sel: 0,
         onChoice: i => { if (i === 1) { save(); resetting = true; location.reload(); } } });
@@ -7353,6 +7603,10 @@ MODE_KEYS.team = e => {
   if (!isOk(e) || e.repeat) return;
   const m = state.team[team.sel];
   if (team.from === 'battle') {
+    if (team.use) {
+      if (m.hp) { team.msg = 'Wybierz zmęczonego Solka (0 HP).'; return; }
+      mode='battle'; return useItem(team.use,m);
+    }
     if (m !== battle.me) {
       if (m.hp > 0) { const forced = team.force; mode = 'battle'; battle.menu = null; switchTo(m, forced); }
       else team.msg = `${CREATURES[m.id].name} jest zmęczony i nie może walczyć.`;
@@ -7425,7 +7679,7 @@ function renderTeam(time) {
     }
   }
   if (team.msg) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
-  footer(team.from === 'battle'
+  footer(team.from === 'battle' && team.use ? 'Odżywka · Enter wybierz Solka z 0 HP · Esc wróć' : team.from === 'battle'
     ? (team.force ? 'Wybierz Solka, który walczy dalej (Enter)' : 'Enter – wyślij do walki · Esc – wróć')
     : team.special ? 'Enter – wybierz Solka · Esc – wyjdź'
     : team.from === 'bag' ? (team.tm ? 'Enter – naucz · Esc – wróć do plecaka' : 'Enter – użyj · Esc – wróć do plecaka')
@@ -7476,15 +7730,32 @@ function drawStatsCard(m) {
 // =====================================================================
 //  PLECAK
 // =====================================================================
-const bag = { sel: 0 };
+const bag = { sel: 0, category:0 };
+const bagTabs=['Wszystko','Solkule','Leczenie','Jagody','Zwoje','Do noszenia','Przygoda'];
+function bagItems() {
+  return ownedItems().filter(id=>{
+    const it=ITEMS[id];
+    return !bag.category || bag.category === (it.ball?1:it.keyItem?6:it.berry?3:it.tm?4:it.hold?5:2);
+  });
+}
 MODE_KEYS.bag = e => {
   if (dialog) return dialogKey(e);
-  bag.sel = listNav(e, bag.sel, ownedItems().length);
+  const d=KEY_DIR[e.code];
+  if (d==='left'||d==='right') {
+    do { bag.category=(bag.category+(d==='left'?-1:1)+bagTabs.length)%bagTabs.length; }
+    while(bag.category && !bagItems().length);
+    bag.sel=bag.top=0;
+  }
+  bag.sel = Math.max(0, Math.min(bagItems().length-1,listNav(e, bag.sel, bagItems().length)));
   if (isBack(e) || e.code === 'KeyM') { mode = 'menu'; return; }
   if (!isOk(e) || e.repeat) return;
-  const id = ownedItems()[bag.sel], it = ITEMS[id];
+  const id = bagItems()[bag.sel], it = ITEMS[id];
   if (!id) return;
   if (!state.bag[id]) return openDialog([`Nie masz jeszcze: ${it.name}. Kupisz w sklepie!`]);
+  if (id==='aromat') {
+    state.bag[id]--; state.repelUntil=Math.max(state.steps||0,state.repelUntil||0)+100; save();
+    return openDialog(['Zapach cytrusów odstrasza słabsze dzikie Solki przez 100 kroków.']);
+  }
   if (it.ball) return openDialog(['Solkule rzucasz w czasie walki z dzikim Solkiem.', 'Najłatwiej złapać zmęczonego Solka!']);
   if (!state.team.length) return openDialog(['Nie masz jeszcze żadnego Solka.']);
   const holdIt = () => { openTeam('bag', false, id); team.hold = true; };
@@ -7502,13 +7773,13 @@ function renderBag(time) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
-  panelTitle('Plecak', 38, 26);
+  panelTitle('Plecak  ‹ '+bagTabs[bag.category]+' ›', 38, 26);
   text(`${state.money} monet`, SCREEN_W - 38, 30, 'bold 14px', '#b07a10', 'right');
-  bag.sel = Math.max(0, Math.min(bag.sel, ownedItems().length - 1));
+  bag.sel = Math.max(0, Math.min(bag.sel, bagItems().length - 1));
   bag.top = scrollTop(bag.sel, bag.top || 0, BAG_ROWS);
   if (bag.top > 0) text('▲', SCREEN_W / 2, 48, 'bold 10px', '#c0501f', 'center');
-  if (bag.top + BAG_ROWS < ownedItems().length) text('▼', SCREEN_W / 2, 284, 'bold 10px', '#c0501f', 'center');
-  ownedItems().slice(bag.top, bag.top + BAG_ROWS).forEach((k, r) => {
+  if (bag.top + BAG_ROWS < bagItems().length) text('▼', SCREEN_W / 2, 284, 'bold 10px', '#c0501f', 'center');
+  bagItems().slice(bag.top, bag.top + BAG_ROWS).forEach((k, r) => {
     const i = bag.top + r, y = 60 + r * 37, sel = i === bag.sel;
     box(36, y, SCREEN_W - 72, 32, 8, sel ? '#ffe6c7' : '#f4ecdc', sel ? '#c0501f' : null);
     if (ITEMS[k].ball) drawBall(40, y + 2, k); else drawItemIcon(k, 56, y + 16);
@@ -7516,9 +7787,13 @@ function renderBag(time) {
     text(`×${state.bag[k] || 0}`, SCREEN_W - 52, y + 16, 'bold 15px', '#2a1f14', 'right', 'middle');
   });
   box(36, 284, SCREEN_W - 72, 28, 8, '#f1ead8');
-  if (!ownedItems().length) text('Plecak jest pusty. Kup coś w sklepie albo zerwij jagody!', 46, 80, 'bold 14px', '#7a6a55');
-  else text(ITEMS[ownedItems()[bag.sel]].desc, 46, 298, 'bold 13px', '#5a4a38', 'left', 'middle');
-  footer('Enter – użyj · Esc – wróć');
+  if (!bagItems().length) text(bag.category?'Tu już nic nie ma. Zmień kategorię strzałkami.':'Plecak jest pusty. Kup coś w sklepie albo zerwij jagody!', 46, 80, 'bold 14px', '#7a6a55');
+  else {
+    ctx.font='12px '+FONT;
+    const desc=wrap(ITEMS[bagItems()[bag.sel]].desc,388);
+    desc.slice(0,2).forEach((line,i)=>text(line,46,desc.length===1?292:285+i*13,'12px','#5a4a38'));
+  }
+  footer('← → kategoria · Enter użyj · Esc wróć');
   if (dialog) drawDialog(time);
 }
 function itemIconName(k) {
@@ -7535,41 +7810,32 @@ function drawItemIcon(k, x, y) { spr(ctx, 'icon_' + itemIconName(k), Math.round(
 // =====================================================================
 //  ALBUM SOLKÓW (150)
 // =====================================================================
-const album = { sel: 0, top: 0 };
-const ALBUM_ROWS = 12;
-MODE_KEYS.album = e => {
-  const d = KEY_DIR[e.code];
-  if (d === 'up' || d === 'down') album.sel = listNav(e, album.sel, DEX.length);
-  if (d === 'left') album.sel = Math.max(0, album.sel - ALBUM_ROWS);
-  if (d === 'right') album.sel = Math.min(DEX.length - 1, album.sel + ALBUM_ROWS);
-  if (album.sel < album.top) album.top = album.sel;
-  if (album.sel >= album.top + ALBUM_ROWS) album.top = album.sel - ALBUM_ROWS + 1;
-  if (isBack(e) || e.code === 'KeyM' || isOk(e)) mode = 'menu';
-};
 function renderAlbum() {
+  if (album.detail) return renderDexDetail();
+  const ids = album.ids;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
   panelTitle('Album Solków', 38, 24);
   text(`Widziane: ${Object.keys(state.seen).length} · Złapane: ${Object.keys(state.caught).length} / ${DEX.length}`, SCREEN_W - 38, 28, 'bold 12px', '#5a4a38', 'right');
   for (let r = 0; r < ALBUM_ROWS; r++) {
-    const i = album.top + r; if (i >= DEX.length) break;
-    const id = DEX[i], y = 50 + r * 21, sel = i === album.sel;
+    const i = album.top + r; if (i >= ids.length) break;
+    const id = ids[i], y = 50 + r * 21, sel = i === album.sel;
     if (sel) box(34, y, 196, 20, 5, '#ffe6c7', '#c0501f');
     const seen = state.seen[id], caught = state.caught[id];
-    text(String(i + 1).padStart(3, '0'), 42, y + 10, 'bold 12px', '#9a8a70', 'left', 'middle');
+    text(String(DEX.indexOf(id)+1).padStart(3, '0'), 42, y + 10, 'bold 12px', '#9a8a70', 'left', 'middle');
     if (caught) circle(ctx, 78, y + 10, 4, '#e8761a');
     text(seen ? CREATURES[id].name : '? ? ?', 88, y + 10, 'bold 13px', seen ? '#2a1f14' : '#b0a690', 'left', 'middle');
   }
   // przewijanie
   ctx.fillStyle = '#e8e0cc'; ctx.fillRect(234, 50, 4, ALBUM_ROWS * 21);
-  ctx.fillStyle = '#c0501f'; ctx.fillRect(234, 50 + (album.top / DEX.length) * ALBUM_ROWS * 21, 4, Math.max(8, ALBUM_ROWS / DEX.length * ALBUM_ROWS * 21));
-  const id = DEX[album.sel], c = CREATURES[id], seen = state.seen[id], caught = state.caught[id];
+  ctx.fillStyle = '#c0501f'; ctx.fillRect(234, 50 + (album.top / ids.length) * ALBUM_ROWS * 21, 4, Math.max(8, ALBUM_ROWS / ids.length * ALBUM_ROWS * 21));
+  const id = ids[album.sel], c = CREATURES[id], seen = state.seen[id], caught = state.caught[id];
   const px = 250;
   box(px, 48, 196, 128, 10, '#f1ead8');
   if (seen) ctx.drawImage(c.img, px + 42, 50, 112, 112);
   else text('?', px + 98, 112, 'bold 60px', '#c8bea8', 'center', 'middle');
-  text(`Nr ${album.sel + 1}`, px, 184, 'bold 12px', '#9a8a70');
+  text(`Nr ${DEX.indexOf(id)+1}`, px, 184, 'bold 12px', '#9a8a70');
   if (seen) {
     text(c.name, px, 198, 'bold 16px', '#2a1f14');
     text(caught ? 'Złapany' : 'Widziany', px + 196, 198, 'bold 11px', caught ? '#e8761a' : '#7a8aa0', 'right');
@@ -7578,7 +7844,7 @@ function renderAlbum() {
     if (caught) wrap(c.desc, 196).slice(0, 4).forEach((ln, i) => ctx.fillText(ln, px, 242 + i * 15));
     else wrap('Widziany w walce. Złap go, żeby przeczytać więcej!', 196).forEach((ln, i) => ctx.fillText(ln, px, 242 + i * 15));
   } else text('Jeszcze go nie spotkałaś.', px, 200, '13px', '#7a6a55');
-  footer('↑ ↓ – przewijaj · ← → – szybko · Esc – wróć');
+  footer('← → filtr: '+album.filterName+' · Enter szczegóły · Esc wróć');
 }
 
 // =====================================================================
@@ -7704,12 +7970,21 @@ function renderShop() {
 //  SKRZYNKA SOLKÓW (w Domu Uzdrowiciela)
 // =====================================================================
 const boxUi = { col: 0, sel: [0, 0], top: 0, msg: null };
-function openBox() { Object.assign(boxUi, { col: 0, sel: [0, 0], top: 0, msg: 'Enter przenosi Solka. ← → zmienia kolumnę.' }); mode = 'box'; }
+function openBox() { Object.assign(boxUi, { col: 0, sel: [0, 0], top: 0, sort:0,query:'',wasRight:false,msg:'W prawej kolumnie naciśnij →, aby zmienić sortowanie.' }); mode = 'box'; }
 MODE_KEYS.box = e => {
   const d = KEY_DIR[e.code];
   if (d === 'left') boxUi.col = 0;
   if (d === 'right') boxUi.col = 1;
-  const list = boxUi.col ? state.box : state.team;
+  if (e.code==='KeyM') {
+    const q=prompt('Szukaj w Skrzynce po nazwie lub żywiole. Puste pole pokaże wszystko.',boxUi.query);
+    if(q!==null) { boxUi.query=q.trim().toLocaleLowerCase('pl'); boxUi.col=1; boxUi.sel[1]=boxUi.top=0; }
+    return;
+  }
+  if (d==='right' && boxUi.col===1 && boxUi.wasRight && !e.repeat) {
+    boxUi.sort=(boxUi.sort+1)%3; boxUi.sel[1]=boxUi.top=0;
+  }
+  boxUi.wasRight=boxUi.col===1;
+  const list = boxUi.col ? boxList() : state.team;
   boxUi.sel[boxUi.col] = Math.min(Math.max(0, list.length - 1), listNav(e, boxUi.sel[boxUi.col], list.length));
   if (boxUi.sel[1] < boxUi.top) boxUi.top = boxUi.sel[1];
   if (boxUi.sel[1] >= boxUi.top + 6) boxUi.top = boxUi.sel[1] - 5;
@@ -7722,13 +7997,19 @@ MODE_KEYS.box = e => {
     boxUi.msg = `${CREATURES[m.id].name} idzie odpocząć do skrzynki.`;
   } else {
     if (state.team.length >= 6) { boxUi.msg = 'Drużyna jest pełna (6 Solków). Najpierw odłóż kogoś.'; return; }
-    state.box.splice(i, 1); m.hp = statsOf(m).maxHp; state.team.push(m);
+    state.box.splice(state.box.indexOf(m), 1); m.hp = statsOf(m).maxHp; state.team.push(m);
     boxUi.msg = `${CREATURES[m.id].name} dołącza do drużyny!`;
   }
   boxUi.sel[0] = Math.min(boxUi.sel[0], Math.max(0, state.team.length - 1));
-  boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, state.box.length - 1));
+  boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, boxList().length - 1));
   save();
 };
+function boxList() {
+  const list=state.box.filter(m=>(CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
+  if(boxUi.sort===1) list.sort((a,b)=>CREATURES[a.id].name.localeCompare(CREATURES[b.id].name,'pl'));
+  if(boxUi.sort===2) list.sort((a,b)=>b.level-a.level);
+  return list;
+}
 function renderBox() {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
@@ -7748,9 +8029,9 @@ function renderBox() {
     }
   };
   col(`Drużyna (${state.team.length}/6)`, state.team, 36, 0, 0);
-  col(`W skrzynce (${state.box.length})`, state.box, 248, 1, boxUi.top);
+  col((boxUi.query?'Wyniki':'Skrzynka')+' ('+boxList().length+') · '+['kolejność','A–Z','poziom'][boxUi.sort], boxList(), 248, 1, boxUi.top);
   if (boxUi.msg) { box(36, SCREEN_H - 64, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(boxUi.msg, 46, SCREEN_H - 51, 'bold 12px', '#5a3a10', 'left', 'middle'); }
-  text('Enter – przenieś · ← → – kolumna · Esc – wyjdź', 38, SCREEN_H - 32, '11px', '#7a6a55');
+  text('Enter przenieś · ← → kolumna / sortuj · M (Menu) szukaj · Esc wyjdź', 38, SCREEN_H - 32, '11px', '#7a6a55');
 }
 
 // =====================================================================
@@ -7906,7 +8187,10 @@ function openWorldMap(from) {
   mode = 'mapa';
 }
 MODE_KEYS.mapa = e => {
-  if (isBack(e) || isOk(e) || e.code === 'KeyM') { mode = wmapUi.from; return; }
+  if (dialog && isBack(e)) {dialog=null; return;}
+  if (dialog) return dialogKey(e);
+  if (isOk(e) && !e.repeat) return travel();
+  if (isBack(e) || e.code === 'KeyP' || e.code === 'KeyM') { mode = wmapUi.from; return; }
   const d = KEY_DIR[e.code]; if (!d) return;
   const [vx, vy] = DV[d], here = WMAP.nodes[wmapUi.sel].pos;
   let best = null, bestS = Infinity;
@@ -7974,6 +8258,12 @@ function renderWorldMap(t) {
       ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   });
+  const goal=W.nodes[storyGoal()[0]];
+  if(goal) {
+    const [gx,gy]=wmPx(goal.pos);
+    text('★',gx-10,gy-14,'bold 17px','#af490b','center','middle');
+    text('★  Cel: '+goal.name,323,12,'bold 11px','#924510','right');
+  }
   // Jesteś tutaj: czerwona pinezka
   if (here && W.nodes[here]) {
     const [x, y] = wmPx(W.nodes[here].pos), b = Math.abs(Math.sin(t * 4)) * 3;
@@ -8000,10 +8290,41 @@ function renderWorldMap(t) {
       const g = s.ci > 1 && CITIES[s.ci].gym;
       if (g) info += state.badges.includes(state_badgeIndex(s.ci)) ? ` Arena: ${g.badge} ✓` : ` Arena: ${g.type.toLowerCase()} – ${g.leader}.`;
     } else info = `${s.kind === 'side' ? 'Boczna ścieżka. ' : ''}Dzikie Solki: poziom ${s.lv[0]}–${s.lv[1]}.`;
+    if (seen && s.kind!=='city') {
+      const ids=habitat(s.id);
+      if(ids.length) info += '  ·  Widziane '+ids.filter(id=>state.seen[id]).length+'/'+ids.length;
+    } else if (seen && s.kind==='city') info += state.badges.length>=2?'  ·  Enter: podróż':'  ·  Podróż od 2 odznak';
     text(info, 26, 317, '10px', '#5a4a3a');
   }
   text(here === wmapUi.sel ? 'Jesteś tutaj' : '← ↑ → ↓ wybór · Esc zamknij', SCREEN_W - 26, 299, here === wmapUi.sel ? 'bold 10px' : '9px', here === wmapUi.sel ? '#d8302a' : '#9a8a75', 'right');
+  if(dialog) drawDialog(t);
 }
+function showMap(from) {
+  if (!state.bag.mapa) return openDialog(['Zanieś paczkę kartografce Almie w Alcantarze, żeby otrzymać mapę. Mapy wiszą też w Domach Uzdrowiciela.']);
+  openWorldMap(from);
+}
+function travel() {
+  const n=WMAP.nodes[wmapUi.sel];
+  if (!n || n.kind!=='city' || !state.visited[n.id]) return openDialog(['Możesz podróżować do odwiedzonych miast.']);
+  if(state.badges.length<2) return openDialog(['Podróże odblokujesz po zdobyciu drugiej odznaki.']);
+  if(cur.id.endsWith('_turniej')) return openDialog(['Najpierw wyjdź z Turnieju.']);
+  openDialog(['Wyruszyć do miasta '+n.name+'?'],{choice:['Tak','Nie'],onChoice:i=>{
+    if(i) return;
+    mode='world'; held.length=0;
+    if(n.ci===1) teleport('town',4,6,'down');
+    else teleport(n.id+'_heal',7,9,'up');
+  }});
+}
+document.getElementById('game').addEventListener('pointerdown',e=>{
+  if(mode!=='mapa'||dialog||!WMAP) return;
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=(e.clientX-r.left)*SCREEN_W/r.width, y=(e.clientY-r.top)*SCREEN_H/r.height;
+  let best=19;
+  for(const n of WMAP.list) {
+    const [nx,ny]=wmPx(n.pos), dist=Math.hypot(nx-x,ny-y);
+    if(dist<best) { best=dist; wmapUi.sel=n.id; }
+  }
+});
 // mała mapa w ramce na ścianie (rysowana na kafelku ściany)
 function drawWallMap(g) {
   rect(g, 5, 7, 22, 18, '#7a4a22'); rect(g, 7, 9, 18, 14, '#f6ecd2');
@@ -8028,7 +8349,7 @@ MODE_KEYS.title = e => {
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       const name = title.name.trim() || `Zapis ${title.sel + 1}`;
       if (title.rename && s) {   // tylko zmiana imienia istniejącego zapisu
-        s.name = name; try { localStorage.setItem(slotKey(title.sel), JSON.stringify(s)); } catch (err) {}
+        s.name = name; try { localStorage.setItem(slotKey(title.sel), JSON.stringify(s)); } catch (err) { alert("Nie udało się zmienić imienia."); }
         refreshSlots(); title.step = 'list'; return;
       }
       startSlot(title.sel, name); return;
@@ -8041,7 +8362,7 @@ MODE_KEYS.title = e => {
     if (d === 'up' || d === 'down') title.confirm = 1 - title.confirm;
     if (isBack(e)) title.step = 'list';
     if (isOk(e) && !e.repeat) {
-      if (title.confirm === 1) { try { localStorage.removeItem(slotKey(title.sel)); } catch (err) {} refreshSlots(); }
+      if (title.confirm === 1) { try { localStorage.removeItem(slotKey(title.sel)); } catch (err) { alert("Nie udało się usunąć zapisu."); } refreshSlots(); }
       title.step = 'list';
     }
     return;
@@ -8078,8 +8399,8 @@ function renderTitle(time) {
     text(`Odznaki: ${(st.badges || []).length}/8`, x + w - 12, y + 13, 'bold 12px', '#b07a10', 'right', 'middle');
     text(`Album: ${Object.keys(st.caught || {}).length}/150`, x + w - 12, y + 29, '11px', '#5a4a38', 'right', 'middle');
   });
-  text('↑ ↓ wybierz · Enter graj · R zmień imię · Delete lub X usuń', SCREEN_W / 2, SCREEN_H - 34, 'bold 12px', '#2a4a1a', 'center');
-  text('E eksportuj zapis do pliku · I importuj zapis z pliku', SCREEN_W / 2, SCREEN_H - 17, 'bold 12px', '#2a4a1a', 'center');
+  text(touchLayout() ? '↑ ↓  Wybierz miejsce i naciśnij OK, żeby zagrać.' : '↑ ↓ wybierz · Enter graj · R zmień imię · Delete lub X usuń', SCREEN_W / 2, SCREEN_H - 34, 'bold 12px', '#2a4a1a', 'center');
+  text(touchLayout() ? 'Eksport zachowuje kopię. Import wczytuje ją na tym urządzeniu.' : 'E eksportuj zapis do pliku · I importuj zapis z pliku', SCREEN_W / 2, SCREEN_H - 17, 'bold 12px', '#2a4a1a', 'center');
   if (title.step === 'name') {
     ctx.fillStyle = 'rgba(20,30,45,.5)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
     box(60, 110, SCREEN_W - 120, 120, 12, '#fffaf0', '#c0501f');
@@ -8119,7 +8440,7 @@ function saveIOPanel(titleTxt, infoTxt) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(20,30,45,.65);display:flex;align-items:center;justify-content:center;z-index:50';
   const box = document.createElement('div');
-  box.style.cssText = 'background:#fffaf0;color:#2a1f14;border:3px solid #c0501f;border-radius:14px;padding:18px 20px;width:min(92vw,560px);font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  box.style.cssText = 'background:#fffaf0;color:#2a1f14;border:3px solid #c0501f;border-radius:14px;padding:18px 20px;max-height:90dvh;overflow:auto;box-sizing:border-box;width:min(92vw,560px);font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.5)';
   box.innerHTML = '<div style="font-weight:bold;font-size:20px;color:#7a2e10;margin-bottom:6px"></div><div style="font-size:14px;margin-bottom:10px;line-height:1.4"></div>';
   box.children[0].textContent = titleTxt; box.children[1].textContent = infoTxt;
   const ta = document.createElement('textarea');
@@ -8148,8 +8469,8 @@ function saveFileName(s, i) {
   return `solaria-${n}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
 }
 
-function openSaveExport(i) {
-  const s = readSlot(i); if (!s) return;
+function openSaveExport(i, s = readSlot(i)) {
+  if (!s) return;
   const json = JSON.stringify({ gra: SAVE_FILE_TAG, wersja: 1, zapisano: new Date().toISOString(), zapis: s });
   const p = saveIOPanel(`Eksport zapisu: ${s.name || 'Zapis ' + (i + 1)}`,
     'Pobierz plik z zapisem. Jeśli pobieranie nie działa, skopiuj cały kod z pola poniżej i zachowaj go, na przykład w notatkach.');
@@ -8381,6 +8702,12 @@ function updateMusic() {
 // =====================================================================
 const seq = (d, t, notes, step, dur, vol, o) => notes.forEach((n, i) => tone(d, hz(n), t + i * step, dur, vol, o));
 const SFX = {
+  fragment: (d,t) => seq(d,t,[69,74,76],0.36,0.82,0.105,{type:'sine',a:0.045}),
+  kolysanka: (d,t) => {
+    SFX.fragment(d,t);
+    tone(d,hz(74),t+1.23,1.8,0.13,{type:'sine',a:0.08});
+    tone(d,hz(62),t+1.23,1.8,0.065,{type:'triangle',a:0.1});
+  },
   move:  (d, t) => tone(d, 520, t, 0.05, 0.05, { type: 'sine', a: 0.005 }),
   ok:    (d, t) => seq(d, t, [72, 76], 0.05, 0.11, 0.07, { type: 'sine' }),
   back:  (d, t) => seq(d, t, [72, 67], 0.05, 0.1, 0.06, { type: 'sine' }),
@@ -8428,7 +8755,7 @@ const TYPE_SFX = {
 function sfx(name, delay = 0) {
   if (!AU || !sound.sfx || AU.ctx.state !== 'running' || !SFX[name]) return;
   SFX[name](AU.sfx, AU.ctx.currentTime + 0.005 + delay);
-  if (sound.music && ['win', 'badge', 'caught', 'evolved', 'healMachine'].includes(name)) {   // muzyka ustępuje fanfarom
+  if (sound.music && ['win', 'badge', 'caught', 'evolved', 'healMachine', 'fragment', 'kolysanka'].includes(name)) {   // muzyka ustępuje fanfarom
     const g = AU.music.gain, t = AU.ctx.currentTime + delay;
     g.setTargetAtTime(VOL.music * 0.35, t, 0.08); g.setTargetAtTime(VOL.music, t + 1.6, 0.4);
   }
@@ -8467,20 +8794,255 @@ addEventListener('keydown', e => {
   else if (isOk(e)) sfx('ok');
   else sfx('back');
 });
+// Sterowanie dotykowe używa tych samych akcji co klawiatura.
+const padMedia = matchMedia('(any-pointer:coarse), (max-width:760px)');
+const touchLayout = () => padMedia.matches;
+const padKeys = [...document.querySelectorAll('#controls .keys button')];
+const activePointers = new Map();
+const padEvent = (code, down, repeat = false) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
+  {code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code, repeat, cancelable:true}));
+function updateControls() {
+  if (!touchLayout()) return;
+  const labels = mode === 'title' ? ['Eksport','Import','Wróć','OK','Imię','Usuń']
+    : ['Menu','Mapa','Wróć','OK','Dziennik','Bieg'];
+  padKeys.forEach((b,i) => {
+    if (b.textContent !== labels[i]) b.textContent = labels[i];
+    b.classList.toggle('active', i === 5 && mode !== 'title' && !!state.autoRun);
+  });
+}
+function releasePad(id) {
+  const item = activePointers.get(id);
+  if (!item) return;
+  clearTimeout(item.timer);
+  item.button.classList.remove('pressed');
+  activePointers.delete(id);
+  padEvent(item.code,false);
+}
+function pressPad(button,id) {
+  const code = (mode === 'title' && ({KeyM:'KeyE',KeyP:'KeyI',KeyJ:'KeyR',Run:'KeyX'})[button.dataset.k]) || button.dataset.k;
+  const item = {button,code};
+  activePointers.set(id,item);
+  button.classList.add('pressed');
+  if (code === 'Run') {
+    if (mode === 'world' && !dialog) { state.autoRun = !state.autoRun; save(); }
+    return;
+  }
+  if (KEY_DIR[code] && mode==='world' && !dialog && !P.moving && !warp && !trans && !cutscene && !healAnim) tapDir=KEY_DIR[code];
+  padEvent(code,true);
+  if (mode === 'title' && title.step === 'name' && (code === 'Enter' || code === 'KeyR')) {
+    releasePad(id);
+    const value = prompt('Imię trenerki (do 12 znaków)',title.name);
+    if (value !== null) title.name = value.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,NAME_MAX);
+    const k = value === null ? 'Escape' : 'Enter';
+    padEvent(k,true); padEvent(k,false);
+  }
+  if (KEY_DIR[code] && mode !== 'world') {
+    const initial = mode;
+    function tick() {
+      if (mode !== initial || dialog || saveIO.open) return;
+      padEvent(code,true,true);
+      item.timer = setTimeout(tick,120);
+    }
+    item.timer = setTimeout(tick,360);
+  }
+}
+const controls = document.getElementById('controls');
+controls.oncontextmenu = e => e.preventDefault();
+controls.onpointerdown = e => {
+  const button = e.target.closest('button');
+  if (!button || saveIO.open) return;
+  e.preventDefault();
+  controls.setPointerCapture(e.pointerId);
+  pressPad(button,e.pointerId);
+};
+controls.onpointermove = e => {
+  const item = activePointers.get(e.pointerId);
+  if (!item || !KEY_DIR[item.code]) return;
+  const next = document.elementFromPoint(e.clientX,e.clientY);
+  if (next !== item.button && next && KEY_DIR[next.dataset.k]) {
+    releasePad(e.pointerId); pressPad(next,e.pointerId);
+  }
+};
+for (const name of ['pointerup','pointercancel','lostpointercapture']) controls.addEventListener(name,e=>releasePad(e.pointerId));
+addEventListener('blur',()=>activePointers.forEach((v,k)=>releasePad(k)));
+function textSpeed() { return state.fastText ? 220 : 55; }
+
+let settingIndex = 0;
+const settingsList = () => [
+  ['Wspólne doświadczenie','expShare'],['Muzyka',null,sound.music],['Dźwięki',null,sound.sfx],
+  ['Szybsze walki','fastBattle'],['Szybsze dialogi','fastText'],['Stały bieg','autoRun'],
+  ['Bez błysków przy wejściu do walki','noFlash'],['Pobierz kopię zapisu'],['Wróć']
+];
+MODE_KEYS.settings = e => {
+  const list = settingsList();
+  settingIndex = listNav(e,settingIndex,list.length);
+  if (isBack(e) || e.code==='KeyM') { mode='menu'; return; }
+  if (!isOk(e) || e.repeat) return;
+  const k = list[settingIndex][1];
+  if (k) { state[k] = !state[k]; save(); }
+  else if (settingIndex === 1) toggleSound('music');
+  else if (settingIndex === 2) toggleSound('sfx');
+  else if (settingIndex === 7) openSaveExport(0,snapshot());
+  else mode='menu';
+};
+function pagePanel(title) {
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0,0,480,352);
+  box(20,14,440,324,12,'#fffaf0','#c0501f');
+  panelTitle(title,38,25);
+}
+function renderSettings() {
+  pagePanel('Ustawienia');
+  settingsList().forEach(([name,k,status],i)=>{
+    const y=56+i*28;
+    if (settingIndex===i) box(32,y-4,416,25,6,'#ffe6c7','#c0501f');
+    text(name,44,y,'bold 14px','#52361e');
+    if (i<7) text((k ? state[k] : status) ? 'Tak' : 'Nie',430,y,'bold 14px','#186751','right');
+  });
+  footer('↑ ↓ wybierz · Enter zmień · Esc wróć');
+}
+
+function storyGoal() {
+  const f=state.flags, b=state.beaten;
+  if (!state.starter) return ['town','Odwiedź laboratorium profesor Floresty w Naranji. Wybierz swojego Solka.'];
+  if (!state.leoBattle) return ['town','Porozmawiaj z Leo w laboratorium i stocz pierwszy pojedynek.'];
+  if (f.champion) return state.caught.solarion ? [null,'Jesteś Mistrzynią! Sprawdź w Albumie, jakich Solków jeszcze szukasz.'] : ['city12','Jesteś Mistrzynią! Poszukaj niezwykłego Solka na szczycie Cumbre.'];
+  for (let ci=2;ci<=11;ci++) {
+    if (ci===8 && !b.cien_bosque) return ['city8','Pokonaj Kapitana Klubu Cienia przy zachodnim wyjściu z Bosque.'];
+    if (ci===10 && !b.sombra) {
+      if (!f.haslo && !f.posterunek && !state.visited.city10) return ['trasa10','Znajdź Nico na Gwiezdnej Polanie. Zna hasło do posterunku.'];
+      return ['city10', !b.leo4 ? 'Spotkaj się z Leo pod zamkiem w Castillo.' : castleHint()];
+    }
+    if (CITIES[ci].gym && !state.badges.includes(state_badgeIndex(ci)))
+      return ['city'+ci,'Kierunek '+CITIES[ci].name+'! W Arenie czeka '+CITIES[ci].gym.leader+'. Zdobądź odznakę.'];
+  }
+  return ['city12',b.leo5 ? 'Wygraj Wielki Turniej na szczycie Cumbre!' : 'Spotkaj się z Leo przed Wielkim Turniejem w Cumbre.'];
+}
+function tasks() {
+  const f=state.flags, a=state.bag, done=[], active=[];
+  function task(name,finished,started,hint) {
+    if (finished) done.push([name,'Ukończone']);
+    else if (started) active.push([name,hint]);
+  }
+  task('Paczka dla Almy',f.paczka || a.mapa,a.paczka,'Oddaj paczkę kartografce w Alcantarze.');
+  task('Zaginiony Ćwirek',f.cwirek_dar,f.ines_molinos || f.cwirek_found,f.cwirek_found?'Wróć do Inés w Molinos.':'Szukaj niebieskiej wstążki na Trasie 2.');
+  task('List do Faro',f.list && !a.list,a.list,'Latarnia stoi na wschodzie Port Marisol.');
+  task('Lampiony',f.lampiony,a.lampiony || f.festyn,a.lampiony?'Oddaj lampiony organizatorce w Fieście.':'Poszukaj Klubu Cienia na Trasie 5.');
+  task('Narciarz Pepe',f.narciarz,f.ratownik,'Pomóż Pepe na Trasie 12.');
+  task('Teleskop',f.teleskop,f.astronomka || a.odlamek,'Gwiezdna Polana · odłamki '+a.odlamek+'/3. Wróć do Estrelli.');
+  task('Mrokoperz Noemi',f.noemi_dar || f.noemi_borowka,f.noemi,state.beaten.sombra?'Odwiedź Noemi w Lunie.':'Zanieś Borówkę Noemi w Lunie.');
+  task('Nieznajoma',f.uratowany,f.nieznajoma && !state.beaten.sombra,'Przynieś Borówkę do Zielonego Lasu.');
+  task('Schronisko',f.schronisko,f.schroniskoStart,'Zanieś 2 Malinki do domu pod Uzdrowicielem w Lunie.');
+  task('Kołysanka',f.melodia,f.nuty,f.maNuty?'Wróć do schroniska w Lunie.':'Poproś Faro w Port Marisol o nuty.');
+  const bridge=MAPS.trasa7.bridge||[], left=bridge.filter(id=>!state.beaten[id]).length;
+  task('Błękitny Most',f.most_nagroda,f.mostStart||left<bridge.length,left?'Trasa 7 · trenerzy do pokonania: '+left:'Odbierz nagrodę od Kapitanki Mostu na Trasie 7.');
+  return {active,done};
+}
+const journal={from:'world',sel:0};
+function openJournal(from) { Object.assign(journal,{from,sel:0}); mode='journal'; }
+MODE_KEYS.journal=e=>{
+  if (isBack(e)||isOk(e)||['KeyM','KeyJ'].includes(e.code)) {mode=journal.from; return;}
+  const {active,done}=tasks();
+  journal.sel=listNav(e,journal.sel,active.length+done.length);
+};
+function renderJournal() {
+  pagePanel('Dziennik przygód');
+  const {active,done}=tasks(), rows=active.concat(done);
+  box(34,54,412,72,8,'#fff0c8');
+  text('★  Główna przygoda',46,62,'bold 14px','#974915');
+  ctx.font='14px '+FONT;
+  wrap(storyGoal()[1],385).forEach((line,i)=>text(line,46,83+17*i,'14px','#50321e'));
+  text('Aktywne · '+active.length+'       Ukończone · '+done.length,38,137,'bold 14px','#186751');
+  if (!rows.length) text('Porozmawiaj z mieszkańcami, żeby poznać ich historie.',38,181,'13px','#67472f');
+  const top=Math.max(0,journal.sel-3);
+  rows.slice(top,top+4).forEach(([name,hint],i)=>{
+    const y=161+i*38, finished=top+i>=active.length;
+    if(top+i===journal.sel) box(34,y-2,412,36,6,'#ffe6c7','#cb672b');
+    text((finished?'✓  ':'•  ')+name,44,y+1,'bold 13px',finished?'#186751':'#73330c');
+    text(hint,57,y+17,'12px','#52361e');
+  });
+  footer('↑ ↓ przewijaj · Esc wróć');
+}
+
+function availableSpecies(map,kind) {
+  return (map[kind]||[]).filter(r=>!r[4]||r[4]()).map(r=>r[0]);
+}
+function habitat(id) {
+  const m=MAPS[id];
+  return [...new Set([...availableSpecies(m,'wild'),...availableSpecies(m,'fish')])];
+}
+const album={}, ALBUM_ROWS=12;
+function resetAlbum() {
+  const local=habitat(cur.id);
+  const filters=[['Wszystkie',DEX],['Tutaj',DEX.filter(id=>local.includes(id))],
+    ['Złapane',DEX.filter(id=>state.caught[id])],['Brakujące',DEX.filter(id=>!state.caught[id])]];
+  for(const type of Object.keys(TYPE_COLORS)) filters.push([type,DEX.filter(id=>CREATURES[id].type===type)]);
+  Object.assign(album,{filters:filters.filter(f=>f[1].length),filter:0,sel:0,top:0,ids:DEX,filterName:'Wszystkie',detail:false});
+}
+MODE_KEYS.album=e=>{
+  const d=KEY_DIR[e.code];
+  if(isBack(e)||e.code==='KeyM') { if(album.detail) album.detail=false; else mode='menu'; return; }
+  if(album.detail) {
+    if(isOk(e)||d==='right'||d==='left') { album.tab=(album.tab+(d==='left'?2:1))%3; album.scroll=0; }
+    else if(d) album.scroll=Math.max(0,Math.min(album.max,album.scroll+(d==='down'?1:-1)));
+    return;
+  }
+  if(isOk(e)&&!e.repeat && state.seen[album.ids[album.sel]]) {
+    album.detail=true; album.tab=album.scroll=album.max=0; return;
+  }
+  if(d==='left'||d==='right') {
+    album.filter=wrapStep(album.filter,d==='left'?-1:1,album.filters.length,false);
+    [album.filterName,album.ids]=album.filters[album.filter]; album.top=album.sel=0;
+  }
+  if(e.code==='PageDown'||e.code==='PageUp') album.sel=Math.max(0,Math.min(album.ids.length-1,album.sel+(e.code==='PageUp'?-1:1)*ALBUM_ROWS));
+  else album.sel=listNav(e,album.sel,album.ids.length);
+  album.top=scrollTop(album.sel,album.top,ALBUM_ROWS);
+};
+function renderDexDetail() {
+  const id=album.ids[album.sel], c=CREATURES[id], rows=[];
+  pagePanel(c.name+'   ·   '+c.type);
+  ctx.drawImage(c.img,344,23,88,88);
+  text('‹  '+['Gdzie szukać','Ewolucje','Ruchy'][album.tab]+'  ›',38,64,'bold 16px','#186751');
+  if(album.tab===0) {
+    for(const node of (WMAP||buildWorldMapData()).list) {
+      if(!state.visited[node.id]) continue;
+      for(const kind of ['wild','fish']) if(availableSpecies(MAPS[node.id],kind).includes(id))
+        rows.push(node.name+(kind==='wild'?' · trawa':' · wędka'));
+    }
+    if(!rows.length) rows.push('Brak znanych siedlisk. Sprawdź też ewolucje i wymiany.');
+  } else if(album.tab===1) {
+    let first=c, prev;
+    while((prev=Object.values(CREATURES).find(x=>x.evo && x.evo.to===first.id))) first=prev;
+    while(first) {
+      rows.push(first.name+(first.evo?'   →   poziom '+first.evo.level:'   ·   ostatnia forma'));
+      first=first.evo && CREATURES[first.evo.to];
+    }
+  } else {
+    if(!state.caught[id]) rows.push('Złap tego Solka, żeby poznać jego ruchy.');
+    else for(const [lv,moves] of Object.entries(c.learn)) for(const k of moves)
+      rows.push('Poz. '+lv+'   ·   '+MOVES[k].name+'   ·   '+MOVES[k].type);
+  }
+  album.max=Math.max(0,rows.length-8);
+  rows.slice(album.scroll,album.scroll+8).forEach((row,i)=>{
+    if(i%2===0) box(34,112+24*i,412,23,5,'#f4ecdc');
+    text(row,41,117+24*i,'13px','#52361e');
+  });
+  footer('← → zakładka · ↑ ↓ przewijaj · Esc lista');
+}
 // =====================================================================
 //  GŁÓWNA PĘTLA
 // =====================================================================
-const OVERLAYS = { types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
+const OVERLAYS = { journal: renderJournal, settings: renderSettings, types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000;
   try {
     if (mode === 'battle') updateBattle(dt);
-    else if (mode === 'world') { update(dt); noteVisit(); }
+    else if (mode === 'world') { update(dt); if(!warp) noteVisit(); }
     else if (mode === 'evolve') updateEvolve(dt);
     else if (mode === 'ending') ending.t += dt;
-    else if (dialog) dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * 55);
+    else if (dialog) dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed());
 
     updateMusic();
 
@@ -8491,6 +9053,12 @@ function loop(now) {
     else if (mode === 'title') renderTitle(t);
     else if (OVERLAYS[mode]) { render(t); OVERLAYS[mode](t); }
     else render(t);
+    updateControls();
+    if (saveError && mode !== 'title') {
+      ctx.setTransform(2,0,0,2,0,0);
+      box(50,1,380,21,5,'#9b2518');
+      text('Brak zapisu! Menu → Ustawienia → Pobierz kopię',240,5,'bold 13px','#fff','center');
+    }
   } catch (err) {
     console.error(err);
   }

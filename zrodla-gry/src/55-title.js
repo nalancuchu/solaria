@@ -15,7 +15,7 @@ MODE_KEYS.title = e => {
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       const name = title.name.trim() || `Zapis ${title.sel + 1}`;
       if (title.rename && s) {   // tylko zmiana imienia istniejącego zapisu
-        s.name = name; try { localStorage.setItem(slotKey(title.sel), JSON.stringify(s)); } catch (err) {}
+        s.name = name; try { localStorage.setItem(slotKey(title.sel), JSON.stringify(s)); } catch (err) { alert("Nie udało się zmienić imienia."); }
         refreshSlots(); title.step = 'list'; return;
       }
       startSlot(title.sel, name); return;
@@ -28,7 +28,7 @@ MODE_KEYS.title = e => {
     if (d === 'up' || d === 'down') title.confirm = 1 - title.confirm;
     if (isBack(e)) title.step = 'list';
     if (isOk(e) && !e.repeat) {
-      if (title.confirm === 1) { try { localStorage.removeItem(slotKey(title.sel)); } catch (err) {} refreshSlots(); }
+      if (title.confirm === 1) { try { localStorage.removeItem(slotKey(title.sel)); } catch (err) { alert("Nie udało się usunąć zapisu."); } refreshSlots(); }
       title.step = 'list';
     }
     return;
@@ -65,8 +65,8 @@ function renderTitle(time) {
     text(`Odznaki: ${(st.badges || []).length}/8`, x + w - 12, y + 13, 'bold 12px', '#b07a10', 'right', 'middle');
     text(`Album: ${Object.keys(st.caught || {}).length}/150`, x + w - 12, y + 29, '11px', '#5a4a38', 'right', 'middle');
   });
-  text('↑ ↓ wybierz · Enter graj · R zmień imię · Delete lub X usuń', SCREEN_W / 2, SCREEN_H - 34, 'bold 12px', '#2a4a1a', 'center');
-  text('E eksportuj zapis do pliku · I importuj zapis z pliku', SCREEN_W / 2, SCREEN_H - 17, 'bold 12px', '#2a4a1a', 'center');
+  text(touchLayout() ? '↑ ↓  Wybierz miejsce i naciśnij OK, żeby zagrać.' : '↑ ↓ wybierz · Enter graj · R zmień imię · Delete lub X usuń', SCREEN_W / 2, SCREEN_H - 34, 'bold 12px', '#2a4a1a', 'center');
+  text(touchLayout() ? 'Eksport zachowuje kopię. Import wczytuje ją na tym urządzeniu.' : 'E eksportuj zapis do pliku · I importuj zapis z pliku', SCREEN_W / 2, SCREEN_H - 17, 'bold 12px', '#2a4a1a', 'center');
   if (title.step === 'name') {
     ctx.fillStyle = 'rgba(20,30,45,.5)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
     box(60, 110, SCREEN_W - 120, 120, 12, '#fffaf0', '#c0501f');
@@ -106,7 +106,7 @@ function saveIOPanel(titleTxt, infoTxt) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(20,30,45,.65);display:flex;align-items:center;justify-content:center;z-index:50';
   const box = document.createElement('div');
-  box.style.cssText = 'background:#fffaf0;color:#2a1f14;border:3px solid #c0501f;border-radius:14px;padding:18px 20px;width:min(92vw,560px);font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  box.style.cssText = 'background:#fffaf0;color:#2a1f14;border:3px solid #c0501f;border-radius:14px;padding:18px 20px;max-height:90dvh;overflow:auto;box-sizing:border-box;width:min(92vw,560px);font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.5)';
   box.innerHTML = '<div style="font-weight:bold;font-size:20px;color:#7a2e10;margin-bottom:6px"></div><div style="font-size:14px;margin-bottom:10px;line-height:1.4"></div>';
   box.children[0].textContent = titleTxt; box.children[1].textContent = infoTxt;
   const ta = document.createElement('textarea');
@@ -135,8 +135,8 @@ function saveFileName(s, i) {
   return `solaria-${n}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
 }
 
-function openSaveExport(i) {
-  const s = readSlot(i); if (!s) return;
+function openSaveExport(i, s = readSlot(i)) {
+  if (!s) return;
   const json = JSON.stringify({ gra: SAVE_FILE_TAG, wersja: 1, zapisano: new Date().toISOString(), zapis: s });
   const p = saveIOPanel(`Eksport zapisu: ${s.name || 'Zapis ' + (i + 1)}`,
     'Pobierz plik z zapisem. Jeśli pobieranie nie działa, skopiuj cały kod z pola poniżej i zachowaj go, na przykład w notatkach.');
