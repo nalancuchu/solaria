@@ -9393,15 +9393,6 @@ const orchard=(()=>{
         oval(x+Math.sin(k*.4)*2,(x<122||x>400?41:233)-k,1+Math.floor(k/9),1+Math.floor(k/9),'rgba(255,255,225,'+(.82-k*.032)+')');
       }
     }
-    for(let i=0;i<15;i++){
-      const x=cur.id==='town'? [110,233,307,70,153,378,404,58,120,330,253,202,271,169,443][i] : rand(i,23)*304;
-      const y=cur.id==='town'? [134,90,178,180,140,121,207,265,321,222,266,126,150,81,300][i] : rand(i,70)*630;
-      const u=x+9*Math.sin(time*.72+i),v=y+6*Math.cos(time*1.6+i*7);
-      if(u*2<cx||u*2>cx+480||v*2<cy||v*2>cy+352)continue;
-      const a=(frame+i)%3===1?1:2;
-      for(let d of [-1,1])rect(u+(d===1?1:-a),v-1,a,2,i%2?'#fffddd':'#ffe056');
-      rect(u,v,1,2,ink);
-    }
     ctx.restore();
   }
 
