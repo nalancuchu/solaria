@@ -59,7 +59,7 @@ function tpPainter() {
   return { el, rc, pg, bl, cap, sym, or, and, sub, add, flat, line, dots, tint, canvas };
 }
 
-function paintTrainer(L, id, woman, pose) {
+function paintTrainer(L, id, woman, pose, talking=false) {
   const { el, rc, pg, bl, cap, sym, or, and, sub, add, flat, line, dots, tint, canvas } = tpPainter();
   const rnd = (salt, n) => hashOf(id + '/duzy-' + salt) % n;
   const pal = L.pal, C = TP_CX, G = TP_FEET, has = o => (L.over || []).includes(o), face = o => (L.face || []).includes(o);
@@ -138,7 +138,17 @@ function paintTrainer(L, id, woman, pose) {
     }
     add(neck, K, { sh: 2, hl: 0 });
     const top = rnd('gora', 3);   // wykończenie: kołnierzyk, sweter albo bluza z suwakiem
-    if (L.torso === 'koszulka') { line(null, lt(R, 0.5), 1.6, C - 6, S, C - 4, S + 4, C, S + 5.4, C + 4, S + 4, C + 6, S); if (!L.over.length) { add(el(C, S + 16, 5.5, 5.5), D); dots('#ffffff', C - 2, S + 14, C - 1, S + 13); } }
+    if (L.torso==='kurtka') {
+      line(body,'#fff1cf',4,C-14,S+24,C+15,S+9);
+      line(body,dk(R,.6),1.5,C-14,S+28,C+14,S+13);
+      flat(and(body,rc(0,hip-4,TP_W,hip+1)),D);
+      line(body,D,1.7,C,S+6,C,hip);
+      line(body,'#eadebf',1.5,C,S+10,C,S+13);
+      for(const x of [-1,1]){
+        line(body,D,1.7,C+x*6,hip-7,C+x*11,hip-11);
+        add(pg([[C+x*2,S+4],[C+x*12,S-5],[C+x*12,S+4],[C+x*1,S+10]]),CC,{sh:2});
+      }
+    } else if (L.torso === 'koszulka') { line(null, lt(R, 0.5), 1.6, C - 6, S, C - 4, S + 4, C, S + 5.4, C + 4, S + 4, C + 6, S); if (!L.over.length) { add(el(C, S + 16, 5.5, 5.5), D); dots('#ffffff', C - 2, S + 14, C - 1, S + 13); } }
     else if (top === 0 || L.torso === 'sukienka') for (const x of [-1, 1]) add(pg([[C + x * 1, S + 4], [C + x * 5, S - 3], [C + x * 10, S + 1], [C + x * 7, S + 8]]), L.torso === 'sukienka' ? '#fbf7ee' : lt(R, 0.35), { sh: 2 });
     else if (top === 1) line(null, dk(R, 0.6), 2, C - 6, S, C - 3, S + 4, C, S + 5.4, C + 3, S + 4, C + 6, S);
     else { line(body, dk(R, 0.55), 1, C, S + 5, C, hip); line(body, '#e8e8f0', 1, C, S + 8, C, S + 10); add(pg([[C - 7, S - 1], [C - 3, S + 6], [C, S + 5], [C + 3, S + 6], [C + 7, S - 1], [C + 5, S - 4], [C, S + 2], [C - 5, S - 4]]), lt(R, 0.15), { sh: 2 }); }
@@ -161,7 +171,7 @@ function paintTrainer(L, id, woman, pose) {
   if (has('cien')) { const m = sub(el(C, S + 20, 7, 7), el(C + 4.4, S + 18, 5.8, 5.8)); flat(m, '#e8ecf8'); tint(and(m, rc(0, S + 22, TP_W, TP_H)), '#8a8ab8', 0.4); }
 
   // --- ręce: prawa (z lewej strony ekranu) trzyma Solkulę albo rzuca, druga luźno lub na biodrze
-  const bare = L.torso === 'koszulka', sleeve = R;
+  const bare = L.torso === 'koszulka', sleeve = L.torso==='kurtka' ? D : R;
   const drawArm = (x, ex, ey, hx, hy) => {
     const sx = C + x * (sw - 3), sy = S + 6.5, a = cap(sx, sy, ex, ey, arm + 0.6, arm), b = cap(ex, ey, hx, hy, arm, robe ? arm + 3 : arm - 0.8);
     const d = Math.hypot(hx - ex, hy - ey) || 1, ux = (hx - ex) / d, uy = (hy - ey) / d;
@@ -172,13 +182,17 @@ function paintTrainer(L, id, woman, pose) {
       const s = add(cap(sx, sy, sx + (ex - sx) * 0.6, sy + (ey - sy) * 0.6, arm + 1.4, arm + 1.8), sleeve); line(s, lt(R, 0.45), 1, sx + (ex - sx) * 0.7 - 6, sy + (ey - sy) * 0.7, sx + (ex - sx) * 0.7 + 6, sy + (ey - sy) * 0.7);
     } else {
       const m = add(or(a, b), sleeve); line(m, dk(R), 1, ex - ux * 2 - 2, ey - 2, ex + 2, ey + 1);
+      if(L.torso==='kurtka'){
+        const ax=sx+(ex-sx)*.43,ay=sy+(ey-sy)*.43;
+        line(a,CC,3.5,ax-(ey-sy)*.55,ay+(ex-sx)*.55,ax+(ey-sy)*.55,ay-(ex-sx)*.55);
+      }
       if (has('paski')) for (const t of [0.35, 0.85]) line(a, D, 2.6, sx + (ex - sx) * t - 8, sy + (ey - sy) * t, sx + (ex - sx) * t + 8, sy + (ey - sy) * t);
       if (!robe) add(cap(hx - ux, hy - uy, hx, hy, arm, arm), dk(R, 0.82), { sh: 2, hl: 0 });
       else line(m, D === '#ffffff' ? lt(R, 0.5) : D, 2, hx - uy * 7 + ux * 3, hy + ux * 7 + uy * 3, hx + uy * 7 + ux * 3, hy - ux * 7 + uy * 3);
     }
   };
   if (rnd('reka', 3) < 2 && !has('torba')) drawArm(1, C + sw + 10, S + (kid ? 17 : 21), C + hi + 3, hip - 8); else drawArm(1, C + sw + 4, S + (kid ? 15 : 20), C + sw + 4, hip - 5);
-  const ball = pose ? null : [C - sw - 13, S + (kid ? 13 : 16)];
+  const ball = pose || talking ? null : [C - sw - 13, S + (kid ? 13 : 16)];
   if (pose) drawArm(-1, C - sw - 9, S + 4, C - sw - 19, S - 6); else drawArm(-1, C - sw - 5, S + (kid ? 17 : 23), C - sw - 11, S + (kid ? 23 : 28));
   // kołnierz peleryny i szalik leżą na ramionach
   if (has('peleryna') || has('cien')) {
@@ -187,32 +201,63 @@ function paintTrainer(L, id, woman, pose) {
   }
   if (has('szalik')) { const t = add(bl([[C + 5, S + 3], [C + 12, S + 2], [C + 14, S + 24], [C + 7, S + 25]]), D); line(t, dk(D), 2, C + 5, S + 19, C + 15, S + 18.5); for (const x of [8, 10.5, 13]) line(null, lt(D, 0.2), 1, C + x, S + 25, C + x, S + 27); const m = add(bl(sym([[6, S - 5], [13, S - 2], [13, S + 4], [6, S + 8]])), D); line(m, dk(D), 1, C - 10, S + 2, C, S + 4, C + 10, S); }
 
+  const leo=hair==='grzywka', turn=talking ? 2 : 0;
   // --- głowa
   const ears = !['dlugie', 'bob', 'loki'].includes(hair) && hat !== 'kaptur' && hat !== 'helm';
-  if (ears) for (const x of [-1, 1]) add(el(...at(x * 14.5, 4), 3, 4), K, { sh: 2, hl: 0 });
-  const head = bl(sym(woman || kid ? [[4, Y - 16], [13, Y - 9], [14.5, Y + 2], [11.5, Y + 10], [4, Y + 15.5]] : [[4, Y - 16], [13, Y - 9], [14.5, Y + 2], [13, Y + 10], [5.5, Y + 16]]));
+  if (ears) for (const x of [-1, 1]) add(el(...at(x * 14.5, 4), 3-x*turn*.55, 4), K, { sh: 2, hl: 0 });
+  const head = talking ? hb([[-4,-16],[6,-16],[14,-8],[15,2],[13,10],[6,16],[woman||kid ? -1 : -3,16],[-11,10],[-14,2],[-13,-9]]) : bl(sym(woman || kid ? [[4, Y - 16], [13, Y - 9], [14.5, Y + 2], [11.5, Y + 10], [4, Y + 15.5]] : [[4, Y - 16], [13, Y - 9], [14.5, Y + 2], [13, Y + 10], [5.5, Y + 16]]));
   add(head, K, { sh: 3 });
-  tint(and(head, or(el(...at(-9.5, 9.5), 3, 1.8), el(...at(9.5, 9.5), 3, 1.8))), '#f07878', 0.38);
+  tint(and(head, or(el(...at(-9.5+turn, 9.5), 3+turn*.35, 1.8), el(...at(9.5+turn*.5, 9.5), 3-turn*.5, 1.8))), '#f07878', 0.38);
   // oczy patrzą na gracza (w lewo w dół)
   const iris = EYE_COLORS[rnd('oczy', EYE_COLORS.length)], INK = '#2a1a2a';
   for (const x of [-1, 1]) {
-    const ex = C + x * 6.5 - 0.5, ey = Y + 1;
+    const ex = C + turn + x * (talking?6:6.5) - (talking?1:.5), ey = Y + (leo && x<0 ? 2 : 1);
     if (face('ciemne')) continue;
     for (let i = -2; i <= 2; i++) for (let j = 1; j <= 5; j++) if (!(Math.abs(i) === 2 && j === 5)) dots('#ffffff', ex + i, ey + j);
+    if(talking) {
+      for(let j=1;j<=5;j++) for(let i=0;i<=(j===5?1:2);i++) dots(iris,ex+i,ey+j);
+      dots('#140c18',ex+1,ey+2,ex+1,ey+3,ex+1,ey+4,ex,ey+3);
+      dots(lt(iris,.45),ex,ey+5,ex+1,ey+5);
+      dots('#fffdf3',ex,ey+1,ex,ey+2);
+    } else {
     for (let j = 1; j <= 5; j++) dots(iris, ex - 1, ey + j, ex, ey + j, ex + 1, ey + j);
     dots(lt(iris, 0.4), ex - 1, ey + 5, ex, ey + 5); dots('#140c18', ex - 1, ey + 2, ex, ey + 2, ex - 1, ey + 3, ex, ey + 3, ex, ey + 4); dots('#ffffff', ex - 1, ey + 1, ex - 1, ey + 2);
+     }
     for (let i = -2; i <= 2; i++) dots(INK, ex + i, ey);
     dots(INK, ex + x * 3, ey + 1); if (woman) dots(INK, ex + x * 3, ey, ex + x * 4, ey - 1, ex + x * 3, ey + 2);
-    line(null, dk(H, 0.6), woman ? 1 : 1.7, ex - 3, ey - (x < 0 ? 4 : 3.5), ex, ey - 4.5, ex + 3, ey - (x < 0 ? 3.5 : 4));
+    if(leo) {
+      if(x>0) line(null,'#322039',1.8, ex-3,ey-4, ex,ey-(talking?6:5), ex+3,ey-4);
+      else line(null,'#322039',1.8,ex-3,ey-4,ex+1,ey-3,ex+3,ey-3);
+    } else if(talking) {
+      const lift=x<0 ? rnd('brew',2) : 0;
+      line(null,dk(H,.62),woman?1.2:1.6,ex-3,ey-3-lift,ex,ey-4.5-lift,ex+3,ey-3.5);
+    } else line(null, dk(H, 0.6), woman ? 1 : 1.7, ex - 3, ey - (x < 0 ? 4 : 3.5), ex, ey - 4.5, ex + 3, ey - (x < 0 ? 3.5 : 4));
   }
-  dots(dk(K, 0.75), C, Y + 8, C + 1, Y + 8);
-  const mouth = () => { const m = /^(cien|sombra|city10|werbownik|posterunek)/.test(id) ? 2 : rnd('usta', 3), q = '#8a3038';
-    if (m === 0) dots(q, C - 3, Y + 11, C - 2, Y + 12, C - 1, Y + 12, C, Y + 12, C + 1, Y + 12, C + 2, Y + 12, C + 3, Y + 11);
+  if(talking) dots(dk(K,.73),C+3,Y+7,C+3,Y+8,C+2,Y+8);
+  else dots(dk(K, 0.75), C, Y + 8, C + 1, Y + 8);
+  const mouth = () => {
+    const C=TP_CX+turn;
+    if(leo) {
+      dots('#702d39',C-5,Y+10,C-4,Y+10,C-4,Y+11,C-3,Y+11,C-2,Y+12,C-1,Y+12,C,Y+12,C+1,Y+12,C+2,Y+12,C+3,Y+11);
+      if(talking){
+        dots('#702d39',C-3,Y+12,C-2,Y+13,C-1,Y+13,C,Y+13,C+1,Y+13,C+2,Y+12);
+        dots('#fff6de',C-2,Y+11,C-1,Y+11,C,Y+11,C+1,Y+11,C+2,Y+11);
+        dots('#ac5251',C-2,Y+12,C-1,Y+12,C,Y+12,C+1,Y+12);
+      }
+      return;
+    }
+    const original = /^(cien|sombra|city10|werbownik|posterunek)/.test(id) ? 2 : rnd('usta', 3);
+    const m=talking ? (original===1 ? 0 : id==='profesor'||kid||rnd('rozmowa',3)===0 ? 1 : 3) : original, q = '#8a3038';
+    if(m===3){
+      dots(q,C-3,Y+11,C-2,Y+12,C-1,Y+12,C,Y+12,C+1,Y+12,C+2,Y+11,C+3,Y+11,C-1,Y+13,C,Y+13,C+1,Y+13);
+      dots('#df7774',C,Y+12,C+1,Y+12);
+    } else if (m === 0) dots(q, C - 3, Y + 11, C - 2, Y + 12, C - 1, Y + 12, C, Y + 12, C + 1, Y + 12, C + 2, Y + 12, C + 3, Y + 11);
     else if (m === 1) { flat(el(C + 0.5, Y + 11.8, 4, 2), q); flat(rc(C - 2, Y + 10.6, C + 3, Y + 11.6), '#ffffff'); dots(q, C - 4, Y + 10, C + 4, Y + 10); }
     else dots(q, C - 3, Y + 12, C - 2, Y + 12, C - 1, Y + 12, C, Y + 12, C + 1, Y + 12, C + 2, Y + 11, C + 3, Y + 10); };
-  if (face('broda')) { const m = sub(and(or(head, hb([[-13.5, 6], [13.5, 6], [12, 15], [5, 21], [-5, 21], [-12, 15]])), hp([[-17, 3], [-11, 6], [-7, 9], [7, 9], [11, 6], [17, 3], [17, 24], [-17, 24]])), el(...at(0.5, 12), 4.5, 2)); add(m, H, { sh: 3 }); for (const x of [-7, -3, 2, 6]) line(m, dk(H), 1, ...at(x, 15), ...at(x * 0.8, 19)); }
+  if (face('broda')) { const m = sub(and(or(head, hb([[-13.5, 6], [13.5, 6], [12, 15], [5, 21], [-5, 21], [-12, 15]])), hp([[-17, 3], [-11, 6], [-7, 9], [7, 9], [11, 6], [17, 3], [17, 24], [-17, 24]])), el(...at(0.5+turn, 12), 4.5, 2)); add(m, H, { sh: 3 }); for (const x of [-7, -3, 2, 6]) line(m, dk(H), 1, ...at(x, 15), ...at(x * 0.8, 19)); }
   mouth();
-  if (face('wasy')) add(or(hb([[0, 8.5], [-5, 8.5], [-10, 12], [-5, 12], [0, 11]]), hb([[0, 8.5], [5, 8.5], [10, 12], [5, 12], [0, 11]])), H, { sh: 2, hl: 0 });
+  if (face('wasy') && talking) add(hb([[-8,12],[-4,9],[2,8],[8,9],[11,12],[6,11],[2,11],[-3,12]]),H,{sh:2,hl:0});
+  else if (face('wasy')) add(or(hb([[0, 8.5], [-5, 8.5], [-10, 12], [-5, 12], [0, 11]]), hb([[0, 8.5], [5, 8.5], [10, 12], [5, 12], [0, 11]])), H, { sh: 2, hl: 0 });
 
   // włosy z przodu: czepek włosów minus odsłonięta twarz, każda fryzura ma inną grzywkę
   const bald = hair === 'lyse' || hair === 'irokez';
@@ -221,7 +266,7 @@ function paintTrainer(L, id, woman, pose) {
     if (hair === 'lyse') { add(m, H, { sh: 2 }); line(head, lt(K, 0.6), 2, ...at(-7, -11), ...at(-3, -13)); }
     else { tint(and(head, rc(0, 0, TP_W, Y - 4)), H, 0.25); const r = hp([[-6, -7], [-9, -20], [-4, -17], [-3, -28], [1, -20], [5, -27], [5, -17], [9, -19], [6, -7], [0, -4]]); add(r, H); line(r, dk(H), 1, ...at(0, -18), ...at(0, -7)); }
   } else {
-    const cut = { krotkie: [[-13, 1], [-12, -5], [-8, -2], [-6, -7], [-1, -3], [2, -8], [6, -3], [9, -7], [12, -3], [13, 1]], przedzialek: [[-13, 1], [-10, -7], [-6, -11], [0, -7], [7, -5], [12, -3], [13, 2]],
+    const cut = { grzywka: [[-13,1],[-12,-2],[-7,-5],[-10,-1],[-3,-4],[-5,0],[2,-5],[6,-10],[11,-6],[13,1]], krotkie: [[-13, 1], [-12, -5], [-8, -2], [-6, -7], [-1, -3], [2, -8], [6, -3], [9, -7], [12, -3], [13, 1]], przedzialek: [[-13, 1], [-10, -7], [-6, -11], [0, -7], [7, -5], [12, -3], [13, 2]],
       dlugie: [[-12, 3], [-10, -5], [-4, -10], [-1, -11], [4, -8], [10, -4], [12, 3]], bob: [[-12.5, 2], [-12, -4], [-7, -3], [-2, -4.5], [3, -3], [8, -4], [12, -3], [12.5, 2]],
       kucyk: [[-13, 1], [-11, -4], [-5, -5], [2, -8], [8, -11], [12, -5], [13, 1]], kok: [[-13, 2], [-11, -6], [-4, -10], [0, -12], [4, -10], [11, -6], [13, 2]],
       loki: [[-12, 2], [-11, -4], [-6, -6], [-2, -4], [3, -6], [7, -4], [11, -5], [12, 2]], jeze: [[-13, 1], [-12, -6], [-8, -1], [-6, -8], [-1, -2], [3, -8], [6, -2], [10, -7], [13, 1]],
@@ -229,9 +274,16 @@ function paintTrainer(L, id, woman, pose) {
     const low = { dlugie: 16, bob: 15, loki: 8, warkocz: 8, kucyk: 7, kitki: 7, kok: 6 }[hair] || (woman ? 8 : 4), big = hair === 'bob' ? 18.5 : hair === 'loki' ? 18 : 16.8;
     const open = hp([[-11.5, 30], ...cut, [11.5, 30]]);
     let m = sub(and(or(el(...at(0, -2), big, 17.2), ['dlugie', 'bob'].includes(hair) ? pg(sym([[big - 0.5, Y - 4], [big, Y + low - 3], [big - 5, Y + low + 1], [10, Y + low - 2]])) : null), rc(0, 0, TP_W, Y + low)), open);
+    if (hair==='grzywka') m=or(m,hb([[-19,-7],[-16,-16],[-6,-22],[5,-23],[12,-18],[17,-12],[2,-12],[-12,-7]]),
+      hp([[-16,-9],[-21,-13],[-12,-15],[-15,-21],[-6,-19],[2,-24],[11,-25],[7,-20],[15,-18],[15,-15],[19,-10],[13,-11],[8,-13],[-8,-9],[-17,-3],[-23,-4]]));
     if (hair === 'dlugie') m = or(m, ...[-1, 1].map(x => hb([[x * 16.5, 0], [x * 12, 4], [x * 12, 18], [x * 10.5, 32], [x * 15, 36], [x * 18.5, 26], [x * 18, 10]])));
     add(m, H, { sh: 4 });
-    for (const [a, b, c, d] of [[-3, -17, -10, -8], [2, -17, 1, -9], [7, -16, 11, -8], [-9, -14, -14, -4]]) line(m, dk(H), 1, ...at(a, b), ...at((a + c) / 2 + (c < 0 ? -1.5 : 1.5), (b + d) / 2), ...at(c, d));
+    if (hair==='grzywka') {
+      line(m,lt(H,.24),1.5,...at(-5,-19),...at(0,-21),...at(4,-22));
+      line(m,dk(H),1.2,...at(6,-16),...at(-1,-10),...at(-12,-5));
+      line(m,dk(H),1.2,...at(7,-14),...at(0,-7),...at(-6,-4));
+      line(m,lt(H,.23),2,...at(9,-15),...at(12,-12),...at(13,-9));
+    } else for (const [a, b, c, d] of [[-3, -17, -10, -8], [2, -17, 1, -9], [7, -16, 11, -8], [-9, -14, -14, -4]]) line(m, dk(H), 1, ...at(a, b), ...at((a + c) / 2 + (c < 0 ? -1.5 : 1.5), (b + d) / 2), ...at(c, d));
     line(m, lt(H, 0.5), 1.6, ...at(-11, -9), ...at(-7, -13), ...at(-2, -14.5));   // połysk
     if (hair === 'dlugie' || hair === 'bob') for (const x of [-15, 15]) line(m, dk(H), 1, ...at(x, 0), ...at(x, hair === 'bob' ? 12 : 28));
     if (hair === 'loki') for (const [x, y] of [[-12, -9], [-5, -13], [4, -13], [12, -9], [-16, 2], [16, 2]]) line(null, dk(H), 1, ...at(x - 3, y), ...at(x, y - 3), ...at(x + 3, y), ...at(x + 1, y + 2));
@@ -243,10 +295,10 @@ function paintTrainer(L, id, woman, pose) {
 
   // okulary
   if (face('okulary') || face('ciemne')) {
-    for (const x of [-1, 1]) { const ex = C + x * 6.5, ey = Y + 4;
+    for (const x of [-1, 1]) { const ex = C + turn + x * (talking?6:6.5), ey = Y + 4;
       if (face('ciemne')) { add(bl([[ex - 6, ey - 4], [ex + 6, ey - 4], [ex + 5, ey + 3], [ex, ey + 5], [ex - 5, ey + 3]]), '#23232f', { sh: 0, hl: 0 }); line(null, '#8ab0e0', 1.4, ex - 3, ey + 1, ex, ey - 2); }
       else { flat(sub(el(ex, ey, 6, 5.6), el(ex, ey, 4.9, 4.5)), '#3a3040'); line(null, '#ffffff', 1, ex + 2, ey - 3, ex + 3, ey - 2); } }
-    line(null, face('ciemne') ? '#23232f' : '#3a3040', 1.2, C - 1, Y + 3, C + 1, Y + 3); for (const x of [-1, 1]) line(null, '#3a3040', 1, C + x * 12, Y + 3, C + x * 14.5, Y + 2);
+    line(null, face('ciemne') ? '#23232f' : '#3a3040', 1.2, C + turn - 1, Y + 3, C + turn + 1, Y + 3); for (const x of [-1, 1]) line(null, '#3a3040', 1, C + turn + x * 12, Y + 3, C + x * 14.5, Y + 2);
   }
 
   // nakrycie głowy
@@ -273,11 +325,11 @@ function paintTrainer(L, id, woman, pose) {
   }
   const c = canvas();
   if (ball) spr(c.getContext('2d'), 'ball_solkula', Math.round(ball[0] - 8), Math.round(ball[1] - 2));
-  c.hand = pose ? [C - sw - 22, S - 10] : ball;
+  c.shoulderY = S; c.hand = pose ? [C - sw - 22, S - 10] : ball;
   return c;
 }
 const TP_CACHE = {};
 function trainerArt(n) {
   const id = /^leo/.test(n.id) ? 'leo' : n.id + (n.free ? '+' : '');
-  return TP_CACHE[id] || (TP_CACHE[id] = [0, 1].map(pose => paintTrainer(lookOf(n), id, isWoman(n), pose)));
+  return TP_CACHE[id] || (TP_CACHE[id] = [0, 1].map(pose => paintTrainer(lookOf(n), id, id==='profesor' || isWoman(n), pose)));
 }

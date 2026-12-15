@@ -99,7 +99,7 @@ function startLeoBattle() {
                      'Teraz możesz łapać dzikie Solki na Trasie 1, na północ od miasteczka!',
                      'W każdym mieście znajdziesz Dom Uzdrowiciela i sklep. Powodzenia!');
         }
-        openDialog(lines);
+        openDialog(lines,{voices:{5:NPCS.profesor,6:NPCS.profesor}});
       } });
   } });
 }
@@ -1088,7 +1088,7 @@ addNpc('werbownik', { name: 'Werbownik Klubu Cienia',
 addNpc('strazniczka', { name: 'Strażniczka Leśna Gaia',
   pal: { h: '#3a2a1a', s: '#d9a27a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => ['Za mną zaczyna się Zielony Las. Łatwo w nim zabłądzić!', 'Ktoś z Klubu Cienia poprzekręcał drogowskazy. Jeśli jakiś wskazuje głupoty, obróć go!',
-    'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej bluzie pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
+    'I patrz na świetliki. Zawsze latają wzdłuż dobrej drogi.', 'Aha, chłopak w niebieskiej kurtce pobiegł do lasu godzinę temu. Wyglądał na zgubionego...'] });
 addNpc('leo_las', { name: 'Leo', hideIf: () => !!state.flags.leo_las,
   talk: () => ({ lines: ['Ach, to Ty! Uff... Kręcę się w kółko od godziny.', 'Klub Cienia poprzekręcał drogowskazy. Ich Kapitan siedzi w Bosque i nikogo nie wypuszcza na zachód.',
     'Chodźmy razem przez las! Poprowadzisz? Przy pniu pójdę przodem.', 'Masz, weź te soki. Mnie się już nie przydadzą, mam w plecaku same okruszki.', 'Dostajesz 2 Duże Soki!'],

@@ -11,7 +11,7 @@ function loop(now) {
     else if (mode === 'world') { update(dt); if(!warp) noteVisit(); }
     else if (mode === 'evolve') updateEvolve(dt);
     else if (mode === 'ending') ending.t += dt;
-    else if (dialog) dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed());
+    else if (dialog) dialog.shown = Math.min(dialogLength(dialog), dialog.shown + dt * textSpeed());
 
     updateMusic();
 

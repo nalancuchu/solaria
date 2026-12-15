@@ -547,7 +547,8 @@ function renderBattle(time) {
   if (b.theme === 'hala') bg = ['#f5ead0', '#fffaf0', b.floorColor[0], b.floorColor[1], b.floorColor[0]];
   const bgSpr = OT.bgPlace['bg_' + b.theme];
   let pad;
-  if (bgSpr) {   // tło krainy z atlasu (pasy nieba jak na Game Boyu, płaskie wzgórza, podesty z obrysem)
+  if (b.theme==='gaj') pad=paintScene(time);
+  else if (bgSpr) {   // tło krainy z atlasu (pasy nieba jak na Game Boyu, płaskie wzgórza, podesty z obrysem)
     ctx.drawImage(OT.bgImg, bgSpr[0], bgSpr[1], bgSpr[2], bgSpr[3], 0, 0, bgSpr[2], bgSpr[3]);
     pad = (x, y, rx) => { const p = OT.bgPlace[`pad_${b.theme}_${rx}`]; ctx.drawImage(OT.bgImg, p[0], p[1], p[2], p[3], Math.round(x - p[2] / 2), Math.round(y - p[3] / 2), p[2], p[3]); };
   } else {       // hala (wnętrze): proste pasy w kolorach podłogi
@@ -558,12 +559,14 @@ function renderBattle(time) {
                           ctx.fillStyle = bg[3]; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill();
                           ctx.fillStyle = bg[4]; ctx.beginPath(); ctx.ellipse(x, y - 2, rx - 6, rx * 0.24 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
   }
+  if (b.theme!=='gaj') orchard.backdrop(b,time);
   const slide = (1 - b.intro) * 300;
   const V = b.view, fc = CREATURES[V.foe.id], mc = CREATURES[V.me.id], meSize = Math.round(mc.size * 1.2);
   const an = b.anim, af = an && animFrame(an, { me: meSize, foe: fc.size }), quake = af ? animQuake(af) : 0;   // animacja ataku
   pad(350 + slide, 128 + quake, 72); pad(130 - slide, 252 + quake, 82);
   const drawMon = (side, c, cx, bottom, size, flip) => {
     if (b.faint[side] >= 1) return;
+    if(!b.anim && !b.shake) bottom-=Math.max(0, Math.round(2*Math.sin(time*3+(side==='me'?0:2))));
     let ox = 0;
     if (b.shake === side) { ox = Math.sin(time * 60) * 4; if (Math.floor(time * 16) % 2) return; }
     ctx.save(); ctx.globalAlpha = 1 - b.faint[side];
@@ -750,7 +753,7 @@ function runEvolutions(list, done) {
   openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
+  if (dialog) { dialog.shown = Math.min(dialogLength(dialog), dialog.shown + dt * textSpeed()); return; }
   if (!evo) return;
   evo.t += dt;
   if (evo.phase === 1 && evo.t > 3.2) {

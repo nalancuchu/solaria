@@ -170,11 +170,11 @@ function startMove(d, kind) {
 // =====================================================================
 function openDialog(lines, opts = {}) { dialog = Object.assign({ lines, i: 0, shown: 0, sel: 0 }, opts); }
 function dialogAtChoice() {
-  return !!(dialog && dialog.choice && dialog.i === dialog.lines.length - 1 && dialog.shown >= dialog.lines[dialog.i].length);
+  return !!(dialog && dialog.choice && dialog.i === dialog.lines.length - 1 && dialog.shown >= dialogLength(dialog));
 }
 function advance() {
   const d = dialog;
-  if (d.shown < d.lines[d.i].length) { d.shown = d.lines[d.i].length; return; }
+  if (d.shown < dialogLength(d)) { d.shown = dialogLength(d); return; }
   if (dialogAtChoice()) { dialog = null; d.onChoice && d.onChoice(d.sel); return; }
   d.i++; d.shown = 0;
   if (d.i===d.songLine) sfx('kolysanka');
@@ -272,7 +272,7 @@ function talkTo(npc) {
   }
   const r = npc.talk();
   const name = npc.creature ? null : npc.name;
-  return Array.isArray(r) ? openDialog(r, { name }) : openDialog(r.lines, Object.assign({ name, creature: npc.creature }, r.opts));
+  return Array.isArray(r) ? openDialog(r, { name, speaker:npc }) : openDialog(r.lines, Object.assign({ name, speaker:npc, creature: npc.creature }, r.opts));
 }
 function action() {
   if (warp || cutscene || trans || healAnim) return;
@@ -413,20 +413,20 @@ function resetMovedNpcs() { for (const id in NPCS) { const n = NPCS[id]; if (n.h
 function trainerTeam(tr) { return (typeof tr.team === 'function' ? tr.team() : tr.team).map(([id, l]) => trainerMon(id, l)); }
 function trainerTalk(n) {
   const tr = n.trainer;
-  if (state.beaten[n.id]) return openDialog(tr.after, { name: n.name });
+  if (state.beaten[n.id]) return openDialog(tr.after, { speaker:n, name: n.name });
   const left = (tr.needs || []).filter(h => !state.beaten[h]);
   if (left.length) return openDialog([left.length > 1 ? `Najpierw pokonaj moich pomocników! Zostało ich jeszcze: ${left.length}.` : 'Najpierw pokonaj mojego ostatniego pomocnika!',
-    'Wróć, kiedy będziesz gotowa.'], { name: n.name });
+    'Wróć, kiedy będziesz gotowa.'], { speaker:n, name: n.name });
   if (n.id==='sombra' && !state.flags.pieczec) return openDialog([castleHint()],{name:'Leo'});
   const challenge = tr.duo && state.flags.wsparcie ? [
     state.flags.wsparcie==='zwiad' ? 'Leo: Mój zwiad się opłacił. Za strażnikami są dwa znaki, słońce i księżyc!' : 'Leo: Pamiętasz nasz trening w Bosque? Powtórzmy to razem!',
     ...tr.challenge] : n.id==='sombra' && state.flags.nieznajoma
     ? [state.flags.uratowany ? 'Poznajesz mnie? Ten Mrokoperz z lasu wyzdrowiał dzięki Twojej Borówce.' : 'Poznajesz mój szalik? Spotkałyśmy się w lesie przy rannym Mrokoperzu.', ...tr.challenge] : tr.challenge;
-  openDialog(challenge, { name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
+  openDialog(challenge, { speaker:n, name: n.name, noSkip: true, onEnd: () => enterBattle({ trainer: n.name, npc: n, leader: !!tr.onWin || !!tr.leo,
     foes: trainerTeam(tr), duo:tr.duo, onEnd: win => {
       if (!win && tr.leo) {
         healTeam();
-        return openDialog(['Hehe, tym razem ja wygrałem!', 'Twoje Solki odpoczęły. Spróbuj jeszcze raz, kiedy zechcesz!'], { name: n.name });
+        return openDialog(['Hehe, tym razem ja wygrałem!', 'Twoje Solki odpoczęły. Spróbuj jeszcze raz, kiedy zechcesz!'], { speaker:n, name: n.name });
       }
       if (!win) return whiteout();
       state.beaten[n.id] = true;
@@ -441,7 +441,7 @@ function trainerTalk(n) {
       if (tr.winExtra) lines.push(...tr.winExtra);
       if (tr.healAfter) { healTeam(); lines.push('Twoje Solki zostają uleczone przed następną walką.'); }
       save();
-      openDialog(lines, { name: n.name, songLine, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
+      openDialog(lines, { speaker:n, name: n.name, songLine, onEnd: () => { if (tr.after_battle) tr.after_battle(); } });
     } }) });
 }
 function whiteout() {
@@ -517,7 +517,7 @@ function update(dt) {
     return;
   }
   if (banner > 0 && !dialog) banner -= dt;
-  if (dialog) { dialog.shown = Math.min(dialog.lines[dialog.i].length, dialog.shown + dt * textSpeed()); return; }
+  if (dialog) { dialog.shown = Math.min(dialogLength(dialog), dialog.shown + dt * textSpeed()); return; }
 
   for (const b of cur.bpos || []) if (b.anim) { b.anim.t += dt * 5; if (b.anim.t >= 1) b.anim = null; }
   if (pushLock > 0) { pushLock -= dt; return; }
@@ -638,7 +638,7 @@ function render(time) {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#111'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   const camX = camAxis(P.px, cur.w * TILE, SCREEN_W), camY = camAxis(P.py, cur.h * TILE, SCREEN_H);
-  ctx.drawImage(mapCanvas(cur), -camX, -camY);
+  paintWorld(time,camX,camY);
 
   // migocząca woda
   const x0 = Math.max(0, Math.floor(camX / TILE)), y0 = Math.max(0, Math.floor(camY / TILE));
@@ -707,7 +707,7 @@ function render(time) {
     if (p.player) {
       const stX = P.moving && P.t > 0.5 ? P.tx : P.x, stY = P.moving && P.t > 0.5 ? P.ty : P.y;
       if (tileOf(cur, stX, stY) === '"') {
-        spr(ctx, `tallf_${themeOf(cur)}`, sx, sy + 18);
+        grassFront(sx,sy+18);
       }
     }
   }
@@ -806,6 +806,64 @@ function drawMist(time) {
   overlayWithHole(`rgba(222,226,238,${(0.9 - clear * 0.55).toFixed(3)})`, 30 + clear * 60, 96 + clear * 120);
 }
 
+// Portret używa tego samego wyglądu co postać na mapie i podczas walki.
+// W scenach z kilkoma rozmówcami wybieramy postać dla konkretnej kwestii.
+const sceneSpeakers=new Map([
+  ['Leo',NPCS.leo],['Profesor',NPCS.profesor],['Sombra',NPCS.sombra],['Astronomka',NPCS.astronomka],
+  ['Członek Klubu Cienia',NPCS.posterunek],['Strażnik Bramy Odznak',NPCS.straznik_bramy],
+  ['Strażnik drogi',{id:'szlak_dyzur',name:'Strażnik drogi'}],
+  ['Strażnik',{id:'turniej_dyzur',name:'Strażnik'}],
+  ['Robotnik',{id:'remont_drogi',name:'Robotnik'}]
+]);
+function dialogSpeaker(d) {
+  if(d.portraitLine===d.i) return d.portrait;
+  d.portraitLine=d.i;
+  const line=d.lines[d.i], colon=line.indexOf(': ');
+  const prefix=colon>0 ? line.slice(0,colon) : '';
+  const cue=sceneSpeakers.get(prefix);
+  let n=cue || d.voices?.[d.i] || d.speaker;
+  if(!n && d.name) {
+    // Starsze sceny po walce, leczeniu i zakupach podają tylko nazwę.
+    n=cur.npcs.map(id=>NPCS[id]).find(p=>p.name===d.name)
+      || Object.values(NPCS).find(p=>p.name===d.name);
+  }
+  if(!n || n.creature) return d.portrait=null;
+  const name=cue ? (prefix==='Sombra' ? prefix : n.name) : d.name || n.name;
+  return d.portrait={npc:n,name,line:cue ? line.slice(colon+2) : line};
+}
+function dialogLength(d) {
+  const speaker=dialogSpeaker(d);
+  return (speaker ? speaker.line : d.lines[d.i]).length;
+}
+// Osobna pamięć dla rozmów. Nie trzeba renderować dwóch póz bojowych,
+// kiedy gracz tylko rozmawia z mieszkańcem.
+const dialogueArt=new Map();
+function portraitOf(n) {
+  const id=/^leo/.test(n.id) ? 'leo' : n.id+(n.free ? '+' : '');
+  if(!dialogueArt.has(id)) {
+    const img=paintTrainer(lookOf(n),id,n.id==='profesor'||isWoman(n),0,true);
+    dialogueArt.set(id,img);
+  }
+  return dialogueArt.get(id);
+}
+function drawSpeaker(s,bx,by) {
+  const img=portraitOf(s.npc);
+  const ink='#3a2a1a', paper='#fffaf0', x=bx+9, bottom=by-15;
+  ctx.font='bold 14px '+FONT;
+  const w=Math.min(180,Math.max(104,Math.ceil(ctx.measureText(s.name).width)+18));
+  const mid=x+Math.floor(w/2);
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  box(mid-51,bottom-91,102,100,10,paper,ink);
+  box(mid-47,bottom-87,94,92,7,'#ffe7b0');
+  // Kadr kończy się tuż poniżej barków. Wysokość zależy m.in. od wieku postaci.
+  ctx.drawImage(img,TP_CX-33,img.shoulderY-49,66,60,mid-49,bottom-90,99,90);
+  box(x,bottom-2,w,24,6,'#ad441e',ink);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=paper;
+  ctx.fillText(s.name,mid,bottom+10,w-12);
+  ctx.restore();
+}
+
 function drawDialog(time) {
   const d = dialog;
   if (d.creature) {   // karta Solka
@@ -818,14 +876,16 @@ function drawDialog(time) {
   }
   const bx = 8, by = SCREEN_H - 84, bw = SCREEN_W - 16, bh = 76;
   box(bx, by, bw, bh, 10, '#fffaf0', '#3a2a1a');
-  if (d.name) {
+  const speaker = dialogSpeaker(d);
+  if(speaker) drawSpeaker(speaker,bx,by);
+  else if (d.name) {
     ctx.font = `bold 13px ${FONT}`;
     const nw = ctx.measureText(d.name).width + 20;
     box(bx + 12, by - 14, nw, 22, 6, '#c0501f');
     text(d.name, bx + 22, by - 3, 'bold 13px', '#fffaf0', 'left', 'middle');
   }
   ctx.font = `bold 15px ${FONT}`; ctx.textBaseline = 'top'; ctx.fillStyle = '#2a1f14';
-  const lines = wrap(d.lines[d.i], bw - 36);
+  const lines = wrap(speaker ? speaker.line : d.lines[d.i], bw - 36);
   let left = Math.floor(d.shown);
   lines.forEach((ln, i) => {
     if (left <= 0) return;
@@ -843,7 +903,7 @@ function drawDialog(time) {
       text((i === d.sel ? '▶ ' : '   ') + o, cx + 14, cy + 10 + r * 26, 'bold 15px', i === d.sel ? '#c0501f' : '#2a1f14'); });
     if (d.ctop > 0) text('▲', cx + cw - 16, cy + 6, 'bold 10px', '#c0501f', 'center');
     if (d.ctop + n < d.choice.length) text('▼', cx + cw - 16, cy + chh - 14, 'bold 10px', '#c0501f', 'center');
-  } else if (d.shown >= d.lines[d.i].length && Math.floor(time * 2.5) % 2 === 0) {
+  } else if (d.shown >= dialogLength(d) && Math.floor(time * 2.5) % 2 === 0) {
     ctx.fillStyle = '#c0501f';
     ctx.beginPath(); ctx.moveTo(bx + bw - 26, by + bh - 20); ctx.lineTo(bx + bw - 14, by + bh - 20);
     ctx.lineTo(bx + bw - 20, by + bh - 12); ctx.fill();

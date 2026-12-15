@@ -1,5 +1,7 @@
 // Krótkie sceny na szlaku. Odwiedzone miejsca w starych zapisach nie powtarzają wstępu.
 ITEMS.aromat={name:'Cytrusowa Mgiełka',price:180,minBadges:1,desc:'Odstrasza słabsze Solki w trawie na 100 kroków.'};
+for(let x=18;x<=21;x++) MAPS.city2.texts[x+',21']=['Dwie łapki stykają się pod łukiem. Trzecia nuta ledwo trzyma się kamienia…'];
+MAPS.city9.texts['5,11']=['Ktoś narysował dziewczynkę w fioletowym szaliku. Kołysze małego Mrokoperza. Pod spodem dzieci podpisały się odciskami dłoni.'];
 const arrivals = {
   city2:['W skalnej wnęce przy wejściu do Alcantary widać malowidło. Złoty i srebrny Solek trzymają się za łapki.', 'Spod srebrnej łapki biegną nuty. Deszcz zmył ostatnią z nich.'],
   city3:['Pod wiatrakiem coś chrapie. To nocne Solki! Zasnęły w samo południe, przy całym tym hałasie.'],
@@ -31,7 +33,7 @@ MAPS.las.npcs.push(addNpc('nieznajoma',{name:'Nieznajoma',x:25,y:19,dir:'down',
       if(i) return;
       state.bag.borowka--; state.flags.uratowany=true; save();
       openDialog(['Nieznajoma dzieli owoc na cztery kawałki. Mrokoperz wyjada jej z dłoni wszystkie po kolei.',
-        '„Dziękuję. Może jeszcze kiedyś zaśpiewamy razem?”']);
+        '„Dziękuję. Może jeszcze kiedyś zaśpiewamy razem?”'],{voices:{1:NPCS.nieznajoma}});
     }}};
   }
 }));
@@ -49,7 +51,7 @@ NPCS.leo_bosque.talk=()=>{
       if(!i) healTeam();
       openDialog(i?['Wrócę do lasu. Sprawdzę, dokąd niosą te kołyski. Kapitan stoi przy zachodnim wyjściu!']:
         ['Po kilku próbach Leo znów się uśmiecha. Dzielicie się kanapkami. Drużyna odzyskuje siły!',
-         '„Dzięki! Teraz Twoja kolej. Kapitan czeka na zachodzie.”']);
+         '„Dzięki! Teraz Twoja kolej. Kapitan czeka na zachodzie.”'],{voices:{[i?0:1]:NPCS.leo_bosque}});
     }}};
 };
 const duoGuard=NPCS.city10_hq_g0;

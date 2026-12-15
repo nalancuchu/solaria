@@ -76,15 +76,26 @@ function chTorso(kind, dir, f) { return chLayer((add, dots) => {
     if (side) add(gRc(13, 25, 21, 31) | gRc(17, 21, 19, 26), 'b');
     else { add(gRc(11.5, dir === 'down' ? 24.5 : 27, 21.5, 31) | gRc(11.5, 21, 13.5, 28) | gRc(19.5, 21, 21.5, 28), 'b'); if (dir === 'down') dots('#fff0a0', 12, 25, 20, 25); }
   }
+  const jacket=kind==='kurtka';
+  if(jacket) {
+    add(gRc(x0,29,x1,31),'d','osh');
+    if(!side) {
+      add(gLn(11,28,22,23,1.8),'#fff1c8','osh');
+      if(dir==='down') add(gRc(16,23,17,29),'d','osh');
+      add(gPg(9,20,24,20,22,23,16,24,10,23),'c','oh');
+    } else add(gRc(11,20,22,23),'c','oh');
+  }
   const bare = kind === 'koszulka';
   if (side) {
     const sw = [0, 2, -2][f];
-    add(gLn(16.5, 23, 16.5 + sw, 28, 3), bare ? 's' : 'r');
+    add(gLn(16.5, 23, 16.5 + sw, 28, 3), bare ? 's' : jacket ? 'd' : 'r');
+    if(jacket) add(gRc(15+sw/2,24,18+sw/2,26),'c','osh');
     if (bare) add(gEl(16.5, 23.5, 2.3, 2.2), 'r', 'h');
     add(gEl(16.5 + sw, 29.5, 1.8, 1.6), 's', 'h');
   } else [8.5 - w, 24.5 + w].forEach((x, i) => {
     const dy = i ? -step : step;
-    add(gRc(x - 1.5, 22, x + 1.5, 28 + dy), bare ? 's' : 'r', 'h');
+    add(gRc(x - 1.5, 22, x + 1.5, 28 + dy), bare ? 's' : jacket ? 'd' : 'r', 'h');
+    if(jacket) add(gRc(x-1.5,24,x+1.5,25),'c','osh');
     if (bare) add(gRc(x - 1.5, 22, x + 1.5, 25), 'r', 'h');
     add(gEl(x, 29 + dy, 1.7, 1.6), 's', 'h');
   });
@@ -161,6 +172,7 @@ function chHead(kind, dir) { return chLayer((add, dots) => {
   if (kind === 'bob') strands = up ? gRc(7, 13, 26, 21.5) | gEl(16.5, 21, 9.4, 2.4)
     : down ? gPg(7, 11, 11.3, 13, 11.6, 22, 7, 22.5) | gPg(26, 11, 21.7, 13, 21.4, 22, 26, 22.5) : gPg(7.2, 11, 16, 12, 15.5, 22, 7, 22.5);
   if (kind === 'warkocz' && side) strands = gPg(8, 11, 13, 12, 12, 20, 8, 20);
+  if (kind === 'grzywka') strands = gEl(15,8,8.6,5,-0.26) | gPg(6,7,10,6,9,3,14,4,17,2,22,1,20,5,25,5,24,7,28,10,23,10,15,7,8,12,4,11,8,9) | gEl(21,8.5,4.5,4);
   add(head | strands, bald ? 's' : 'h');
   if (kind === 'lyse') add(head & gRc(0, 12, 32, 19) & (down ? gRc(0, 0, 9.5, 40) | gRc(23.5, 0, 32, 40) : up ? gRc(0, 0, 32, 40) : gRc(0, 0, 13, 40)), 'h', 'h');   // wianuszek włosów
   if (kind === 'irokez') add(side ? gPg(7, 14, 5, 8, 8, 7, 8, 2.5, 12, 4, 14, 0.5, 17.5, 3, 21, 1, 22.5, 5, 25, 5.5, 24, 9, 18, 7, 12, 8.5) : gRc(14, 2, 19, up ? 18 : 9.5) | gEl(16.5, 3, 2.6, 2.6), 'h');
@@ -168,11 +180,16 @@ function chHead(kind, dir) { return chLayer((add, dots) => {
     if (!bald) {
       const hairline = side ? (kind === 'bob' ? [10, 13, 14, 11, 20, 12.6, 26, 12.6, 26, 5, 10, 5] : [10, 13, 14, 9.5, 20, 11, 26, 9.5, 26, 5, 10, 5])
         : { przedzialek: [8, 14, 12, 8.6, 25, 12.5, 25, 6, 8, 6], bob: [8, 12.6, 25, 12.6, 25, 6, 8, 6], kok: [8, 11, 16.5, 8.5, 25, 11, 25, 6, 8, 6], kucyk: [8, 11, 20, 8.5, 25, 13, 25, 6, 8, 6],
-            krotkie: [8, 12, 11, 10, 14, 11.4, 17, 10, 20, 11.4, 22, 9.8, 25, 12, 25, 6, 8, 6] }[kind] || [8, 12, 11, 9.5, 16.5, 11, 22, 9.5, 25, 12, 25, 6, 8, 6];
+            grzywka:[8,14,14,11,13,13,18,11,20,9,24,13,25,6,8,6], krotkie: [8, 12, 11, 10, 14, 11.4, 17, 10, 20, 11.4, 22, 9.8, 25, 12, 25, 6, 8, 6] }[kind] || [8, 12, 11, 9.5, 16.5, 11, 22, 9.5, 25, 12, 25, 6, 8, 6];
       add(gEl(side ? 18 : 16.5, 15.5, 7, 5.8) & head & ~strands & ~gPg(...hairline), 's', 'oh');
     }
     for (const x of down ? [12, 19] : [21]) { dots('#241a30', x + 1, 14, x, 15, x + 1, 15, x, 16, x + 1, 16); dots('#ffffff', x, 14); }
     if (down) { dots('#f4a0a8', 10, 18, 11, 18, 21, 18, 22, 18); dots('#a04a52', 15, 19, 16, 19, 17, 19); } else { dots('#f4a0a8', 18, 18, 19, 18); dots('#a04a52', 23, 19); }
+  }
+  if (kind==='grzywka') {
+    dots('#535064',9,9,10,8,11,7,12,7,13,6,14,6,16,6,21,7,22,8);
+    if(down) dots('#853335',14,18,15,18,18,19);
+    if(down) dots('#272334',11,12,12,11,13,11,14,11,14,12,15,12,16,11,17,11,18,10,19,9);
   }
   // to, co jest przed głową
   if (up && kind === 'kok') add(gEl(16.5, 7, 4.6, 4), 'h');

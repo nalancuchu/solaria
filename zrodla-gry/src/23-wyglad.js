@@ -32,7 +32,7 @@ const ROLE_LOOKS = [
   [/^Biegaczka/, { hat: 'opaska', torso: 'koszulka', legs: 'szorty', hair: ['kucyk', 'krotkie', 'warkocz'], over: [] }],
   [/^Kucharz/, { hat: 'kucharska', over: ['fartuch'], torso: ['szeroka', 'bluza'], face: [['wasy'], ['broda'], []], pal: { c: '#ffffff', d: '#ffffff', r: ['#c0392b', '#3a7bd0', '#f4f0e6'] } }],
   [/^Turystka/, { hat: ['slomkowy', 'czapka'], torso: 'koszulka', legs: 'szorty', over: ['plecak'], face: ['ciemne'], pal: { c: '#f0d890' } }],
-  [/^Górni/, { hat: 'kask', torso: 'ogrodniczki', face: [['broda'], ['wasy'], []], pal: { c: '#f2b630', b: '#4a5a7a', k: '#5a3216' } }],
+  [/^(Górni|Robotnik)/, { hat: 'kask', torso: 'ogrodniczki', face: [['broda'], ['wasy'], []], pal: { c: '#f2b630', b: '#4a5a7a', k: '#5a3216' } }],
   [/^Pilot/, { hat: 'gogle', torso: 'bluza', over: ['szalik'], pal: { c: '#7a4a24', d: '#ffffff', r: '#9a6a3a' } }],
   [/^Młynarz/, { hat: 'beret', over: ['fartuch'], torso: 'szeroka', face: ['wasy'], pal: { c: '#f4f0e6', d: '#f4f0e6', r: '#b0a080' } }],
   [/^(Rybak|Wędkarz)/, { hat: ['slomkowy', 'kapelusz', 'pompon'], torso: 'ogrodniczki', face: [['broda'], ['wasy'], []], pal: { c: '#d8c070', b: '#4a7a5a', k: '#2a4a2a' } }],
@@ -57,14 +57,14 @@ const ROLE_LOOKS = [
   [/^(Członek|Werbownik|Nico|Kapitan) ?.*Klubu Cienia/, { hat: 'kaptur', over: ['cien'], pal: { r: '#2a2238', b: '#3a3050', k: '#15121c', c: '#3a2a56', d: '#1e1a28' } }],
   [/^Trenerka/, { hat: 'czapka', over: ['pasek'] }],
 ];
-const LEO_LOOK = { hair: 'jeze', torso: 'bluza', legs: 'spodnie', hat: '', over: ['kamizelka'], face: [], up: -1, pal: { h: '#1b1b22', s: '#d9a27a', r: '#f4f6fa', d: '#2f7fd8', b: '#444450', k: '#c0392b' } };
+const LEO_LOOK = { hair:'grzywka', torso:'kurtka', legs:'spodnie', hat:'', over:[], face:[], up:-1, pal:{h:'#302b3b',s:'#d9a27a',r:'#2974ce',d:'#222a46',c:'#ff862e',b:'#414055',k:'#e95934'} };
 const NURSE_LOOK = { hair: 'dlugie', torso: 'sukienka', legs: 'gole', hat: 'czepek', over: ['fartuch'], face: [], pal: { h: '#ff6fa8', s: '#f2c29b', r: '#ffd9e6', b: '#ff8fb1', k: '#f0ece0', d: '#ffffff', c: '#ffffff' } };
 // Ważne postacie mają swój własny wygląd
 const NPC_LOOKS = {
   mama: { hair: 'kucyk', torso: 'sukienka', over: ['fartuch'], hat: '', face: [], pal: { h: '#6b3a1f', s: '#f2c29b', r: '#3aa35b', d: '#fff6e0' } },
   babcia: { pal: { h: '#d8d8d8', s: '#e8b48a', r: '#d08a3a' }, over: ['szalik'] },
   rosa: { hair: 'loki', face: ['okulary'], torso: 'sukienka', over: ['fartuch'], pal: { h: '#f0f0f0', r: '#8e5bd0', d: '#ffd0e0' } },
-  profesor: { hair: 'kok', torso: 'plaszcz', legs: 'spodnie', face: ['okulary'], hat: 'kwiat', over: [], pal: { h: '#b8b8c0', s: '#f2c29b', r: '#ffffff', d: '#3aa35b', b: '#6a7f99', c: '#ff8a3a' } },
+  profesor: { hair: 'dlugie', torso: 'plaszcz', legs: 'spodnie', face: ['okulary'], hat: 'kwiat', over: [], pal: { h: '#c7c9d6', s: '#f2c29b', r: '#ffffff', d: '#3aa35b', b: '#6a7f99', c: '#ff8a3a' } },
   oliwia: { torso: 'spodnica', over: ['torba'], hat: 'slomkowy', pal: { c: '#f0d890', r: '#3a7bd0', b: '#2a4f8a' } },
   zapominajka: { hair: 'kok', hat: 'kwiat', face: ['okulary'], torso: 'szata', over: ['szalik'], pal: { h: '#d8d8e8', r: '#8e5bd0', c: '#6ab0ff', d: '#6ab0ff' } },
   latarnik: { hair: 'krotkie', face: ['broda'], torso: 'bluza', pal: { h: '#f0f0f0', s: '#d9a27a' } },
