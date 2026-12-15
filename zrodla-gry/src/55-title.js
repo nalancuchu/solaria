@@ -50,7 +50,7 @@ function renderTitle(time) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   circle(ctx, 400, 50, 30 + Math.sin(time * 2) * 2, 'rgba(255,240,150,.6)'); circle(ctx, 400, 50, 22, '#fff3a0');
   text('SOLARIA', 30, 14, 'bold 30px', '#7a2e10');
-  text('przygoda ze Solkami', 32, 48, 'bold 13px', '#9a4a20');
+  text('1.2 • Mój najlepszy przyjaciel', 32, 48, 'bold 13px', '#9a4a20');
   const x = 30, w = SCREEN_W - 60;
   title.slots.forEach((s, i) => {
     const y = 74 + i * 46, sel = i === title.sel;

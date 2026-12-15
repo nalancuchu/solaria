@@ -29,6 +29,7 @@ const TYPE_HUE = { 'Zwykły': [32, 28], 'Roślinny': [112, 45], 'Ognisty': [12, 
 const effectiveness = (moveType, defType) => (TYPE_CHART[moveType] || {})[defType] || 1;
 
 const MOVES = {
+  blaskWiezi: { name: 'Blask więzi', type: 'Gwiezdny', power: 85, acc: 100 },
   // Zwykłe
   drapniecie:  { name: 'Drapnięcie',        type: 'Zwykły', power: 40, acc: 100 },
   taranek:     { name: 'Taranek',           type: 'Zwykły', power: 40, acc: 100 },

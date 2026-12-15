@@ -115,6 +115,15 @@ function hexShield(x, y, r, k, fill, line) {
 function eyesAt(x, y, s, look) { for (const d of [-1, 1]) { shp(x + d * 18 * s, y, 0, s, '#fff', [-12 * d, -9, 10 * d, -2, 9 * d, 7, -8 * d, 8], '#1a1024'); disc(x + d * 17 * s + look, y + 2 * s, 4 * s, '#d02a3a'); } }
 
 const MOVE_ANIM = {
+  blaskWiezi: { dur:1.05, body:'cast', draw:a=>{
+    stream(a,1,(x,y)=>{
+      starShape(x,y,21,'#ffd85b',6,a.k*6);
+      disc(x,y,12,'#fff6d8');text('♥',x,y,'bold 18px','#ee5771','center','middle');
+    },{fly:.6,spread:0});
+    burst(a.tx,a.ty,seg(a.k,.63,1),12,66,(x,y,i,q)=>{
+      starShape(x,y,10*(1-q),i%2?'#ff8b95':'#ffdf67',5,q*4);
+    });
+  } },
   // ===== Zwykłe =====
   drapniecie: { dur: 0.75, body: 'lunge', draw: a => { for (let i = 0; i < 3; i++) { const p = seg(a.k, 0.35 + i * 0.07, 0.55 + i * 0.07); if (!p) continue; const x = a.tx - 18 + i * 18;
     faded((1 - a.k) * 4, () => { const l = [[x + 14, a.ty - 30], [x + 4, mix(a.ty - 30, a.ty, p)], [x - 12, mix(a.ty - 30, a.ty + 30, p)]]; pathLine(l, '#c0501f', 6); pathLine(l, '#fff', 3); }); } } },

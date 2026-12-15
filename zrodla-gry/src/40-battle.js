@@ -19,6 +19,7 @@ function startBattle(opts) {
   const me = state.team.find(m => m.hp > 0) || state.team[0];
   const foe = opts.foes[0];
   battle = Object.assign({ me, foe, turn:0, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
+    friends:new Set([me]), bondUsed:new Set(),
     // ostatnie wybory gracza: kursor wraca na nie w kolejnej turze
     last: { main: 0, moves: new Map(), bag: null, bagIdx: 0 },
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
@@ -33,17 +34,17 @@ function startBattle(opts) {
     state.seen[battle.other.id]=true;
     say('Leo wysyła do walki: '+CREATURES[battle.partner.id].name+'! Razem przeciw dwóm strażnikom!');
   }
-  const fc = CREATURES[foe.id], mc = CREATURES[me.id];
+  const fc = CREATURES[foe.id];
   if (opts.legend) say(`Legendarny Solek ${fc.name} staje do walki!`);
   else if (opts.fished) say(`Na haczyku jest dziki Solek: ${fc.name}!`);
   else if (opts.wild) say(`Z wysokiej trawy wyskakuje dziki Solek: ${fc.name}!`);
   else { say(`${opts.trainer} chce się z Tobą zmierzyć!`); sendFoe(foe, 0); }
-  say(`Naprzód, ${mc.name}!`);
+  say(`Naprzód, ${monName(me)}!`);
 }
 function say(t) { battle.queue.push({ say: t }); }
 function push(item) { battle.queue.push(item); }
 function sendFoe(m, lead) {
-  const label = `${battle.trainer} wysyła do walki: ${CREATURES[m.id].name}!`;
+  const label = `${battle.trainer} wysyła do walki: ${monName(m)}!`;
   if (battle.npc) push({ send: m, lead, label });
   push({ say: label, full: !!battle.npc });   // po rzucie napis już stoi i czeka na Enter
   if (!battle.npc) push({ fn: () => foeEnters(m) });
@@ -142,7 +143,7 @@ function endOfTurn() {
     m.hp = Math.max(0, m.hp - Math.max(1, Math.floor(statsOf(m).maxHp * CONDS[c.kind].tick)));
     say(`${sideLabel(side)} ${c.kind === 'poison' ? 'cierpi od trucizny' : 'cierpi od oparzenia'}!`);
     push({ hp: side, to: m.hp });
-    if (m.hp === 0) { push({ faint: side }); say(`${CREATURES[m.id].name} nie może dalej walczyć!`); return side; }
+    if (m.hp === 0) { push({ faint: side }); say(`${monName(m)} nie może dalej walczyć!`); return side; }
     checkBerry(side);
   }
   return null;
@@ -175,7 +176,7 @@ function foeMove() {
   }
   return pick(attacks);
 }
-function sideLabel(side) { return side === 'me' ? CREATURES[battle.me.id].name : foeLabel(); }
+function sideLabel(side) { return side === 'me' ? monName(battle.me) : foeLabel(); }
 function changeStage(side, stat, n) {
   const b = battle, now = b.stages[side][stat], next = Math.max(-6, Math.min(6, now + n));
   const who = sideLabel(side), name = STAT_NAMES[stat];
@@ -208,7 +209,8 @@ function attack(side, moveId) {
   const att = battle[side], defSide = side === 'me' ? 'foe' : 'me', def = battle[defSide];
   const mv = MOVES[moveId];
   if (!canAct(side)) return null;
-  say(`${side === 'me' ? CREATURES[att.id].name : foeLabel()} używa: ${mv.name}!`);
+  if(moveId==='blaskWiezi')battle.bondUsed.add(att);
+  say(`${side === 'me' ? monName(att) : foeLabel()} używa: ${mv.name}!`);
   const selfOnly = mv.status && !mv.foe;
   if (!selfOnly && Math.random() * 100 >= mv.acc * accMult(battle.stages[side].acc)) {
     push({ anim: moveId, side, miss: true }); say('Pudło! Atak nie trafił.'); return null;
@@ -231,7 +233,7 @@ function attack(side, moveId) {
   }
   if (def.hp > 0) { tryCondition(defSide, mv); checkBerry(defSide); return null; }
   push({ faint: defSide });
-  say(`${CREATURES[def.id].name} nie może dalej walczyć!`);
+  say(`${monName(def)} nie może dalej walczyć!`);
   return defSide;
 }
 // Druga para w zamku działa samodzielnie. Ocalały Solek pomaga przy pierwszym rywalu.
@@ -245,14 +247,14 @@ function pairTurn() {
     const value=Math.max(1,Math.floor(((2*a.level/5+2)*power*statsOf(a).atk/statsOf(d).def/50+2)*mult));
     d.hp=Math.max(0,d.hp-value);
     if(d===b.me || d===b.foe) {
-      say(who+' pomaga! '+CREATURES[d.id].name+' traci '+value+' HP.');
+      say(who+' pomaga! '+monName(d)+' traci '+value+' HP.');
       const side=d===b.me?'me':'foe';
       push({hp:side,to:d.hp});
       if(!d.hp) push({faint:side});
       else checkBerry(side);
     }
     if(d===b.other && d.hp===0) say('Leo: Teraz pomogę Tobie!');
-    if(!d.hp) say(CREATURES[d.id].name+' nie ma już siły!');
+    if(!d.hp) say(monName(d)+' nie ma już siły!');
   };
   if(b.partner.hp && b.other && b.other.hp) {
     hit(b.partner,b.other,'Leo');
@@ -279,10 +281,9 @@ function playTurn(moveId) {
   afterFaint(endOfTurn());
 }
 function giveXp(m, gain, quiet) {
-  const c = CREATURES[m.id];
   if (m.level >= 100) return;
   if (m.held === 'okulary') gain = Math.floor(gain * 1.5);
-  if (!quiet) say(`${c.name} zdobywa ${gain} punktów doświadczenia!${m.held === 'okulary' ? ' (Okulary Mędrca)' : ''}`);
+  if (!quiet) say(`${monName(m)} zdobywa ${gain} punktów doświadczenia!${m.held === 'okulary' ? ' (Okulary Mędrca)' : ''}`);
   m.xp += gain;
   if (m.xp >= xpFor(m.level + 1)) ownMoves(m);   // Solek gracza: własny zestaw ruchów
   while (m.level < 100 && m.xp >= xpFor(m.level + 1)) {
@@ -292,10 +293,10 @@ function giveXp(m, gain, quiet) {
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
     if (!quiet) push({ fn: () => sfx('level') });
-    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
-    movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
+    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${monName(m)} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
+    movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${monName(m)} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
-      say(`${c.name} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
+      say(`${monName(m)} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
   }
 }
 function xpGain(foe) {
@@ -318,8 +319,8 @@ function foeFainted() {
   fighters.forEach(m => giveXp(m, gains.get(m)));
   if (others.length) {
     const top = others.reduce((a, m) => gains.get(m) > gains.get(a) ? m : a);
-    say(others.length === 1 ? `Wspólne doświadczenie: ${CREATURES[top.id].name} dostaje ${gains.get(top)} punktów!`
-      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${CREATURES[top.id].name}: ${gains.get(top)} punktów.`);
+    say(others.length === 1 ? `Wspólne doświadczenie: ${monName(top)} dostaje ${gains.get(top)} punktów!`
+      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${monName(top)}: ${gains.get(top)} punktów.`);
     others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
@@ -341,14 +342,15 @@ function meFainted() {
 }
 function switchTo(m, forced) {
   const b = battle;
-  if (!forced) say(`Wracaj, ${CREATURES[b.me.id].name}!`);
-  b.me = m; b.used.add(m); b.stages.me = freshStages();
+  if (!forced) say(`Wracaj, ${monName(b.me)}!`);
+  b.me = m; b.used.add(m); b.friends.add(m); b.stages.me = freshStages();
   const mc = m.cond ? m.cond.kind : null;
   push({ fn: () => { b.view.me = m; b.show.me = m.hp; b.faint.me = 0; b.showStages.me = freshStages(); b.showCond.me = mc; } });
-  say(`Naprzód, ${CREATURES[m.id].name}!`);
+  say(`Naprzód, ${monName(m)}!`);
   if (!forced) foeTurn();
 }
 function addCaught(mon) {
+  meetFriend(mon); delete mon.cond;
   state.caught[mon.id] = true; state.seen[mon.id] = true;
   const name = CREATURES[mon.id].name;
   if (state.team.length < 6) { state.team.push(mon); return `${name} dołącza do Twojej drużyny!`; }
@@ -376,12 +378,12 @@ function useItem(id,target) {
   if (it.hold) return say('Przedmioty do noszenia daje się Solkom po walce, w Plecaku.');
   if (it.boost) {
     state.bag[id]--;
-    say(`${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!`);
+    say(`${monName(b.me)} zjada: ${it.name}. Mniam!`);
     for (const k in it.boost) changeStage('me', k, it.boost[k]);
     return foeTurn();
   }
   if (it.cure) {
-    const c = b.me.cond, name = CREATURES[b.me.id].name;
+    const c = b.me.cond, name = monName(b.me);
     if (!c) return say(`${name} czuje się dobrze. ${it.name} się jeszcze przyda!`);
     if (it.cure !== 'all' && it.cure !== c.kind) return say(`${it.name} nie pomoże. ${name}: ${CONDS[c.kind].name.toLowerCase()}.`);
     state.bag[id]--;
@@ -392,11 +394,11 @@ function useItem(id,target) {
   }
   if (it.heal) {
     const max = statsOf(b.me).maxHp;
-    if (b.me.hp >= max) return say(`${CREATURES[b.me.id].name} jest w pełni sił. ${it.name} się jeszcze przyda!`);
+    if (b.me.hp >= max) return say(`${monName(b.me)} jest w pełni sił. ${it.name} się jeszcze przyda!`);
     state.bag[id]--;
     b.me.hp = Math.min(max, b.me.hp + it.heal);
     push({ fn: () => sfx('heal') });
-    say(it.berry ? `${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!` : `${CREATURES[b.me.id].name} wypija: ${it.name}. Pycha!`);
+    say(it.berry ? `${monName(b.me)} zjada: ${it.name}. Mniam!` : `${monName(b.me)} wypija: ${it.name}. Pycha!`);
     push({ hp: 'me', to: b.me.hp });
     return foeTurn();
   }
@@ -406,7 +408,7 @@ function useItem(id,target) {
     if (!target) { b.menu='bag'; openTeam('battle',false,id); team.sel=state.team.indexOf(m); return; }
     state.bag[id]--;
     m.hp = Math.floor(statsOf(m).maxHp / 2); delete m.cond;
-    say(`${CREATURES[m.id].name} zjada Odżywkę i znowu ma siłę!`);
+    say(`${monName(m)} zjada Odżywkę i znowu ma siłę!`);
     return foeTurn();
   }
   if (it.ball) {
@@ -448,7 +450,7 @@ MODE_KEYS.battle = function battleKey(e) {
     }
     return;
   }
-  const n = b.menu === 'main' ? 4 : movesOf(b.me).length;
+  const n = b.menu === 'main' ? 4 : combatMoves(b).length;
   if (d) {
     const col = b.sel % 2, row = Math.floor(b.sel / 2);
     let s = b.sel;
@@ -456,14 +458,15 @@ MODE_KEYS.battle = function battleKey(e) {
     if (d === 'left' || d === 'right') s = row * 2 + (1 - col);
     if (d === 'up' || d === 'down') s = (1 - row) * 2 + col;
     if (s >= n && (d === 'up' || d === 'down')) s = col;   // brak pozycji pod spodem (np. 3 ruchy)
+    if (n===5 && (d==='up'||d==='down')) s=Math.min(4,((row+(d==='down'?1:2))%3)*2+col);
     if (s >= 0 && s < n) b.sel = s;
   }
   if (isBack(e) && b.menu !== 'main') { b.menu = 'main'; b.sel = 0; }
   if (!isOk(e) || e.repeat) return;
-  if (b.menu === 'moves') { b.last.moves.set(b.me, b.sel); return playTurn(movesOf(b.me)[b.sel]); }
+  if (b.menu === 'moves') { b.last.moves.set(b.me, b.sel); return playTurn(combatMoves(b)[b.sel]); }
   const choice = MAIN_MENU[b.sel];
   b.last.main = b.sel;
-  if (choice === 'Atak') { b.menu = 'moves'; b.sel = Math.min(b.last.moves.get(b.me) || 0, movesOf(b.me).length - 1); }
+  if (choice === 'Atak') { b.menu = 'moves'; b.sel = Math.min(b.last.moves.get(b.me) || 0, combatMoves(b).length - 1); }
   if (choice === 'Drużyna') openTeam('battle');
   if (choice === 'Plecak') { if (!ownedItems().length) { b.menu = null; return say('Plecak jest pusty!'); } b.menu = 'bag'; b.sel = bagStartSel(b); }
   if (choice === 'Uciekaj') {
@@ -519,11 +522,12 @@ function updateBattle(dt) {
   if (it.forceSwitch) { b.cur = null; openTeam('battle', true); return; }
   if (it.end !== undefined) {
     const onEnd = b.onEnd, res = it.end;
+    finishFriendBattle(b,res);
     state.team.forEach(m => { delete m.cond; });   // stany mijają po walce
     if(b.wild) quietSteps=4;
     battle = null; mode = 'world'; save();
     // po walce: ewolucje, potem dalszy ciąg historii
-    runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); }));
+    runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); if(res==='caught')offerName(b.foe); }));
   }
 }
 
@@ -626,7 +630,7 @@ function renderBattle(time) {
   const info = (m, side, x, y, showNum) => {
     const c = CREATURES[m.id], st = statsOf(m);
     box(x, y, 200, showNum ? 62 : 48, 10, '#fffaf0', '#3a2a1a');
-    text(c.name, x + 12, y + 8, 'bold 15px', '#2a1f14');
+    text(monName(m), x + 12, y + 8, 'bold 15px', '#2a1f14');
     text(`Poz. ${m.level}`, x + 150, y + 10, 'bold 12px', '#2a1f14');
     if (side === 'foe' && state.caught[m.id]) circle(ctx, x + 140, y + 17, 4, '#e8761a');
     text('HP', x + 12, y + 30, 'bold 10px', '#c0501f');
@@ -674,7 +678,7 @@ function renderBattle(time) {
   } else if (b.cur && b.cur.anim) {
     text(`${MOVES[b.cur.anim].name}!`, 24, by + 14, 'bold 15px', '#2a1f14');
   } else if (b.menu === 'main') {
-    text(`Co zrobi ${mc.name}?`, 24, by + 16, 'bold 15px', '#2a1f14');
+    text(`Co zrobi ${monName(V.me)}?`, 24, by + 16, 'bold 15px', '#2a1f14');
     drawGrid(MAIN_MENU.map(t => ({ t })), b.sel, SCREEN_W - 236, by + 6, 220);
   } else if (b.menu === 'bag') {
     const px = SCREEN_W - 250, py = 70;
@@ -693,14 +697,15 @@ function renderBattle(time) {
     const chance=b.wild && it && it.ball ? '  ·  Szansa: '+Math.round(catchChance(b,it)*100)+'%' : '';
     text('Enter – użyj · Esc – wróć'+chance, 24, by + 50, '12px', '#7a6a55');
   } else if (b.menu === 'moves') {
-    const moves = movesOf(b.me).map(id => MOVES[id]);
+    const moves = combatMoves(b).map(id => MOVES[id]);
     drawGrid(moves.map(mv => ({ t: mv.name, c: TYPE_COLORS[mv.type] })), b.sel, 18, by + 6, 300);
     const mv = moves[b.sel];
     const eff = effectiveness(mv.type, fc.type);
     typePill(340, by + 10, mv.type);
     if (mv.status) { ctx.font = `bold 11px ${FONT}`; wrap(mv.desc, 130).forEach((ln, i) => text(ln, 340, by + 32 + i * 13, 'bold 11px', '#5a4a38')); }
     else text(`Moc ${mv.power}`, 340, by + 32, 'bold 13px', '#2a1f14');
-    if (!mv.status && (state.caught[b.foe.id] || state.seen[b.foe.id])) text(eff > 1 ? 'Super skuteczne!' : eff < 1 ? 'Mało skuteczne' : '', 340, by + 50, 'bold 11px', eff > 1 ? '#2a9a3a' : '#a05030');
+    if(mv===MOVES.blaskWiezi) text('♥ Raz na walkę',340,by+50,'bold 12px','#ab3458');
+    else if (!mv.status && (state.caught[b.foe.id] || state.seen[b.foe.id])) text(eff > 1 ? 'Super skuteczne!' : eff < 1 ? 'Mało skuteczne' : '', 340, by + 50, 'bold 11px', eff > 1 ? '#2a9a3a' : '#a05030');
     if (!mv.status) text('Esc – wróć', 410, by + 32, '11px', '#7a6a55');
   }
   // otwarcie walki: czarne pasy rozsuwają się na boki
@@ -732,10 +737,11 @@ function drawPop(x, y, k) {   // błysk otwieranej Solkuli
   ctx.restore();
 }
 function drawGrid(items, sel, x, y, w) {
+  const row=items.length>4?22:32;
   items.forEach((it, i) => {
-    const cx = x + (i % 2) * (w / 2), cy = y + Math.floor(i / 2) * 32;
-    if (i === sel) box(cx, cy + 2, w / 2 - 6, 28, 6, '#ffe6c7', '#c0501f');
-    text((i === sel ? '▶ ' : '') + it.t, cx + 10, cy + 16, 'bold 14px', it.c || '#2a1f14', 'left', 'middle');
+    const cx = x + (i % 2) * (w / 2), cy = y + Math.floor(i / 2) * row;
+    if (i === sel) box(cx, cy + 2, w / 2 - 6, row-4, 6, '#ffe6c7', '#c0501f');
+    text((i === sel ? '▶ ' : '') + it.t, cx + 10, cy + row/2, row<32?'bold 13px':'bold 14px', it.c || '#2a1f14', 'left', 'middle');
   });
 }
 
@@ -750,7 +756,7 @@ function runEvolutions(list, done) {
   if (!to) return runEvolutions(list, done);
   mode = 'evolve';
   evo = { m, from, to, t: 0, phase: 0, done: () => runEvolutions(list, done) };
-  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
+  openDialog([`Co się dzieje? ${monName(m)} świeci...`, `${monName(m)} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
   if (dialog) { dialog.shown = Math.min(dialogLength(dialog), dialog.shown + dt * textSpeed()); return; }
@@ -762,9 +768,9 @@ function updateEvolve(dt) {
     if (m.hp > 0) m.hp = Math.max(1, m.hp + statsOf(m).maxHp - oldMax);
     state.seen[m.id] = state.caught[m.id] = true;
     evo.phase = 2; sfx('evolved');
-    const a = CREATURES[evo.from].name, c = CREATURES[evo.to];
+    const a = m.nickname||CREATURES[evo.from].name, c = CREATURES[evo.to];
     const lines = [`Gratulacje! ${a} zmienia się w: ${c.name}!`];
-    movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
+    movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${monName(m)} uczy się nowego ruchu: ${MOVES[x].name}!`));
     save();
     openDialog(lines, { creature: evo.to, onEnd: () => { const d = evo.done; evo = null; d(); } });
   }

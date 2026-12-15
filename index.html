@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Solaria 1.1 – przygoda ze Solkami</title>
+<title>Solaria 1.2 – przygoda ze Solkami</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1d2b3a; color: #f5ead0;
     font-family: "Trebuchet MS", Verdana, sans-serif; }
@@ -100,6 +100,7 @@ const TYPE_HUE = { 'Zwykły': [32, 28], 'Roślinny': [112, 45], 'Ognisty': [12, 
 const effectiveness = (moveType, defType) => (TYPE_CHART[moveType] || {})[defType] || 1;
 
 const MOVES = {
+  blaskWiezi: { name: 'Blask więzi', type: 'Gwiezdny', power: 85, acc: 100 },
   // Zwykłe
   drapniecie:  { name: 'Drapnięcie',        type: 'Zwykły', power: 40, acc: 100 },
   taranek:     { name: 'Taranek',           type: 'Zwykły', power: 40, acc: 100 },
@@ -2519,15 +2520,15 @@ function repertoire(m) {
 }
 // uczy ruchu; gdy Solek zna już 4, pyta, który zapomnieć. done(tekst) dostaje wynik.
 function learnMove(m, mv, done) {
-  const c = CREATURES[m.id], moves = ownMoves(m), name = MOVES[mv].name;
-  if (moves.includes(mv)) return done(`${c.name} już zna ruch ${name}.`);
-  if (moves.length < 4) { moves.push(mv); save(); return done(`${c.name} uczy się: ${name}!`); }
-  openDialog([`${c.name} chce nauczyć się ruchu ${name}, ale zna już 4 ruchy.`, 'Który ruch ma zapomnieć?'], {
+  const moves = ownMoves(m), name = MOVES[mv].name;
+  if (moves.includes(mv)) return done(`${monName(m)} już zna ruch ${name}.`);
+  if (moves.length < 4) { moves.push(mv); save(); return done(`${monName(m)} uczy się: ${name}!`); }
+  openDialog([`${monName(m)} chce nauczyć się ruchu ${name}, ale zna już 4 ruchy.`, 'Który ruch ma zapomnieć?'], {
     choice: [...moves.map(x => MOVES[x].name), `Żaden (nie ucz się)`],
     onChoice: i => {
-      if (i >= moves.length) return done(`${c.name} nie uczy się ruchu ${name}.`);
+      if (i >= moves.length) return done(`${monName(m)} nie uczy się ruchu ${name}.`);
       const old = MOVES[moves[i]].name; moves[i] = mv; save();
-      done(`${c.name} zapomina: ${old}... i uczy się: ${name}!`);
+      done(`${monName(m)} zapomina: ${old}... i uczy się: ${name}!`);
     } });
 }
 // czy Solek może nauczyć się ruchu ze zwoju
@@ -2542,9 +2543,9 @@ function canLearnTM(m, k) {
   return it.tmTypes === 'all' || it.tmTypes.includes(c.type) || (!!L.cover && it.tmTypes.includes(L.cover));
 }
 function teachTM(m, k, done) {
-  const it = ITEMS[k], c = CREATURES[m.id], mv = MOVES[it.tm];
-  if (!canLearnTM(m, k)) return done(`${c.name} nie potrafi nauczyć się ruchu ${mv.name}.`);
-  if (movesOf(m).includes(it.tm)) return done(`${c.name} już zna ruch ${mv.name}.`);
+  const it = ITEMS[k], mv = MOVES[it.tm];
+  if (!canLearnTM(m, k)) return done(`${monName(m)} nie potrafi nauczyć się ruchu ${mv.name}.`);
+  if (movesOf(m).includes(it.tm)) return done(`${monName(m)} już zna ruch ${mv.name}.`);
   ownMoves(m);
   learnMove(m, it.tm, txt => { if (m.moves.includes(it.tm)) { m.tmKnown = m.tmKnown || []; if (!m.tmKnown.includes(it.tm)) m.tmKnown.push(it.tm); save(); } done(txt); });
 }
@@ -3359,7 +3360,7 @@ const rivalAt = stage => lineStage(state.rival || 'torus', stage);
 addNpc('mama', { x: 3, y: 2, name: 'Mama',
   pal: { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => state.starter
-    ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
+    ? { lines: [`Och, jak się cieszę, że wpadłaś! ${monName(state.team[0])} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
     : ['Dzień dobry, kochanie! Wyspałaś się?', 'Słońce obudziło mnie przed kogutem. Już trzeci raz w tym tygodniu!', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
@@ -3698,7 +3699,7 @@ function tradeTalk(npcId, T) {
       if (idx < 0) return openDialog([`Nie masz w drużynie Solka ${W}. Złap go i wróć!`, 'Albo zabierz go ze Skrzynki Solków.'], { name: T.name });
       const old = state.team[idx];
       if (old.held) state.bag[old.held]++;
-      const mon = makeMon(T.give, old.level);
+      const mon = makeMon(T.give, old.level); meetFriend(mon);
       state.team[idx] = mon; state.seen[T.give] = true; state.caught[T.give] = true; state.flags[flag] = true; save();
       openDialog([`Wymieniasz ${W} na ${G}!`, `${G} wesoło wskakuje do Twojej drużyny.`, CREATURES[T.give].desc || ''].filter(Boolean),
         { creature: T.give });
@@ -3952,7 +3953,7 @@ function makeGym(ci, city, id, exitTo) {
   const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, wait: true,
     trainer: { team: G.team, money: sum(G.team) * 60, needs: helpers, challenge: G.hello, lose: G.lost, reward: { [TYPE_ITEM[G.type]]: 1 },
       after: ['Ruszaj dalej! Kolejna Arena już czeka.'],
-      onWin: () => { if (!state.badges.includes(badgeNo)) state.badges.push(badgeNo); },
+      onWin: () => { if (!state.badges.includes(badgeNo)) { state.badges.push(badgeNo); celebrateBadge(); } },
       winExtra: [`Dostajesz ${G.badge}!`] } });
   interior(id, { name: `Arena – ${city.name}`, floor: 'O', floorColor: lightOf(G.type), rows: L.rows, gymDeco: G.type, winds: L.winds || null,
     warps: { '6,13': exitTo }, npcs: [...helpers, leader] });
@@ -6406,7 +6407,24 @@ const orchard=(()=>{
     ctx.save();ctx.translate(x,y-18);g=ctx;
     for(let i=0;i<3;i++)tall(2+i*5,15,7*i);ctx.restore();
   }
-  return {world,scene,front,backdrop};
+  // Mały sad z Naranji w oknie opieki. W środku zostaje miejsce na Solka i piłkę.
+  function meadow(x,y){
+    if(!cached.has('sad'))cached.set('sad',drawGrid(100,105,()=>{
+      rect(0,0,100,105,'#a4dded');
+      for(const [u,v] of [[15,12],[80,18]]){
+        oval(u,v,10,2,'#fff6db');oval(u-3,v-1,4,3,'#fff6db');oval(u+2,v-2,4,4,'#fff6db');
+      }
+      oval(25,57,54,24,'#7cbca6');oval(84,58,50,21,'#96c781');
+      rect(0,46,100,59,'#85bf65');oval(48,77,82,28,'#b4dc77');
+      tree(1,54,true,4);tree(98,57,true,5);
+      for(let i=0;i<38;i++)leaf(rand(i,5)*100,52+rand(i,7)*23,i%2?'#9cc861':'#cfe888');
+      for(const [u,v] of [[5,65],[13,62],[17,70],[85,65],[94,69]])bloom(u,v,u%2?ivory:'#ff8a75');
+      oval(50,68,22,3,'#89bf63');
+    }));
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,200,209,10);ctx.clip();
+    ctx.drawImage(cached.get('sad'),x,y);ctx.restore();
+  }
+  return {world,scene,front,backdrop,meadow};
 })();
 const {world:paintWorld,scene:paintScene,front:grassFront}=orchard;
 // =====================================================================
@@ -6496,7 +6514,7 @@ function fixState() {
   state.box = (state.box || []).filter(m => CREATURES[m.id]);
   if (state.starter && !state.team.length) state.team = [makeMon(state.starter, 5)];
   if (state.leoBattle && !state.gotBag) { state.gotBag = true; state.bag.solkula += 5; state.bag.sok += 3; }
-  [...state.team, ...state.box].forEach(m => { delete m.cond; state.seen[m.id] = true; state.caught[m.id] = true;
+  [...state.team, ...state.box].forEach(m => { meetFriend(m,true); delete m.cond; state.seen[m.id] = true; state.caught[m.id] = true;
     m.hp = Math.min(m.hp, statsOf(m).maxHp); if (m.xp < xpFor(m.level)) m.xp = xpFor(m.level); });
   if (state.respawn && !MAPS[state.respawn.map]) state.respawn = null;
   [...state.team, ...state.box].forEach(m => { if (m.held && !ITEMS[m.held]) delete m.held; if (m.tm && !MOVES[m.tm]) delete m.tm; });
@@ -6508,6 +6526,7 @@ function fixState() {
   }
 }
 function startSlot(i, name) {
+  trail=null; joy=null; state.hideBuddy=false;
   SAVE_KEY = slotKey(i);
   try { localStorage.setItem(LAST_SLOT_KEY, String(i)); } catch (e) {}
   const s = readSlot(i);
@@ -6569,6 +6588,7 @@ function forcedDir(lastDir) {
   return null;
 }
 function startMove(d, kind) {
+  followStep();
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
   if (kind === 'jump') sfx('jump');
   P.previousDir = P.mdir;
@@ -6608,6 +6628,7 @@ function lookAtBall(id) {
 }
 function chooseStarter(id) {
   state.starter = id; state.rival = COUNTER[id]; state.team = [makeMon(id, 5)];
+  meetFriend(state.team[0]);
   state.seen[id] = state.caught[id] = true; state.seen[state.rival] = true; save();
   const me = CREATURES[id], rival = CREATURES[state.rival];
   openDialog([`Hurra! ${me.name} jest teraz Twoim Solkiem!`, `${me.name} wyskakuje z Solkuli i mruga do Ciebie.`], {
@@ -6618,7 +6639,7 @@ function chooseStarter(id) {
                   'Mój Solek też ma swoje mocne strony!'], {
         name: 'Leo', creature: state.rival,
         onEnd: () => openDialog(['Wspaniale! Opiekujcie się swoimi Solkami.',
-          'Klawisz M otwiera menu: drużynę, plecak, Album i odznaki.'], {
+          'Otwórz Menu (M) i wybierz Drużynę, a potem „Pobaw się”. Możesz też odwrócić się do Solka i zagadać!'], {
           name: 'Profesor Floresta',
           onEnd: () => { const c = leoChallenge(); openDialog(c.lines, Object.assign({ name: 'Leo' }, c.opts)); },
         }),
@@ -6697,7 +6718,7 @@ function action() {
   if (tile === 'k') { const far = npcAt(x + dx, y + dy); if (far) return talkTo(far); }
   const it = itemAt(x, y);
   if (it) {
-    state.taken[it.key] = true; state.bag[it.item]++; save(); sfx('item');
+    state.taken[it.key] = true; state.bag[it.item]++; if(state.team.length)cheer(monName(state.team[0])+' cieszy się ze znaleziska!'); save(); sfx('item');
     return openDialog([`Znajdujesz: ${ITEMS[it.item].name}!`, `${ITEMS[it.item].name} ląduje w plecaku.`]);
   }
   const bush = (cur.bushes || []).find(bu => bu.x === x && bu.y === y);
@@ -6712,6 +6733,7 @@ function action() {
   if (tile === '~') return goFishing();
   if ((tile === 'G' || tile === 'g') && cur.gymDeco) return openDialog(GYM_DECO[cur.gymDeco][1]);
   if (tile === 'P' && cur.gymDeco) return openDialog(GYM_HAZARD_TEXT[gymKind(cur)] || ['Nie da się tędy przejść.']);
+  if(buddyHere(x,y))return openCare(state.team[0],'world',true);
   const t = TILE_TEXT[tile];
   if (t) openDialog(t);
 }
@@ -6737,7 +6759,7 @@ function pickBush(bu) {
   if (!bushReady(bu)) return openDialog(['Na krzaku nie ma jeszcze owoców.', 'Pochodź trochę po świecie i wróć później!']);
   const n = bu.berry === 'figa' ? 1 : 1 + Math.floor(Math.random() * 2);
   state.picked = state.picked || {}; state.picked[bu.key] = state.steps || 0;
-  state.bag[bu.berry] += n; save(); sfx('item');
+  state.bag[bu.berry] += n; if(state.team.length)cheer(monName(state.team[0])+' węszy przy koszyku!'); save(); sfx('item');
   openDialog([`Zrywasz z krzaka: ${ITEMS[bu.berry].name} ×${n}!`, ITEMS[bu.berry].desc, 'Krzak odrośnie, kiedy trochę pochodzisz.']);
 }
 
@@ -6856,6 +6878,7 @@ function trainerTalk(n) {
     } }) });
 }
 function whiteout() {
+  trail=null;
   healTeam();
   const r = state.respawn || { map: 'home', x: 5, y: 6, dir: 'up' };
   resetMovedNpcs();
@@ -6896,7 +6919,7 @@ function update(dt) {
       warp.switched = true;
       const to = warp.to;
       const prev = cur;
-      P.mdir=null; resetMovedNpcs();
+      P.mdir=null; trail=null; resetMovedNpcs();
       cur = MAPS[to.map]; P.x = to.x; P.y = to.y; P.dir = to.dir; P.moving = false;
       P.px = P.x * TILE; P.py = P.y * TILE;
       resetBoulders(cur);
@@ -6937,7 +6960,7 @@ function update(dt) {
     const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running || state.autoRun ? 8 : 4.5;   // kafelki na sekundę
     P.t += dt * speed; if (P.kind === 'walk') P.walk += dt * speed;
     if (P.t >= 1) {
-      P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; save();
+      P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; journey(); save();
       P.px = P.x * TILE; P.py = P.y * TILE;
       const f = forcedDir(P.mdir);
       if (f) { startMove(f, 'slide'); return; }
@@ -7093,10 +7116,12 @@ function render(time) {
     const x=P.fx-dx*(1-t), y=P.fy-dy*(1-t);
     if(!blocked(Math.round(x),Math.round(y))) people.push({n:NPCS.leo_las,px:x*TILE,py:y*TILE,dir,frame:P.moving?1:0});
   }
+  addBuddy(people);
   people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving && P.kind === 'walk' ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
   people.sort((a, b) => a.py - b.py);
   for (const p of people) {
     const sx = Math.round(p.px - camX), sy = Math.round(p.py - camY);
+    if(p.buddy){drawBuddy(p.buddy,sx,sy,time);continue}
     if (p.n && p.n.creature) {   // legendarny Solek stoi na mapie
       const img = CREATURES[p.n.creature].img;
       if (p.n.pet) {   // zwykły Solek obok właściciela: mniejszy, podskakuje
@@ -7155,13 +7180,14 @@ function render(time) {
   if (m) {
     const c = CREATURES[m.id];
     ctx.font = `bold 13px ${FONT}`;
-    const w = ctx.measureText(c.name).width + 50;
+    const w = ctx.measureText(monName(m)).width + 50;
     box(SCREEN_W - w - 8, 8, w, 36, 8, 'rgba(255,250,240,.92)', c.typeColor);
     ctx.drawImage(c.img, SCREEN_W - w, 10, 32, 32);
-    text(c.name, SCREEN_W - w + 36, 21, 'bold 13px', '#2a1f14', 'left', 'middle');
+    text(monName(m), SCREEN_W - w + 36, 21, 'bold 13px', '#2a1f14', 'left', 'middle');
     hpBar(SCREEN_W - w + 36, 31, w - 46, 5, m.hp / statsOf(m).maxHp);
   }
   if (healAnim && mode === 'world') renderHealAnim(camX, camY);
+  buddyNews(time);
   if (dialog && mode === 'world') drawDialog(time);
   if (trans && mode === 'world') renderTrans(time, camX, camY);
   if (warp) {
@@ -7364,6 +7390,7 @@ function startBattle(opts) {
   const me = state.team.find(m => m.hp > 0) || state.team[0];
   const foe = opts.foes[0];
   battle = Object.assign({ me, foe, turn:0, foeIndex: 0, queue: [], cur: null, menu: null, sel: 0, used: new Set([me]),
+    friends:new Set([me]), bondUsed:new Set(),
     // ostatnie wybory gracza: kursor wraca na nie w kolejnej turze
     last: { main: 0, moves: new Map(), bag: null, bagIdx: 0 },
     show: { me: me.hp, foe: foe.hp }, shake: null, faint: { me: 0, foe: 0 }, intro: 0, ball: null, caught: false,
@@ -7378,17 +7405,17 @@ function startBattle(opts) {
     state.seen[battle.other.id]=true;
     say('Leo wysyła do walki: '+CREATURES[battle.partner.id].name+'! Razem przeciw dwóm strażnikom!');
   }
-  const fc = CREATURES[foe.id], mc = CREATURES[me.id];
+  const fc = CREATURES[foe.id];
   if (opts.legend) say(`Legendarny Solek ${fc.name} staje do walki!`);
   else if (opts.fished) say(`Na haczyku jest dziki Solek: ${fc.name}!`);
   else if (opts.wild) say(`Z wysokiej trawy wyskakuje dziki Solek: ${fc.name}!`);
   else { say(`${opts.trainer} chce się z Tobą zmierzyć!`); sendFoe(foe, 0); }
-  say(`Naprzód, ${mc.name}!`);
+  say(`Naprzód, ${monName(me)}!`);
 }
 function say(t) { battle.queue.push({ say: t }); }
 function push(item) { battle.queue.push(item); }
 function sendFoe(m, lead) {
-  const label = `${battle.trainer} wysyła do walki: ${CREATURES[m.id].name}!`;
+  const label = `${battle.trainer} wysyła do walki: ${monName(m)}!`;
   if (battle.npc) push({ send: m, lead, label });
   push({ say: label, full: !!battle.npc });   // po rzucie napis już stoi i czeka na Enter
   if (!battle.npc) push({ fn: () => foeEnters(m) });
@@ -7487,7 +7514,7 @@ function endOfTurn() {
     m.hp = Math.max(0, m.hp - Math.max(1, Math.floor(statsOf(m).maxHp * CONDS[c.kind].tick)));
     say(`${sideLabel(side)} ${c.kind === 'poison' ? 'cierpi od trucizny' : 'cierpi od oparzenia'}!`);
     push({ hp: side, to: m.hp });
-    if (m.hp === 0) { push({ faint: side }); say(`${CREATURES[m.id].name} nie może dalej walczyć!`); return side; }
+    if (m.hp === 0) { push({ faint: side }); say(`${monName(m)} nie może dalej walczyć!`); return side; }
     checkBerry(side);
   }
   return null;
@@ -7520,7 +7547,7 @@ function foeMove() {
   }
   return pick(attacks);
 }
-function sideLabel(side) { return side === 'me' ? CREATURES[battle.me.id].name : foeLabel(); }
+function sideLabel(side) { return side === 'me' ? monName(battle.me) : foeLabel(); }
 function changeStage(side, stat, n) {
   const b = battle, now = b.stages[side][stat], next = Math.max(-6, Math.min(6, now + n));
   const who = sideLabel(side), name = STAT_NAMES[stat];
@@ -7553,7 +7580,8 @@ function attack(side, moveId) {
   const att = battle[side], defSide = side === 'me' ? 'foe' : 'me', def = battle[defSide];
   const mv = MOVES[moveId];
   if (!canAct(side)) return null;
-  say(`${side === 'me' ? CREATURES[att.id].name : foeLabel()} używa: ${mv.name}!`);
+  if(moveId==='blaskWiezi')battle.bondUsed.add(att);
+  say(`${side === 'me' ? monName(att) : foeLabel()} używa: ${mv.name}!`);
   const selfOnly = mv.status && !mv.foe;
   if (!selfOnly && Math.random() * 100 >= mv.acc * accMult(battle.stages[side].acc)) {
     push({ anim: moveId, side, miss: true }); say('Pudło! Atak nie trafił.'); return null;
@@ -7576,7 +7604,7 @@ function attack(side, moveId) {
   }
   if (def.hp > 0) { tryCondition(defSide, mv); checkBerry(defSide); return null; }
   push({ faint: defSide });
-  say(`${CREATURES[def.id].name} nie może dalej walczyć!`);
+  say(`${monName(def)} nie może dalej walczyć!`);
   return defSide;
 }
 // Druga para w zamku działa samodzielnie. Ocalały Solek pomaga przy pierwszym rywalu.
@@ -7590,14 +7618,14 @@ function pairTurn() {
     const value=Math.max(1,Math.floor(((2*a.level/5+2)*power*statsOf(a).atk/statsOf(d).def/50+2)*mult));
     d.hp=Math.max(0,d.hp-value);
     if(d===b.me || d===b.foe) {
-      say(who+' pomaga! '+CREATURES[d.id].name+' traci '+value+' HP.');
+      say(who+' pomaga! '+monName(d)+' traci '+value+' HP.');
       const side=d===b.me?'me':'foe';
       push({hp:side,to:d.hp});
       if(!d.hp) push({faint:side});
       else checkBerry(side);
     }
     if(d===b.other && d.hp===0) say('Leo: Teraz pomogę Tobie!');
-    if(!d.hp) say(CREATURES[d.id].name+' nie ma już siły!');
+    if(!d.hp) say(monName(d)+' nie ma już siły!');
   };
   if(b.partner.hp && b.other && b.other.hp) {
     hit(b.partner,b.other,'Leo');
@@ -7624,10 +7652,9 @@ function playTurn(moveId) {
   afterFaint(endOfTurn());
 }
 function giveXp(m, gain, quiet) {
-  const c = CREATURES[m.id];
   if (m.level >= 100) return;
   if (m.held === 'okulary') gain = Math.floor(gain * 1.5);
-  if (!quiet) say(`${c.name} zdobywa ${gain} punktów doświadczenia!${m.held === 'okulary' ? ' (Okulary Mędrca)' : ''}`);
+  if (!quiet) say(`${monName(m)} zdobywa ${gain} punktów doświadczenia!${m.held === 'okulary' ? ' (Okulary Mędrca)' : ''}`);
   m.xp += gain;
   if (m.xp >= xpFor(m.level + 1)) ownMoves(m);   // Solek gracza: własny zestaw ruchów
   while (m.level < 100 && m.xp >= xpFor(m.level + 1)) {
@@ -7637,10 +7664,10 @@ function giveXp(m, gain, quiet) {
     const hpNow = m.hp;
     if (m === battle.me) push({ hp: 'me', to: hpNow });
     if (!quiet) push({ fn: () => sfx('level') });
-    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${c.name} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
-    movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
+    if (!quiet || m.level >= 100 || m.xp < xpFor(m.level + 1)) say(`Twój ${monName(m)} wskakuje na poziom ${m.level}!`);   // reszta drużyny: tylko ostatni z kilku awansów naraz
+    movesOf(m).filter(x => !before.includes(x)).forEach(x => say(`Twój ${monName(m)} uczy się nowego ruchu: ${MOVES[x].name}!`));
     missedMoves(m).forEach(x => { m.pendingLearn = m.pendingLearn || []; if (!m.pendingLearn.includes(x)) m.pendingLearn.push(x);
-      say(`${c.name} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
+      say(`${monName(m)} chce nauczyć się ruchu ${MOVES[x].name}! Po walce zdecydujesz, który ruch zastąpić.`); });
   }
 }
 function xpGain(foe) {
@@ -7663,8 +7690,8 @@ function foeFainted() {
   fighters.forEach(m => giveXp(m, gains.get(m)));
   if (others.length) {
     const top = others.reduce((a, m) => gains.get(m) > gains.get(a) ? m : a);
-    say(others.length === 1 ? `Wspólne doświadczenie: ${CREATURES[top.id].name} dostaje ${gains.get(top)} punktów!`
-      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${CREATURES[top.id].name}: ${gains.get(top)} punktów.`);
+    say(others.length === 1 ? `Wspólne doświadczenie: ${monName(top)} dostaje ${gains.get(top)} punktów!`
+      : `Wspólne doświadczenie dla reszty drużyny! Najwięcej dostaje ${monName(top)}: ${gains.get(top)} punktów.`);
     others.forEach(m => giveXp(m, gains.get(m), true));
   }
   const next = b.foes[b.foeIndex + 1];
@@ -7686,14 +7713,15 @@ function meFainted() {
 }
 function switchTo(m, forced) {
   const b = battle;
-  if (!forced) say(`Wracaj, ${CREATURES[b.me.id].name}!`);
-  b.me = m; b.used.add(m); b.stages.me = freshStages();
+  if (!forced) say(`Wracaj, ${monName(b.me)}!`);
+  b.me = m; b.used.add(m); b.friends.add(m); b.stages.me = freshStages();
   const mc = m.cond ? m.cond.kind : null;
   push({ fn: () => { b.view.me = m; b.show.me = m.hp; b.faint.me = 0; b.showStages.me = freshStages(); b.showCond.me = mc; } });
-  say(`Naprzód, ${CREATURES[m.id].name}!`);
+  say(`Naprzód, ${monName(m)}!`);
   if (!forced) foeTurn();
 }
 function addCaught(mon) {
+  meetFriend(mon); delete mon.cond;
   state.caught[mon.id] = true; state.seen[mon.id] = true;
   const name = CREATURES[mon.id].name;
   if (state.team.length < 6) { state.team.push(mon); return `${name} dołącza do Twojej drużyny!`; }
@@ -7721,12 +7749,12 @@ function useItem(id,target) {
   if (it.hold) return say('Przedmioty do noszenia daje się Solkom po walce, w Plecaku.');
   if (it.boost) {
     state.bag[id]--;
-    say(`${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!`);
+    say(`${monName(b.me)} zjada: ${it.name}. Mniam!`);
     for (const k in it.boost) changeStage('me', k, it.boost[k]);
     return foeTurn();
   }
   if (it.cure) {
-    const c = b.me.cond, name = CREATURES[b.me.id].name;
+    const c = b.me.cond, name = monName(b.me);
     if (!c) return say(`${name} czuje się dobrze. ${it.name} się jeszcze przyda!`);
     if (it.cure !== 'all' && it.cure !== c.kind) return say(`${it.name} nie pomoże. ${name}: ${CONDS[c.kind].name.toLowerCase()}.`);
     state.bag[id]--;
@@ -7737,11 +7765,11 @@ function useItem(id,target) {
   }
   if (it.heal) {
     const max = statsOf(b.me).maxHp;
-    if (b.me.hp >= max) return say(`${CREATURES[b.me.id].name} jest w pełni sił. ${it.name} się jeszcze przyda!`);
+    if (b.me.hp >= max) return say(`${monName(b.me)} jest w pełni sił. ${it.name} się jeszcze przyda!`);
     state.bag[id]--;
     b.me.hp = Math.min(max, b.me.hp + it.heal);
     push({ fn: () => sfx('heal') });
-    say(it.berry ? `${CREATURES[b.me.id].name} zjada: ${it.name}. Mniam!` : `${CREATURES[b.me.id].name} wypija: ${it.name}. Pycha!`);
+    say(it.berry ? `${monName(b.me)} zjada: ${it.name}. Mniam!` : `${monName(b.me)} wypija: ${it.name}. Pycha!`);
     push({ hp: 'me', to: b.me.hp });
     return foeTurn();
   }
@@ -7751,7 +7779,7 @@ function useItem(id,target) {
     if (!target) { b.menu='bag'; openTeam('battle',false,id); team.sel=state.team.indexOf(m); return; }
     state.bag[id]--;
     m.hp = Math.floor(statsOf(m).maxHp / 2); delete m.cond;
-    say(`${CREATURES[m.id].name} zjada Odżywkę i znowu ma siłę!`);
+    say(`${monName(m)} zjada Odżywkę i znowu ma siłę!`);
     return foeTurn();
   }
   if (it.ball) {
@@ -7793,7 +7821,7 @@ MODE_KEYS.battle = function battleKey(e) {
     }
     return;
   }
-  const n = b.menu === 'main' ? 4 : movesOf(b.me).length;
+  const n = b.menu === 'main' ? 4 : combatMoves(b).length;
   if (d) {
     const col = b.sel % 2, row = Math.floor(b.sel / 2);
     let s = b.sel;
@@ -7801,14 +7829,15 @@ MODE_KEYS.battle = function battleKey(e) {
     if (d === 'left' || d === 'right') s = row * 2 + (1 - col);
     if (d === 'up' || d === 'down') s = (1 - row) * 2 + col;
     if (s >= n && (d === 'up' || d === 'down')) s = col;   // brak pozycji pod spodem (np. 3 ruchy)
+    if (n===5 && (d==='up'||d==='down')) s=Math.min(4,((row+(d==='down'?1:2))%3)*2+col);
     if (s >= 0 && s < n) b.sel = s;
   }
   if (isBack(e) && b.menu !== 'main') { b.menu = 'main'; b.sel = 0; }
   if (!isOk(e) || e.repeat) return;
-  if (b.menu === 'moves') { b.last.moves.set(b.me, b.sel); return playTurn(movesOf(b.me)[b.sel]); }
+  if (b.menu === 'moves') { b.last.moves.set(b.me, b.sel); return playTurn(combatMoves(b)[b.sel]); }
   const choice = MAIN_MENU[b.sel];
   b.last.main = b.sel;
-  if (choice === 'Atak') { b.menu = 'moves'; b.sel = Math.min(b.last.moves.get(b.me) || 0, movesOf(b.me).length - 1); }
+  if (choice === 'Atak') { b.menu = 'moves'; b.sel = Math.min(b.last.moves.get(b.me) || 0, combatMoves(b).length - 1); }
   if (choice === 'Drużyna') openTeam('battle');
   if (choice === 'Plecak') { if (!ownedItems().length) { b.menu = null; return say('Plecak jest pusty!'); } b.menu = 'bag'; b.sel = bagStartSel(b); }
   if (choice === 'Uciekaj') {
@@ -7864,11 +7893,12 @@ function updateBattle(dt) {
   if (it.forceSwitch) { b.cur = null; openTeam('battle', true); return; }
   if (it.end !== undefined) {
     const onEnd = b.onEnd, res = it.end;
+    finishFriendBattle(b,res);
     state.team.forEach(m => { delete m.cond; });   // stany mijają po walce
     if(b.wild) quietSteps=4;
     battle = null; mode = 'world'; save();
     // po walce: ewolucje, potem dalszy ciąg historii
-    runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); }));
+    runEvolutions(state.team.filter(m => evolutionOf(m)), () => runPendingLearn(() => { onEnd && onEnd(res); if(res==='caught')offerName(b.foe); }));
   }
 }
 
@@ -7971,7 +8001,7 @@ function renderBattle(time) {
   const info = (m, side, x, y, showNum) => {
     const c = CREATURES[m.id], st = statsOf(m);
     box(x, y, 200, showNum ? 62 : 48, 10, '#fffaf0', '#3a2a1a');
-    text(c.name, x + 12, y + 8, 'bold 15px', '#2a1f14');
+    text(monName(m), x + 12, y + 8, 'bold 15px', '#2a1f14');
     text(`Poz. ${m.level}`, x + 150, y + 10, 'bold 12px', '#2a1f14');
     if (side === 'foe' && state.caught[m.id]) circle(ctx, x + 140, y + 17, 4, '#e8761a');
     text('HP', x + 12, y + 30, 'bold 10px', '#c0501f');
@@ -8019,7 +8049,7 @@ function renderBattle(time) {
   } else if (b.cur && b.cur.anim) {
     text(`${MOVES[b.cur.anim].name}!`, 24, by + 14, 'bold 15px', '#2a1f14');
   } else if (b.menu === 'main') {
-    text(`Co zrobi ${mc.name}?`, 24, by + 16, 'bold 15px', '#2a1f14');
+    text(`Co zrobi ${monName(V.me)}?`, 24, by + 16, 'bold 15px', '#2a1f14');
     drawGrid(MAIN_MENU.map(t => ({ t })), b.sel, SCREEN_W - 236, by + 6, 220);
   } else if (b.menu === 'bag') {
     const px = SCREEN_W - 250, py = 70;
@@ -8038,14 +8068,15 @@ function renderBattle(time) {
     const chance=b.wild && it && it.ball ? '  ·  Szansa: '+Math.round(catchChance(b,it)*100)+'%' : '';
     text('Enter – użyj · Esc – wróć'+chance, 24, by + 50, '12px', '#7a6a55');
   } else if (b.menu === 'moves') {
-    const moves = movesOf(b.me).map(id => MOVES[id]);
+    const moves = combatMoves(b).map(id => MOVES[id]);
     drawGrid(moves.map(mv => ({ t: mv.name, c: TYPE_COLORS[mv.type] })), b.sel, 18, by + 6, 300);
     const mv = moves[b.sel];
     const eff = effectiveness(mv.type, fc.type);
     typePill(340, by + 10, mv.type);
     if (mv.status) { ctx.font = `bold 11px ${FONT}`; wrap(mv.desc, 130).forEach((ln, i) => text(ln, 340, by + 32 + i * 13, 'bold 11px', '#5a4a38')); }
     else text(`Moc ${mv.power}`, 340, by + 32, 'bold 13px', '#2a1f14');
-    if (!mv.status && (state.caught[b.foe.id] || state.seen[b.foe.id])) text(eff > 1 ? 'Super skuteczne!' : eff < 1 ? 'Mało skuteczne' : '', 340, by + 50, 'bold 11px', eff > 1 ? '#2a9a3a' : '#a05030');
+    if(mv===MOVES.blaskWiezi) text('♥ Raz na walkę',340,by+50,'bold 12px','#ab3458');
+    else if (!mv.status && (state.caught[b.foe.id] || state.seen[b.foe.id])) text(eff > 1 ? 'Super skuteczne!' : eff < 1 ? 'Mało skuteczne' : '', 340, by + 50, 'bold 11px', eff > 1 ? '#2a9a3a' : '#a05030');
     if (!mv.status) text('Esc – wróć', 410, by + 32, '11px', '#7a6a55');
   }
   // otwarcie walki: czarne pasy rozsuwają się na boki
@@ -8077,10 +8108,11 @@ function drawPop(x, y, k) {   // błysk otwieranej Solkuli
   ctx.restore();
 }
 function drawGrid(items, sel, x, y, w) {
+  const row=items.length>4?22:32;
   items.forEach((it, i) => {
-    const cx = x + (i % 2) * (w / 2), cy = y + Math.floor(i / 2) * 32;
-    if (i === sel) box(cx, cy + 2, w / 2 - 6, 28, 6, '#ffe6c7', '#c0501f');
-    text((i === sel ? '▶ ' : '') + it.t, cx + 10, cy + 16, 'bold 14px', it.c || '#2a1f14', 'left', 'middle');
+    const cx = x + (i % 2) * (w / 2), cy = y + Math.floor(i / 2) * row;
+    if (i === sel) box(cx, cy + 2, w / 2 - 6, row-4, 6, '#ffe6c7', '#c0501f');
+    text((i === sel ? '▶ ' : '') + it.t, cx + 10, cy + row/2, row<32?'bold 13px':'bold 14px', it.c || '#2a1f14', 'left', 'middle');
   });
 }
 
@@ -8095,7 +8127,7 @@ function runEvolutions(list, done) {
   if (!to) return runEvolutions(list, done);
   mode = 'evolve';
   evo = { m, from, to, t: 0, phase: 0, done: () => runEvolutions(list, done) };
-  openDialog([`Co się dzieje? ${CREATURES[from].name} świeci...`, `${CREATURES[from].name} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
+  openDialog([`Co się dzieje? ${monName(m)} świeci...`, `${monName(m)} ewoluuje!`], { noSkip: true, onEnd: () => { evo.phase = 1; evo.t = 0; sfx('glow'); } });
 }
 function updateEvolve(dt) {
   if (dialog) { dialog.shown = Math.min(dialogLength(dialog), dialog.shown + dt * textSpeed()); return; }
@@ -8107,9 +8139,9 @@ function updateEvolve(dt) {
     if (m.hp > 0) m.hp = Math.max(1, m.hp + statsOf(m).maxHp - oldMax);
     state.seen[m.id] = state.caught[m.id] = true;
     evo.phase = 2; sfx('evolved');
-    const a = CREATURES[evo.from].name, c = CREATURES[evo.to];
+    const a = m.nickname||CREATURES[evo.from].name, c = CREATURES[evo.to];
     const lines = [`Gratulacje! ${a} zmienia się w: ${c.name}!`];
-    movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${c.name} uczy się nowego ruchu: ${MOVES[x].name}!`));
+    movesOf(m).filter(x => !before.includes(x)).forEach(x => lines.push(`${monName(m)} uczy się nowego ruchu: ${MOVES[x].name}!`));
     save();
     openDialog(lines, { creature: evo.to, onEnd: () => { const d = evo.done; evo = null; d(); } });
   }
@@ -8259,6 +8291,15 @@ function hexShield(x, y, r, k, fill, line) {
 function eyesAt(x, y, s, look) { for (const d of [-1, 1]) { shp(x + d * 18 * s, y, 0, s, '#fff', [-12 * d, -9, 10 * d, -2, 9 * d, 7, -8 * d, 8], '#1a1024'); disc(x + d * 17 * s + look, y + 2 * s, 4 * s, '#d02a3a'); } }
 
 const MOVE_ANIM = {
+  blaskWiezi: { dur:1.05, body:'cast', draw:a=>{
+    stream(a,1,(x,y)=>{
+      starShape(x,y,21,'#ffd85b',6,a.k*6);
+      disc(x,y,12,'#fff6d8');text('♥',x,y,'bold 18px','#ee5771','center','middle');
+    },{fly:.6,spread:0});
+    burst(a.tx,a.ty,seg(a.k,.63,1),12,66,(x,y,i,q)=>{
+      starShape(x,y,10*(1-q),i%2?'#ff8b95':'#ffdf67',5,q*4);
+    });
+  } },
   // ===== Zwykłe =====
   drapniecie: { dur: 0.75, body: 'lunge', draw: a => { for (let i = 0; i < 3; i++) { const p = seg(a.k, 0.35 + i * 0.07, 0.55 + i * 0.07); if (!p) continue; const x = a.tx - 18 + i * 18;
     faded((1 - a.k) * 4, () => { const l = [[x + 14, a.ty - 30], [x + 4, mix(a.ty - 30, a.ty, p)], [x - 12, mix(a.ty - 30, a.ty + 30, p)]]; pathLine(l, '#c0501f', 6); pathLine(l, '#fff', 3); }); } } },
@@ -8474,26 +8515,25 @@ function closeTeam() {
   else if (team.from === 'npc') mode = 'world';
   else mode = 'menu';
 }
-const TEAM_SUB = ['Statystyki', 'Zamień miejscami', 'Daj przedmiot', 'Zabierz przedmiot', 'Anuluj'];
+const TEAM_SUB = ['Statystyki', 'Pobaw się', 'Zamień miejscami', 'Daj przedmiot', 'Zabierz przedmiot', 'Anuluj'];
 // co Solek może nosić: przedmioty do noszenia i jagody (oprócz Złotej Figi)
 const holdables = () => BAG_ORDER.filter(k => state.bag[k] > 0 && (ITEMS[k].hold || (ITEMS[k].berry && !ITEMS[k].levelUp)));
 function giveHeld(m, k) {
-  const c = CREATURES[m.id];
   if (m.held) state.bag[m.held]++;
   state.bag[k]--; m.held = k; save();
-  return `${c.name} niesie teraz: ${ITEMS[k].name}.` + (ITEMS[k].berry ? ' Zje ją sam, gdy trzeba.' : '');
+  return `${monName(m)} niesie teraz: ${ITEMS[k].name}.` + (ITEMS[k].berry ? ' Zje ją sam, gdy trzeba.' : '');
 }
 function useOutside(id, m) {
-  const it = ITEMS[id], c = CREATURES[m.id], max = statsOf(m).maxHp;
+  const it = ITEMS[id], max = statsOf(m).maxHp;
   if (!state.bag[id]) return `Nie masz już: ${it.name}.`;
   if (it.heal) {
-    if (m.hp === 0) return `${c.name} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
-    if (m.hp >= max) return `${c.name} jest w pełni sił.`;
+    if (m.hp === 0) return `${monName(m)} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
+    if (m.hp >= max) return `${monName(m)} jest w pełni sił.`;
     state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save(); sfx('heal');
-    return it.berry ? `${c.name} zjada: ${it.name}. Mniam!` : `${c.name} wypija: ${it.name}. Pycha!`;
+    return it.berry ? `${monName(m)} zjada: ${it.name}. Mniam!` : `${monName(m)} wypija: ${it.name}. Pycha!`;
   }
   if (it.levelUp) {
-    if (m.level >= 100) return `${c.name} ma już najwyższy poziom.`;
+    if (m.level >= 100) return `${monName(m)} ma już najwyższy poziom.`;
     state.bag[id]--;
     ownMoves(m);
     const before = movesOf(m), oldMax = statsOf(m).maxHp;
@@ -8504,22 +8544,26 @@ function useOutside(id, m) {
     if (evolutionOf(m)) { team.pendingEvo = m; }
     const missed = missedMoves(m);
     if (missed.length) { m.pendingLearn = [...(m.pendingLearn || []), ...missed]; runPendingLearn(() => {}); }
-    return `${c.name} zjada Złotą Figę i wskakuje na poziom ${m.level}!` + (learned.length ? ` Nowy ruch: ${learned.join(', ')}.` : '') + (evolutionOf(m) ? ' Coś się dzieje... (Esc)' : '');
+    return `${monName(m)} zjada Złotą Figę i wskakuje na poziom ${m.level}!` + (learned.length ? ` Nowy ruch: ${learned.join(', ')}.` : '') + (evolutionOf(m) ? ' Coś się dzieje... (Esc)' : '');
   }
   if (it.boost) return 'Ta jagoda działa tylko w walce: daj ją Solkowi w Plecaku podczas walki.';
   if (it.revive) {
-    if (m.hp > 0) return `${c.name} wcale nie jest zmęczony.`;
+    if (m.hp > 0) return `${monName(m)} wcale nie jest zmęczony.`;
     state.bag[id]--; m.hp = Math.floor(max / 2); save();
-    return `${c.name} zjada Odżywkę i znowu ma siłę!`;
+    return `${monName(m)} zjada Odżywkę i znowu ma siłę!`;
   }
   return 'Tego nie można tu użyć.';
 }
 MODE_KEYS.team = e => {
   if (dialog) return dialogKey(e);
   const n = state.team.length;
-  if (team.view === 'stats') {
+  if (team.view === 'stats' || team.view === 'memories') {
+    const dir=KEY_DIR[e.code];
+    if(dir==='left'||dir==='right'){
+      team.view=team.view==='stats'?'memories':'stats'; return;
+    }
+    if(team.view==='memories'&&(isBack(e)||isOk(e))){team.view='stats';return}
     if (isBack(e) || isOk(e) || e.code === 'KeyM') team.view = 'list';
-    const d = KEY_DIR[e.code];
     team.sel = listNav(e, team.sel, n);
     return;
   }
@@ -8536,14 +8580,15 @@ MODE_KEYS.team = e => {
     if (isOk(e) && !e.repeat) {
       const s = team.sub; team.sub = null;
       if (s === 0) team.view = 'stats';
-      if (s === 1) { team.swap = team.sel; team.msg = 'Wybierz, z kim zamienić miejsce (Enter).'; }
+      if (s === 1) return openCare(state.team[team.sel]);
+      if (s === 2) { team.swap = team.sel; team.msg = 'Wybierz, z kim zamienić miejsce (Enter).'; }
       const m = state.team[team.sel];
-      if (s === 2) {
+      if (s === 3) {
         if (!holdables().length) team.msg = 'Nie masz nic do noszenia. Zerwij jagody albo zdobądź przedmioty!';
         else { team.view = 'give'; team.giveSel = 0; }
       }
-      if (s === 3) {
-        if (!m.held) team.msg = `${CREATURES[m.id].name} nic nie niesie.`;
+      if (s === 4) {
+        if (!m.held) team.msg = `${monName(m)} nic nie niesie.`;
         else { team.msg = `Zabierasz: ${ITEMS[m.held].name}. Wraca do plecaka.`; state.bag[m.held]++; m.held = null; save(); }
       }
     }
@@ -8564,7 +8609,7 @@ MODE_KEYS.team = e => {
     }
     if (m !== battle.me) {
       if (m.hp > 0) { const forced = team.force; mode = 'battle'; battle.menu = null; switchTo(m, forced); }
-      else team.msg = `${CREATURES[m.id].name} jest zmęczony i nie może walczyć.`;
+      else team.msg = `${monName(m)} jest zmęczony i nie może walczyć.`;
     } else if (!team.force) team.view = 'stats';
     return;
   }
@@ -8579,16 +8624,17 @@ MODE_KEYS.team = e => {
     team.swap = null;
     return;
   }
-  team.sub = 0;
+  team.msg=null; team.sub = 0;
 };
 function renderTeam(time) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  if (team.view === 'memories') return memoryCard(state.team[team.sel]);
   if (team.view === 'stats') return drawStatsCard(state.team[team.sel]);
   if (team.view === 'give') {
     const list = holdables(), m = state.team[team.sel];
     box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
-    panelTitle(`Co ma nieść ${CREATURES[m.id].name}?`, 38, 26);
+    panelTitle(`Co ma nieść ${monName(m)}?`, 38, 26);
     const top = scrollTop(team.giveSel, team.giveTop || 0, 6); team.giveTop = top;
     list.slice(top, top + 6).forEach((k, r) => {
       const i = top + r, y = 58 + r * 36, sel = i === team.giveSel;
@@ -8613,7 +8659,7 @@ function renderTeam(time) {
     text(String(i + 1), 46, y + 18, 'bold 12px', '#9a8a70', 'left', 'middle');
     ctx.drawImage(c.img, 56, y + 2, 32, 32);
     ctx.font = `bold 14px ${FONT}`;
-    const name = c.name.length > 16 ? c.name.slice(0, 15) + '…' : c.name;
+    const name = monName(m);
     text(name, 94, y + 18, 'bold 14px', '#2a1f14', 'left', 'middle');
     typePill(222, y + 10, c.type);
     text(`Poz. ${m.level}`, 300, y + 13, 'bold 13px', '#2a1f14', 'left', 'middle');
@@ -8627,18 +8673,18 @@ function renderTeam(time) {
     if (!tmMode) hpBar(352, y + 11, 60, 7, m.hp / st.maxHp);
     if (m.held) drawItemIcon(m.held, 428, y + 18);
     if (!tmMode) text(`${m.hp}/${st.maxHp}`, 352, y + 27, '12px', '#2a1f14', 'left', 'middle');
-    if (selected && team.sub !== null) {
-      const sx = 300, sy = Math.min(y + 30, SCREEN_H - 120);
-      box(sx, sy, 150, TEAM_SUB.length * 24 + 12, 8, '#fffaf0', '#3a2a1a');
-      TEAM_SUB.forEach((t, k) => text((k === team.sub ? '▶ ' : '   ') + t, sx + 10, sy + 8 + k * 24, 'bold 13px', k === team.sub ? '#c0501f' : '#2a1f14'));
-    }
   }
-  if (team.msg) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
+  if (team.sub !== null) {
+      const sx = 292, sy = Math.min(54+team.sel*40,146);
+      box(sx, sy, 160, TEAM_SUB.length * 24 + 12, 8, '#fffaf0', '#3a2a1a');
+      TEAM_SUB.forEach((t, k) => text((k === team.sub ? '▶ ' : '   ') + t, sx + 10, sy + 8 + k * 24, 'bold 13px', k === team.sub ? '#c0501f' : '#2a1f14'));
+  }
+  if (team.msg && team.sub===null) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
   footer(team.from === 'battle' && team.use ? 'Odżywka · Enter wybierz Solka z 0 HP · Esc wróć' : team.from === 'battle'
     ? (team.force ? 'Wybierz Solka, który walczy dalej (Enter)' : 'Enter – wyślij do walki · Esc – wróć')
     : team.special ? 'Enter – wybierz Solka · Esc – wyjdź'
     : team.from === 'bag' ? (team.tm ? 'Enter – naucz · Esc – wróć do plecaka' : 'Enter – użyj · Esc – wróć do plecaka')
-    : team.swap !== null ? 'Enter – zamień tutaj · Esc – anuluj' : 'Enter – statystyki lub zamiana miejsc · Esc – wróć');
+    : team.swap !== null ? 'Enter – zamień tutaj · Esc – anuluj' : 'Enter – opieka, statystyki i inne · Esc – wróć');
   if (dialog) drawDialog(time);
 }
 function drawStatsCard(m) {
@@ -8646,7 +8692,8 @@ function drawStatsCard(m) {
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', c.typeColor);
   box(34, 28, 140, 140, 10, '#f1ead8');
   ctx.drawImage(c.img, 40, 34, 128, 128);
-  text(c.name, 34, 176, 'bold 18px', '#2a1f14');
+  text(heartLine(m), 438, 28, 'bold 17px','#af3348','right');
+  text(monName(m), 34, 176, 'bold 18px', '#2a1f14');
   typePill(34, 200, c.type);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#5a4a38';
   wrap(c.desc, 145).slice(0, 7).forEach((ln, i) => ctx.fillText(ln, 34, 224 + i * 15));
@@ -8679,7 +8726,7 @@ function drawStatsCard(m) {
     typePill(x + 130, y + 3, mv.type);
     text(mv.status ? 'Efekt' : `Moc ${mv.power}`, x + 196, y + 11, '12px', mv.status ? '#8e5bd0' : '#2a1f14', 'left', 'middle');
   });
-  text('↑ ↓ – inny Solek · Esc – wróć', SCREEN_W - 210, SCREEN_H - 34, '12px', '#7a6a55');
+  text('← → Pamiątki   ↑ ↓ Inny Solek   Esc Wróć', 196, SCREEN_H - 34, '12px', '#7a6a55');
 }
 
 // =====================================================================
@@ -8949,19 +8996,19 @@ MODE_KEYS.box = e => {
   if (boxUi.col === 0) {
     if (state.team.length <= 1) { boxUi.msg = 'Musisz mieć w drużynie co najmniej jednego Solka!'; return; }
     state.team.splice(i, 1); m.hp = statsOf(m).maxHp; state.box.push(m);
-    boxUi.msg = `${CREATURES[m.id].name} idzie odpocząć do skrzynki.`;
+    boxUi.msg = `${monName(m)} idzie odpocząć do skrzynki.`;
   } else {
     if (state.team.length >= 6) { boxUi.msg = 'Drużyna jest pełna (6 Solków). Najpierw odłóż kogoś.'; return; }
     state.box.splice(state.box.indexOf(m), 1); m.hp = statsOf(m).maxHp; state.team.push(m);
-    boxUi.msg = `${CREATURES[m.id].name} dołącza do drużyny!`;
+    boxUi.msg = `${monName(m)} dołącza do drużyny!`;
   }
   boxUi.sel[0] = Math.min(boxUi.sel[0], Math.max(0, state.team.length - 1));
   boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, boxList().length - 1));
   save();
 };
 function boxList() {
-  const list=state.box.filter(m=>(CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
-  if(boxUi.sort===1) list.sort((a,b)=>CREATURES[a.id].name.localeCompare(CREATURES[b.id].name,'pl'));
+  const list=state.box.filter(m=>(monName(m)+' '+CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
+  if(boxUi.sort===1) list.sort((a,b)=>monName(a).localeCompare(monName(b),'pl'));
   if(boxUi.sort===2) list.sort((a,b)=>b.level-a.level);
   return list;
 }
@@ -8979,7 +9026,7 @@ function renderBox() {
       if (!m) continue;
       const sp = CREATURES[m.id];
       ctx.drawImage(sp.img, x + 4, y + 1, 30, 30);
-      text(sp.name, x + 38, y + 16, 'bold 13px', '#2a1f14', 'left', 'middle');
+      text(monName(m), x + 38, y + 16, 'bold 13px', '#2a1f14', 'left', 'middle');
       text(`Poz. ${m.level}`, x + 188, y + 16, 'bold 12px', '#5a4a38', 'right', 'middle');
     }
   };
@@ -8994,7 +9041,8 @@ function renderBox() {
 // =====================================================================
 const ending = { t: 0 };
 function startEnding() {
-  state.hall = state.team.map(m => ({ id: m.id, level: m.level }));
+  championFriends(); trail=null;
+  state.hall = state.team.map(m => ({ id: m.id, nickname:m.nickname, level: m.level }));
   state.flags.champion = true; save();
   ending.t = 0; mode = 'ending';
 }
@@ -9028,7 +9076,7 @@ function renderEnding(time) {
     if (!show) return;
     box(x - 34, y - 34, 68, 92, 8, 'rgba(255,250,240,.9)', c.typeColor);
     ctx.drawImage(c.img, x - 28, y - 30, 56, 56);
-    text(c.name.length > 11 ? c.name.slice(0, 10) + '…' : c.name, x, y + 30, 'bold 10px', '#2a1f14', 'center');
+    text(monName(m).length > 11 ? monName(m).slice(0, 10) + '…' : monName(m), x, y + 30, 'bold 10px', '#2a1f14', 'center');
     text(`Poz. ${m.level}`, x, y + 43, '10px', '#5a4a38', 'center');
   });
   text(`Odznaki: ${state.badges.length} · Złapane Solki: ${Object.keys(state.caught).length} / 150`, SCREEN_W / 2, 196, 'bold 13px', '#fff6dc', 'center');
@@ -9041,19 +9089,18 @@ function renderEnding(time) {
 // =====================================================================
 function openZapominajka(kind) { openTeam('npc'); team.special = kind; }
 function zapominajkaPick(m) {
-  const c = CREATURES[m.id];
   if (team.special === 'forget') {
     const moves = ownMoves(m);
-    if (moves.length <= 1) { team.msg = `${c.name} zna tylko jeden ruch. Nie może go zapomnieć!`; return; }
-    openDialog([`Który ruch ma zapomnieć ${c.name}?`], { name: 'Pani Zapominajka',
+    if (moves.length <= 1) { team.msg = `${monName(m)} zna tylko jeden ruch. Nie może go zapomnieć!`; return; }
+    openDialog([`Który ruch ma zapomnieć ${monName(m)}?`], { name: 'Pani Zapominajka',
       choice: [...moves.map(x => MOVES[x].name), 'Anuluj'],
       onChoice: i => { if (i >= moves.length) return; const old = MOVES[moves[i]].name; moves.splice(i, 1); save();
-        team.msg = `${c.name} zapomina ruch: ${old}. Można go potem przypomnieć!`; } });
+        team.msg = `${monName(m)} zapomina ruch: ${old}. Można go potem przypomnieć!`; } });
     return;
   }
   const rep = repertoire(m);
-  if (!rep.length) { team.msg = `${c.name} nie ma żadnych ruchów do przypomnienia.`; return; }
-  openDialog([`Który ruch ma sobie przypomnieć ${c.name}?`], { name: 'Pani Zapominajka',
+  if (!rep.length) { team.msg = `${monName(m)} nie ma żadnych ruchów do przypomnienia.`; return; }
+  openDialog([`Który ruch ma sobie przypomnieć ${monName(m)}?`], { name: 'Pani Zapominajka',
     choice: [...rep.map(x => `${MOVES[x].name} (${MOVES[x].status ? 'efekt' : 'moc ' + MOVES[x].power})`), 'Anuluj'],
     onChoice: i => { if (i >= rep.length) return; learnMove(m, rep[i], txt => { team.msg = txt; }); } });
 }
@@ -9339,7 +9386,7 @@ function renderTitle(time) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   circle(ctx, 400, 50, 30 + Math.sin(time * 2) * 2, 'rgba(255,240,150,.6)'); circle(ctx, 400, 50, 22, '#fff3a0');
   text('SOLARIA', 30, 14, 'bold 30px', '#7a2e10');
-  text('przygoda ze Solkami', 32, 48, 'bold 13px', '#9a4a20');
+  text('1.2 • Mój najlepszy przyjaciel', 32, 48, 'bold 13px', '#9a4a20');
   const x = 30, w = SCREEN_W - 60;
   title.slots.forEach((s, i) => {
     const y = 74 + i * 46, sel = i === title.sel;
@@ -9826,7 +9873,7 @@ let settingIndex = 0;
 const settingsList = () => [
   ['Wspólne doświadczenie','expShare'],['Muzyka',null,sound.music],['Dźwięki',null,sound.sfx],
   ['Szybsze walki','fastBattle'],['Szybsze dialogi','fastText'],['Stały bieg','autoRun'],
-  ['Bez błysków przy wejściu do walki','noFlash'],['Pobierz kopię zapisu'],['Wróć']
+  ['Bez błysków przy wejściu do walki','noFlash'],['Pobierz kopię zapisu'],['Ukryj Solka na mapie','hideBuddy'],['Wróć']
 ];
 MODE_KEYS.settings = e => {
   const list = settingsList();
@@ -9834,7 +9881,7 @@ MODE_KEYS.settings = e => {
   if (isBack(e) || e.code==='KeyM') { mode='menu'; return; }
   if (!isOk(e) || e.repeat) return;
   const k = list[settingIndex][1];
-  if (k) { state[k] = !state[k]; save(); }
+  if (k) { if(k==='hideBuddy')trail=null; state[k] = !state[k]; save(); }
   else if (settingIndex === 1) toggleSound('music');
   else if (settingIndex === 2) toggleSound('sfx');
   else if (settingIndex === 7) openSaveExport(0,snapshot());
@@ -9849,10 +9896,10 @@ function pagePanel(title) {
 function renderSettings() {
   pagePanel('Ustawienia');
   settingsList().forEach(([name,k,status],i)=>{
-    const y=56+i*28;
+    const y=54+i*26;
     if (settingIndex===i) box(32,y-4,416,25,6,'#ffe6c7','#c0501f');
     text(name,44,y,'bold 14px','#52361e');
-    if (i<7) text((k ? state[k] : status) ? 'Tak' : 'Nie',430,y,'bold 14px','#186751','right');
+    if (k||i===1||i===2) text((k ? state[k] : status) ? 'Tak' : 'Nie',430,y,'bold 14px','#186751','right');
   });
   footer('↑ ↓ wybierz · Enter zmień · Esc wróć');
 }
@@ -9984,10 +10031,330 @@ function renderDexDetail() {
   });
   footer('← → zakładka · ↑ ↓ przewijaj · Esc lista');
 }
+// Mój najlepszy przyjaciel. Dane należą do konkretnego Solka, także po ewolucji.
+const temperaments=['Wesoły','Nieśmiały','Łakomczuch','Ciekawski','Śpioch','Odważny','Psotnik','Przytulas'];
+const relations=['Nowy znajomy','Kolega','Przyjaciel','Dobry przyjaciel','Najlepszy przyjaciel','Nierozłączni'];
+const berries=Object.keys(ITEMS).filter(k=>ITEMS[k].berry&&!ITEMS[k].levelUp);
+const sampleFriend=a=>a[Math.floor(Math.random()*a.length)];
+const monName=m=>m.nickname||CREATURES[m.id].name;
+const heartsOf=m=>Math.floor((m.bond?.points||0)/20);
+const heartLine=m=>'♥'.repeat(heartsOf(m))+'♡'.repeat(5-heartsOf(m));
+function meetFriend(m,legacy=false){
+  if(!m.bond) m.bond={
+    points:0, steps:0, wins:0, badges:0, champion:false, ribbons:[],
+    nature:sampleFriend(temperaments), fruit:sampleFriend(berries),
+    place:legacy?null:cur.name, level:legacy?null:m.level
+  };
+  return m.bond;
+}
+function nickname(m){
+  const value=prompt('Imię dla Solka '+CREATURES[m.id].name+' (do 10 znaków). Puste pole przywraca nazwę gatunku.',m.nickname||'');
+  if(value===null)return false;
+  m.nickname=Array.from(value.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu,'').trim()).slice(0,10).join('').trim();
+  save();return true;
+}
+function offerName(m){
+  openDialog(['Nadać imię nowemu przyjacielowi? W drużynie możesz je później zmienić.'],{
+    choice:['Nadaj imię','Może później'],sel:1,onChoice:i=>{if(i===0)nickname(m)}
+  });
+}
+function ribbon(m,title){
+  if(!m.bond.ribbons.includes(title))m.bond.ribbons.push(title);
+}
+const perks=['','Rozpoznaje okolicę','Znajduje drobiazgi','Taniec radości','Nowy ruch • Blask więzi','Wstążka przyjaźni'];
+function earnBond(m,amount){
+  const b=meetFriend(m,true),before=heartsOf(m);
+  b.points=Math.min(100,b.points+amount);
+  const h=heartsOf(m);
+  if(h===before)return '';
+  if(h===5)ribbon(m,'Przyjaźń');
+  const message=relations[h]+'! '+perks[h];
+  if(m===state.team[0])cheer('♥ '+message);
+  return message;
+}
+function finishFriendBattle(b,result){
+  for(const m of b.friends){
+    if(result===true)m.bond.wins++;
+    if(result!=='run')earnBond(m,result===true?5:2);
+  }
+}
+function celebrateBadge(){
+  for(const m of state.team){m.bond.badges++;earnBond(m,6)}
+  cheer('Nowa odznaka! Razem się udało!');
+}
+function championFriends(){
+  for(const m of state.team){m.bond.champion=true;ribbon(m,'Turniej');earnBond(m,10)}
+}
+function combatMoves(b){
+  const moves=movesOf(b.me);
+  return heartsOf(b.me)>=4&&!b.bondUsed.has(b.me)?[...moves,'blaskWiezi']:moves;
+}
+
+// Towarzysz idzie po poprzednim odcinku drogi. Nie zajmuje pola na mapie.
+let trail=null, joy=null;
+function cheer(message){
+  joy={message,until:Infinity};
+}
+function buddyTile(){
+  if(!state.team.length||state.hideBuddy)return null;
+  if(trail?.map===cur)return trail;
+  const hero= P.moving ? {x:P.fx,y:P.fy} : P;
+  for(const d of [OPPOSITE[P.dir],'down','left','right','up']){
+    const [dx,dy]=DV[d],x=hero.x+dx,y=hero.y+dy;
+    if(inMap(cur,x,y)&&!blocked(x,y)&&!cur.warps[x+','+y])return trail={x,y,fromX:x,fromY:y,map:cur};
+  }
+  return null;
+}
+function followStep(){
+  if(!state.team.length||state.hideBuddy){trail=null;return}
+  const old=buddyTile();
+  trail={map:cur,x:P.x,y:P.y,fromX:old?.x??P.x,fromY:old?.y??P.y};
+}
+function journey(){
+  state.team.forEach((m,i)=>{
+    const b=m.bond;
+    b.steps++;
+    if(b.steps%(i?80:30)===0)earnBond(m,1);
+    if(!i && heartsOf(m)>=2 && b.steps%160===0){
+      const gift=sampleFriend(['sok','malinka','borowka','agrest','solkula']);
+      state.bag[gift]=(state.bag[gift]||0)+1;
+      cheer(monName(m)+' znajduje drobiazg! '+ITEMS[gift].name);
+    }
+  });
+}
+function buddyHere(x,y){
+  const t=buddyTile();
+  return t&&t.x===x&&t.y===y&&!blocked(x,y);
+}
+function addBuddy(people){
+  const t=buddyTile();
+  if(!t||blocked(t.x,t.y))return;
+  const m=state.team[0], k=P.moving?Math.min(P.t,1):1;
+  let x=t.fromX+(t.x-t.fromX)*k,y=t.fromY+(t.y-t.fromY)*k;
+  // Podczas wspólnej wędrówki w lesie Leo zostawia Solkowi miejsce.
+  if(cur.id==='las'&&state.flags.wspolnyLas&&!state.visited.city8){
+    const leo=people.find(p=>p.n===NPCS.leo_las);
+    if(leo&&Math.hypot(x*32-leo.px,y*32-leo.py)<20){
+      const d=DV[leo.dir],lx=Math.round(leo.px/32)-d[0],ly=Math.round(leo.py/32)-d[1];
+      if(!blocked(lx,ly)){leo.px=lx*32;leo.py=ly*32}else people.splice(people.indexOf(leo),1);
+    }
+  }
+  people.push({buddy:m,px:x*32,py:y*32});
+}
+function drawBuddy(m,x,y,time){
+  const moving=P.moving,nature=m.bond.nature,excited=joy&&time<joy.until;
+  const dance=heartsOf(m)>=3&&(excited||!moving&&time%12<1.6);
+  const asleep=!moving&&!excited&&nature==='Śpioch'&&time%8>3;
+  const a=moving?P.t*Math.PI:time*3;
+  const hop=excited?Math.abs(Math.sin(time*10))*9:moving?Math.sin(a)*(P.kind==='jump'?11:4):nature==='Wesoły'?Math.max(0,Math.sin(a))*4:0;
+  let flip=moving?P.mdir==='left':Math.floor(time/2.5)%2;
+  if(asleep)flip=false;
+  if(!moving&&nature==='Psotnik')x+=Math.round(3*Math.sin(time*5));
+  if(!moving&&(nature==='Ciekawski'||nature==='Łakomczuch')){
+    const target=(nature==='Ciekawski'?cur.items:cur.bushes)?.find(o=>
+      (nature==='Łakomczuch'||!state.taken[o.key])&&Math.hypot(o.x-trail.x,o.y-trail.y)<4);
+    if(target){flip=target.x<trail.x;x+=Math.sign(target.x-trail.x)*4;y+=Math.sign(target.y-trail.y)*4}
+  }
+  if(nature==='Nieśmiały'&&!moving){x+=Math.sign(P.px-trail.x*TILE)*4;y+=Math.sign(P.py-trail.y*TILE)*4}
+  if(nature==='Odważny'&&moving){const [dx,dy]=DV[P.mdir];x+=dx*4;y+=dy*4}
+  if(dance){x+=Math.round(4*Math.sin(time*11));flip=Math.floor(time*5)%2}
+  ctx.save();
+  ctx.fillStyle='#32224844';ctx.beginPath();ctx.ellipse(x+16,y+27,10,3,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(Math.round(x+16),Math.round(y+27-hop));if(flip)ctx.scale(-1,1);
+  ctx.drawImage(CREATURES[m.id].img,-14,asleep?-22:-28,28,asleep?22:28);ctx.restore();
+  if(asleep||excited||dance)text(asleep?'zZ':'♥',x+16,y-17-hop,'bold 14px',asleep?'#443858':'#e34056','center');
+  if(tileOf(cur,trail.x,trail.y)==='"'&&!moving)grassFront(x,y+18);
+}
+function buddyNews(time){
+  if(!joy||!state.team.length||dialog||mode!=='world'||warp||trans||cutscene)return;
+  if(joy.until===Infinity)joy.until=time+3;
+  if(time>=joy.until){joy=null;return}
+  ctx.font='bold 13px '+FONT;
+  const w=Math.min(458,ctx.measureText(joy.message).width+24);
+  box(240-w/2,310,w,30,8,'#fff7dd','#8f5332');
+  text(joy.message,240,325,'bold 13px','#723b28','center','middle');
+}
+function buddyWords(m){
+  const b=m.bond;
+  const near=o=>Math.abs(o.x-P.x)+Math.abs(o.y-P.y)<=4;
+  if(b.nature==='Łakomczuch'&&cur.bushes?.some(near))return 'Węszy w stronę krzaczka. Czy są na nim jagody?';
+  if(b.nature==='Ciekawski'&&cur.items.some(it=>near(it)&&!state.taken[it.key]))return 'Trąca Cię łapką. Coś się tam błyszczy!';
+  if(b.nature==='Psotnik'&&npcsHere().some(near))return 'Udaje głos sąsiada. Ojej, chyba ktoś usłyszał!';
+  if(heartsOf(m)&&Math.random()<.54){
+    const landscape={
+      gaj:'Węszy w powietrzu. Czy to zapach pomarańczy?',wiatraki:'Próbuje kręcić się tak szybko jak wiatrak!',
+      las:'Przystaje, żeby posłuchać szumu drzew.',plaza:'Tropi na piasku ślady małych łapek.',
+      fiesta:'Wystukuje rytm do muzyki z festynu.',azulejo:'Wypatruje własnego odbicia w kafelkach.',
+      grota:'Nucicie razem. Echo odpowiada trzy razy!',noc:'Wypatruje na niebie srebrnego Solka.',
+      zamek:'Maszeruje jak strażnik. Raz, dwa!',snieg:'Łapie płatki śniegu na język.'
+    };
+    return landscape[cur.theme]||(cur.theme?'Nadstawia uszu. Czy słyszysz ten sam szelest?':'Zagląda pod stół. Może ktoś tu zostawił okruszki?');
+  }
+  return ['Podskakuje i zaczepia Cię do zabawy!', 'Przysuwa się do Ciebie. Razem jest raźniej.',
+    'Węszy przy plecaku. Ulubiony smak? '+ITEMS[b.fruit].name+'!', 'Przechyla główkę. Co masz w kieszeni?',
+    'Ziewa i szuka miękkiego miejsca na drzemkę.', 'Pręży się dumnie. Chyba chce prowadzić!',
+    'Przedrzeźnia ostatnią spotkaną osobę. Ale z niego zgrywus!', 'Wtula się w Twoje dłonie.'][temperaments.indexOf(b.nature)];
+}
+
+// Łąka opieki. Wszystkie czynności są dobrowolne, bez zegara i utraty punktów.
+let care=null;
+const careActions=['Pogłaszcz','Nakarm','Pobaw się','Porozmawiaj','Zmień imię','Pamiątki'];
+function openCare(m,from='team',chat=false){
+  held.length=0;tapDir=null;
+  care={m,from,sel:0,feed:false,card:false,action:'',until:0,
+    message:chat?buddyWords(m):'Dotknij Solka albo wybierz, co chcecie razem zrobić.'};
+  mode='care';
+}
+function careFood(){
+  return ['orange',...berries.filter(id=>state.bag[id]>0)];
+}
+function careAction(i){
+  const c=care,m=c.m,b=m.bond,now=performance.now()/1000;
+  let points=0;
+  if(c.card){c.card=false;return}
+  if(c.feed){
+    const food=careFood()[i];if(!food)return;
+    const favorite=food===b.fruit;
+    if(food!=='orange'){
+      state.bag[food]--;
+      if(ITEMS[food].heal&&m.hp)m.hp=Math.min(statsOf(m).maxHp,m.hp+ITEMS[food].heal);
+    }
+    c.message=favorite?'To mój ulubiony owoc! Aż uszy mi się trzęsą!':'Mniam! '+monName(m)+' oblizuje pyszczek.';
+    c.action='food';c.food=food;c.feed=false;c.sel=1;
+    points=(favorite?10:food==='orange'?2:6)+(b.nature==='Łakomczuch'?2:0);
+  }else if(i===0){
+    c.message=sampleFriend(['Przymyka oczy i mruczy z radości.','Nadstawia główkę. Jeszcze za drugim uszkiem!','Cichutko wzdycha i wtula się w Twoją dłoń.']);
+    points=b.nature==='Przytulas'?6:4;c.action='pet';
+  }else if(i===1){
+    c.feed=true;c.sel=0;c.message='Pomarańczę dzielicie za darmo. Pozostałe owoce znikną z plecaka.';return;
+  }else if(i===2){
+    if(c.action==='ball'&&now<c.until){
+      if(c.until-now>4.8)return;
+      const hit=Math.abs(Math.sin((c.until-now)*Math.PI))<.55;
+      if(!hit){c.message='Jeszcze chwilka! Dotknij piłki, kiedy jest nisko.';return}
+      c.action='dance';c.message='Brawo! '+monName(m)+' odbija piłkę prosto do Ciebie!';points=8;
+    }else{
+      c.action='ball';c.until=now+5;c.message='Odbij piłkę, gdy jest nisko! Naciśnij Enter albo stuknij w piłkę.';return;
+    }
+  }else if(i===3){c.message=buddyWords(m);c.action='chat'}
+  else if(i===4){if(nickname(m))c.message=monName(m)+' nadstawia uszu na dźwięk swojego imienia.';return}
+  else {c.card=true;return}
+  c.until=now+1.6;
+  if(points){
+    const news=earnBond(m,points);
+    if(news)c.message=news;
+    sfx(news?'badge':'item');save();
+  }
+}
+function careBack(){
+  if(care.card){care.card=false;return}
+  if(care.feed){care.feed=false;care.sel=1;care.message=buddyWords(care.m);return}
+  mode=care.from;care=null;joy=null;
+}
+MODE_KEYS.care=e=>{
+  if(isBack(e)||e.code==='KeyM')return careBack();
+  if(care.card){if(isOk(e))careBack();return}
+  const old=care.sel;
+  care.sel=listNav(e,care.sel,care.feed?careFood().length:careActions.length);
+  if(old!==care.sel&&care.action==='ball'){care.action='';care.message='Piłka poczeka. Co teraz?'}
+  if(isOk(e)&&!e.repeat)careAction(care.sel);
+};
+function carePointer(e){
+  const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*SCREEN_W/r.width,(e.clientY-r.top)*SCREEN_H/r.height];
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(mode!=='care'||!e.isPrimary||e.button!==0)return;
+  const [x,y]=carePointer(e);
+  e.preventDefault();
+  if(care.card||y>=310){careBack();return}
+  if(x>=246&&x<452&&y>=54&&y<264){
+    const i=Math.floor((y-54)/(care.feed?30:35));
+    if(i<(care.feed?careFood():careActions).length){care.sel=i;careAction(i)}
+  }else if(x>=30&&x<233&&y>=54&&y<=265&&!care.feed){
+    if(care.action==='ball'&&care.until>performance.now()/1000){careAction(2);return}
+    care.sel=0;careAction(0);care.touch={x,y,id:e.pointerId,at:e.timeStamp};
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+canvas.addEventListener('pointermove',e=>{
+  const a=care?.touch;
+  if(mode!=='care'||!a||a.id!==e.pointerId||care.feed||care.card)return;
+  const [x,y]=carePointer(e);
+  if(x>30&&x<230&&y>65&&y<230&&Math.hypot(x-a.x,y-a.y)>27&&e.timeStamp-a.at>650){
+    careAction(0);care.touch={x,y,id:a.id,at:e.timeStamp};
+  }
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{if(care)care.touch=null});
+function memoryCard(m){
+  const b=m.bond;
+  pagePanel('Pamiątki • '+monName(m));
+  ctx.drawImage(CREATURES[m.id].img,38,77,122,122);
+  text(heartLine(m),99,200,'bold 18px','#b53650','center');
+  text(relations[heartsOf(m)],99,225,'bold 14px','#92384b','center');
+  const data=[
+    ['Gatunek',CREATURES[m.id].name],['Charakter',b.nature],['Ulubiony owoc',ITEMS[b.fruit].name],
+    ['Spotkanie',b.place||'Starszy zapis'],['Poziom na starcie',b.level??'Nieznany'],
+    ['Wygrane walki',b.wins],['Wspólne odznaki',b.badges],['Zwycięski Turniej',b.champion?'Tak':'—']
+  ];
+  for(const [i,[key,value]] of data.entries()){
+    text(key,171,56+i*23,'13px','#785533');
+    ctx.fillStyle='#283941';ctx.font='bold 13px '+FONT;ctx.textAlign='right';ctx.fillText(String(value),442,56+i*23,154);ctx.textAlign='left';
+  }
+  box(35,251,410,52,7,'#f9e5c4');
+  b.ribbons.forEach((v,i)=>{
+    const x=427-i*31,y=269,col=v==='Turniej'?'#417fbb':'#c84368';
+    for(let j=0;j<13;j++){
+      ctx.fillStyle=col;const d=1+Math.floor(j/3);
+      ctx.fillRect(x-d-5,y+5+j,6,1);ctx.fillRect(x+d,y+5+j,6,1);
+    }
+    box(x-11,y-11,22,22,10,'#ffde75',col);
+    text(v==='Turniej'?'★':'♥',x,y,'bold 15px',col,'center','middle');
+  });
+  text('Wstążki • '+(b.ribbons.join('   ·   ')||'pierwsza wciąż przed Wami'),50,258,'bold 14px','#8c3946');
+  text(heartsOf(m)>=4?'Blask więzi • raz na walkę w menu Atak':'Następne serce • '+perks[heartsOf(m)+1],50,279,'13px','#694b36');
+  footer((b.place?'':'Dane liczone od wersji 1.2    ·    ')+'Esc – wróć');
+}
+function renderCare(time){
+  const c=care,m=c.m,b=m.bond;
+  if(c.card)return memoryCard(m);
+  pagePanel('');
+  ctx.font='bold 18px '+FONT;ctx.fillStyle='#7a2e10';
+  ctx.fillText(monName(m)+'  ·  '+b.nature,38,25,286);
+  text(heartLine(m),439,24,'bold 19px','#c43c50','right');
+  const active=time<c.until,play=active&&c.action==='ball';
+  if(!active&&c.action==='ball'){c.action='';c.message='Piłka wróciła! Spróbuj jeszcze raz, gdy masz ochotę.'}
+  orchard.meadow(33,54);
+  const bounce=active?Math.abs(Math.sin((c.until-time)*7))*(heartsOf(m)>=3?15:7):Math.sin(time*3)*2;
+  const dx=active&&heartsOf(m)>=3?Math.round(Math.sin(time*10)*7):0;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(CREATURES[m.id].img,65+dx,Math.round(63-bounce),136,136);
+  if(play){
+    const t=c.until-time,x=125+79*Math.cos(t*Math.PI),y=180-104*Math.abs(Math.sin(t*Math.PI));
+    box(x-11,y-11,22,22,11,y>122?'#ffe174':'#ef7252','#702b35');box(x-8,y-6,9,6,3,'#fff4cd');
+  }else if(active){
+    if(c.action==='food'&&c.food!=='orange')drawItemIcon(c.food,190,143);
+    else if(c.action==='food')box(179,132,22,22,11,'#ff912a','#be5824');
+    text(c.action==='chat'?'♪':'♥',177,59+Math.round((c.until-time)*8),'bold 26px','#e84458');
+  }
+  text(relations[heartsOf(m)],133,210,'bold 15px','#25452f','center');
+  box(55,235,156,8,4,'#59865c');
+  if(b.points)box(56,236,Math.max(3,154*b.points/100),6,3,'#ffdf67');
+  const choices=c.feed?careFood():careActions,h=c.feed?30:35;
+  choices.forEach((v,i)=>{
+    const y=55+i*h,sel=c.sel===i;
+    box(247,y,199,h-5,6,sel?'#ffdda0':'#f3eddd',sel?'#b24a26':null);
+    const label=!c.feed?v:v==='orange'?'Cząstka pomarańczy':ITEMS[v].name+' ×'+state.bag[v]+(v===b.fruit?' ♥':'');
+    text((sel?'▶ ':'   ')+label,256,y+(h-5)/2,'bold 14px',sel?'#8a391c':'#483425','left','middle');
+  });
+  ctx.font='bold 14px '+FONT;
+  wrap(c.message,407).slice(0,2).forEach((ln,i)=>text(ln,35,273+i*17,'bold 14px','#60381d'));
+  footer('↑ ↓ wybierz  ·  Enter potwierdź  ·  Esc wróć');
+}
 // =====================================================================
 //  GŁÓWNA PĘTLA
 // =====================================================================
-const OVERLAYS = { journal: renderJournal, settings: renderSettings, types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
+const OVERLAYS = { care: renderCare, journal: renderJournal, settings: renderSettings, types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;

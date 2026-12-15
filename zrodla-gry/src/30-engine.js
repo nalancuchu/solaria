@@ -85,7 +85,7 @@ function fixState() {
   state.box = (state.box || []).filter(m => CREATURES[m.id]);
   if (state.starter && !state.team.length) state.team = [makeMon(state.starter, 5)];
   if (state.leoBattle && !state.gotBag) { state.gotBag = true; state.bag.solkula += 5; state.bag.sok += 3; }
-  [...state.team, ...state.box].forEach(m => { delete m.cond; state.seen[m.id] = true; state.caught[m.id] = true;
+  [...state.team, ...state.box].forEach(m => { meetFriend(m,true); delete m.cond; state.seen[m.id] = true; state.caught[m.id] = true;
     m.hp = Math.min(m.hp, statsOf(m).maxHp); if (m.xp < xpFor(m.level)) m.xp = xpFor(m.level); });
   if (state.respawn && !MAPS[state.respawn.map]) state.respawn = null;
   [...state.team, ...state.box].forEach(m => { if (m.held && !ITEMS[m.held]) delete m.held; if (m.tm && !MOVES[m.tm]) delete m.tm; });
@@ -97,6 +97,7 @@ function fixState() {
   }
 }
 function startSlot(i, name) {
+  trail=null; joy=null; state.hideBuddy=false;
   SAVE_KEY = slotKey(i);
   try { localStorage.setItem(LAST_SLOT_KEY, String(i)); } catch (e) {}
   const s = readSlot(i);
@@ -158,6 +159,7 @@ function forcedDir(lastDir) {
   return null;
 }
 function startMove(d, kind) {
+  followStep();
   const [dx, dy] = DV[d], n = kind === 'jump' ? 2 : 1;
   if (kind === 'jump') sfx('jump');
   P.previousDir = P.mdir;
@@ -197,6 +199,7 @@ function lookAtBall(id) {
 }
 function chooseStarter(id) {
   state.starter = id; state.rival = COUNTER[id]; state.team = [makeMon(id, 5)];
+  meetFriend(state.team[0]);
   state.seen[id] = state.caught[id] = true; state.seen[state.rival] = true; save();
   const me = CREATURES[id], rival = CREATURES[state.rival];
   openDialog([`Hurra! ${me.name} jest teraz Twoim Solkiem!`, `${me.name} wyskakuje z Solkuli i mruga do Ciebie.`], {
@@ -207,7 +210,7 @@ function chooseStarter(id) {
                   'Mój Solek też ma swoje mocne strony!'], {
         name: 'Leo', creature: state.rival,
         onEnd: () => openDialog(['Wspaniale! Opiekujcie się swoimi Solkami.',
-          'Klawisz M otwiera menu: drużynę, plecak, Album i odznaki.'], {
+          'Otwórz Menu (M) i wybierz Drużynę, a potem „Pobaw się”. Możesz też odwrócić się do Solka i zagadać!'], {
           name: 'Profesor Floresta',
           onEnd: () => { const c = leoChallenge(); openDialog(c.lines, Object.assign({ name: 'Leo' }, c.opts)); },
         }),
@@ -286,7 +289,7 @@ function action() {
   if (tile === 'k') { const far = npcAt(x + dx, y + dy); if (far) return talkTo(far); }
   const it = itemAt(x, y);
   if (it) {
-    state.taken[it.key] = true; state.bag[it.item]++; save(); sfx('item');
+    state.taken[it.key] = true; state.bag[it.item]++; if(state.team.length)cheer(monName(state.team[0])+' cieszy się ze znaleziska!'); save(); sfx('item');
     return openDialog([`Znajdujesz: ${ITEMS[it.item].name}!`, `${ITEMS[it.item].name} ląduje w plecaku.`]);
   }
   const bush = (cur.bushes || []).find(bu => bu.x === x && bu.y === y);
@@ -301,6 +304,7 @@ function action() {
   if (tile === '~') return goFishing();
   if ((tile === 'G' || tile === 'g') && cur.gymDeco) return openDialog(GYM_DECO[cur.gymDeco][1]);
   if (tile === 'P' && cur.gymDeco) return openDialog(GYM_HAZARD_TEXT[gymKind(cur)] || ['Nie da się tędy przejść.']);
+  if(buddyHere(x,y))return openCare(state.team[0],'world',true);
   const t = TILE_TEXT[tile];
   if (t) openDialog(t);
 }
@@ -326,7 +330,7 @@ function pickBush(bu) {
   if (!bushReady(bu)) return openDialog(['Na krzaku nie ma jeszcze owoców.', 'Pochodź trochę po świecie i wróć później!']);
   const n = bu.berry === 'figa' ? 1 : 1 + Math.floor(Math.random() * 2);
   state.picked = state.picked || {}; state.picked[bu.key] = state.steps || 0;
-  state.bag[bu.berry] += n; save(); sfx('item');
+  state.bag[bu.berry] += n; if(state.team.length)cheer(monName(state.team[0])+' węszy przy koszyku!'); save(); sfx('item');
   openDialog([`Zrywasz z krzaka: ${ITEMS[bu.berry].name} ×${n}!`, ITEMS[bu.berry].desc, 'Krzak odrośnie, kiedy trochę pochodzisz.']);
 }
 
@@ -445,6 +449,7 @@ function trainerTalk(n) {
     } }) });
 }
 function whiteout() {
+  trail=null;
   healTeam();
   const r = state.respawn || { map: 'home', x: 5, y: 6, dir: 'up' };
   resetMovedNpcs();
@@ -485,7 +490,7 @@ function update(dt) {
       warp.switched = true;
       const to = warp.to;
       const prev = cur;
-      P.mdir=null; resetMovedNpcs();
+      P.mdir=null; trail=null; resetMovedNpcs();
       cur = MAPS[to.map]; P.x = to.x; P.y = to.y; P.dir = to.dir; P.moving = false;
       P.px = P.x * TILE; P.py = P.y * TILE;
       resetBoulders(cur);
@@ -526,7 +531,7 @@ function update(dt) {
     const speed = P.kind === 'slide' ? 9 : P.kind === 'jump' ? 3.4 : sand ? 3 : running || state.autoRun ? 8 : 4.5;   // kafelki na sekundę
     P.t += dt * speed; if (P.kind === 'walk') P.walk += dt * speed;
     if (P.t >= 1) {
-      P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; save();
+      P.moving = false; P.x = P.tx; P.y = P.ty; bumped = null; state.steps = (state.steps || 0) + 1; journey(); save();
       P.px = P.x * TILE; P.py = P.y * TILE;
       const f = forcedDir(P.mdir);
       if (f) { startMove(f, 'slide'); return; }
@@ -682,10 +687,12 @@ function render(time) {
     const x=P.fx-dx*(1-t), y=P.fy-dy*(1-t);
     if(!blocked(Math.round(x),Math.round(y))) people.push({n:NPCS.leo_las,px:x*TILE,py:y*TILE,dir,frame:P.moving?1:0});
   }
+  addBuddy(people);
   people.push({ player: true, px: P.px, py: P.py, dir: P.dir, frame: P.moving && P.kind === 'walk' ? [0, 1, 0, 2][Math.floor(P.walk * 2) % 4] : 0 });
   people.sort((a, b) => a.py - b.py);
   for (const p of people) {
     const sx = Math.round(p.px - camX), sy = Math.round(p.py - camY);
+    if(p.buddy){drawBuddy(p.buddy,sx,sy,time);continue}
     if (p.n && p.n.creature) {   // legendarny Solek stoi na mapie
       const img = CREATURES[p.n.creature].img;
       if (p.n.pet) {   // zwykły Solek obok właściciela: mniejszy, podskakuje
@@ -744,13 +751,14 @@ function render(time) {
   if (m) {
     const c = CREATURES[m.id];
     ctx.font = `bold 13px ${FONT}`;
-    const w = ctx.measureText(c.name).width + 50;
+    const w = ctx.measureText(monName(m)).width + 50;
     box(SCREEN_W - w - 8, 8, w, 36, 8, 'rgba(255,250,240,.92)', c.typeColor);
     ctx.drawImage(c.img, SCREEN_W - w, 10, 32, 32);
-    text(c.name, SCREEN_W - w + 36, 21, 'bold 13px', '#2a1f14', 'left', 'middle');
+    text(monName(m), SCREEN_W - w + 36, 21, 'bold 13px', '#2a1f14', 'left', 'middle');
     hpBar(SCREEN_W - w + 36, 31, w - 46, 5, m.hp / statsOf(m).maxHp);
   }
   if (healAnim && mode === 'world') renderHealAnim(camX, camY);
+  buddyNews(time);
   if (dialog && mode === 'world') drawDialog(time);
   if (trans && mode === 'world') renderTrans(time, camX, camY);
   if (warp) {

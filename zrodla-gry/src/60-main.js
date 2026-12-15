@@ -1,7 +1,7 @@
 // =====================================================================
 //  GŁÓWNA PĘTLA
 // =====================================================================
-const OVERLAYS = { journal: renderJournal, settings: renderSettings, types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
+const OVERLAYS = { care: renderCare, journal: renderJournal, settings: renderSettings, types: renderTypes, menu: renderMenu, bag: renderBag, album: renderAlbum, badges: renderBadges, shop: renderShop, box: renderBox, mapa: renderWorldMap };
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;

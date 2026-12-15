@@ -14,7 +14,7 @@ const rivalAt = stage => lineStage(state.rival || 'torus', stage);
 addNpc('mama', { x: 3, y: 2, name: 'Mama',
   pal: { h: '#2b1a10', s: '#e8b48a', e: '#222', r: '#3aa35b', b: '#2d6a4f', k: '#333' },
   talk: () => state.starter
-    ? { lines: [`Och, jak się cieszę, że wpadłaś! ${CREATURES[state.team[0].id].name} wygląda świetnie.`,
+    ? { lines: [`Och, jak się cieszę, że wpadłaś! ${monName(state.team[0])} wygląda świetnie.`,
                  'Odpocznijcie chwilkę...', 'Twoje Solki są wypoczęte i pełne sił!'], opts: { onEnd: healTeam } }
     : ['Dzień dobry, kochanie! Wyspałaś się?', 'Słońce obudziło mnie przed kogutem. Już trzeci raz w tym tygodniu!', 'Profesor Floresta czeka na Ciebie w laboratorium.',
        'To ten budynek z niebieskim dachem na dole miasteczka.'] });
@@ -353,7 +353,7 @@ function tradeTalk(npcId, T) {
       if (idx < 0) return openDialog([`Nie masz w drużynie Solka ${W}. Złap go i wróć!`, 'Albo zabierz go ze Skrzynki Solków.'], { name: T.name });
       const old = state.team[idx];
       if (old.held) state.bag[old.held]++;
-      const mon = makeMon(T.give, old.level);
+      const mon = makeMon(T.give, old.level); meetFriend(mon);
       state.team[idx] = mon; state.seen[T.give] = true; state.caught[T.give] = true; state.flags[flag] = true; save();
       openDialog([`Wymieniasz ${W} na ${G}!`, `${G} wesoło wskakuje do Twojej drużyny.`, CREATURES[T.give].desc || ''].filter(Boolean),
         { creature: T.give });
@@ -607,7 +607,7 @@ function makeGym(ci, city, id, exitTo) {
   const leader = addNpc(`${id}_leader`, { x: L.leader[0], y: L.leader[1], dir: 'down', name: G.leader, wait: true,
     trainer: { team: G.team, money: sum(G.team) * 60, needs: helpers, challenge: G.hello, lose: G.lost, reward: { [TYPE_ITEM[G.type]]: 1 },
       after: ['Ruszaj dalej! Kolejna Arena już czeka.'],
-      onWin: () => { if (!state.badges.includes(badgeNo)) state.badges.push(badgeNo); },
+      onWin: () => { if (!state.badges.includes(badgeNo)) { state.badges.push(badgeNo); celebrateBadge(); } },
       winExtra: [`Dostajesz ${G.badge}!`] } });
   interior(id, { name: `Arena – ${city.name}`, floor: 'O', floorColor: lightOf(G.type), rows: L.rows, gymDeco: G.type, winds: L.winds || null,
     warps: { '6,13': exitTo }, npcs: [...helpers, leader] });

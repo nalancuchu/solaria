@@ -816,6 +816,23 @@ const orchard=(()=>{
     ctx.save();ctx.translate(x,y-18);g=ctx;
     for(let i=0;i<3;i++)tall(2+i*5,15,7*i);ctx.restore();
   }
-  return {world,scene,front,backdrop};
+  // Mały sad z Naranji w oknie opieki. W środku zostaje miejsce na Solka i piłkę.
+  function meadow(x,y){
+    if(!cached.has('sad'))cached.set('sad',drawGrid(100,105,()=>{
+      rect(0,0,100,105,'#a4dded');
+      for(const [u,v] of [[15,12],[80,18]]){
+        oval(u,v,10,2,'#fff6db');oval(u-3,v-1,4,3,'#fff6db');oval(u+2,v-2,4,4,'#fff6db');
+      }
+      oval(25,57,54,24,'#7cbca6');oval(84,58,50,21,'#96c781');
+      rect(0,46,100,59,'#85bf65');oval(48,77,82,28,'#b4dc77');
+      tree(1,54,true,4);tree(98,57,true,5);
+      for(let i=0;i<38;i++)leaf(rand(i,5)*100,52+rand(i,7)*23,i%2?'#9cc861':'#cfe888');
+      for(const [u,v] of [[5,65],[13,62],[17,70],[85,65],[94,69]])bloom(u,v,u%2?ivory:'#ff8a75');
+      oval(50,68,22,3,'#89bf63');
+    }));
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,200,209,10);ctx.clip();
+    ctx.drawImage(cached.get('sad'),x,y);ctx.restore();
+  }
+  return {world,scene,front,backdrop,meadow};
 })();
 const {world:paintWorld,scene:paintScene,front:grassFront}=orchard;

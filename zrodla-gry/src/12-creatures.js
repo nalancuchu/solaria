@@ -312,15 +312,15 @@ function repertoire(m) {
 }
 // uczy ruchu; gdy Solek zna już 4, pyta, który zapomnieć. done(tekst) dostaje wynik.
 function learnMove(m, mv, done) {
-  const c = CREATURES[m.id], moves = ownMoves(m), name = MOVES[mv].name;
-  if (moves.includes(mv)) return done(`${c.name} już zna ruch ${name}.`);
-  if (moves.length < 4) { moves.push(mv); save(); return done(`${c.name} uczy się: ${name}!`); }
-  openDialog([`${c.name} chce nauczyć się ruchu ${name}, ale zna już 4 ruchy.`, 'Który ruch ma zapomnieć?'], {
+  const moves = ownMoves(m), name = MOVES[mv].name;
+  if (moves.includes(mv)) return done(`${monName(m)} już zna ruch ${name}.`);
+  if (moves.length < 4) { moves.push(mv); save(); return done(`${monName(m)} uczy się: ${name}!`); }
+  openDialog([`${monName(m)} chce nauczyć się ruchu ${name}, ale zna już 4 ruchy.`, 'Który ruch ma zapomnieć?'], {
     choice: [...moves.map(x => MOVES[x].name), `Żaden (nie ucz się)`],
     onChoice: i => {
-      if (i >= moves.length) return done(`${c.name} nie uczy się ruchu ${name}.`);
+      if (i >= moves.length) return done(`${monName(m)} nie uczy się ruchu ${name}.`);
       const old = MOVES[moves[i]].name; moves[i] = mv; save();
-      done(`${c.name} zapomina: ${old}... i uczy się: ${name}!`);
+      done(`${monName(m)} zapomina: ${old}... i uczy się: ${name}!`);
     } });
 }
 // czy Solek może nauczyć się ruchu ze zwoju
@@ -335,9 +335,9 @@ function canLearnTM(m, k) {
   return it.tmTypes === 'all' || it.tmTypes.includes(c.type) || (!!L.cover && it.tmTypes.includes(L.cover));
 }
 function teachTM(m, k, done) {
-  const it = ITEMS[k], c = CREATURES[m.id], mv = MOVES[it.tm];
-  if (!canLearnTM(m, k)) return done(`${c.name} nie potrafi nauczyć się ruchu ${mv.name}.`);
-  if (movesOf(m).includes(it.tm)) return done(`${c.name} już zna ruch ${mv.name}.`);
+  const it = ITEMS[k], mv = MOVES[it.tm];
+  if (!canLearnTM(m, k)) return done(`${monName(m)} nie potrafi nauczyć się ruchu ${mv.name}.`);
+  if (movesOf(m).includes(it.tm)) return done(`${monName(m)} już zna ruch ${mv.name}.`);
   ownMoves(m);
   learnMove(m, it.tm, txt => { if (m.moves.includes(it.tm)) { m.tmKnown = m.tmKnown || []; if (!m.tmKnown.includes(it.tm)) m.tmKnown.push(it.tm); save(); } done(txt); });
 }

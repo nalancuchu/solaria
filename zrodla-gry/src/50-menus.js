@@ -79,26 +79,25 @@ function closeTeam() {
   else if (team.from === 'npc') mode = 'world';
   else mode = 'menu';
 }
-const TEAM_SUB = ['Statystyki', 'Zamień miejscami', 'Daj przedmiot', 'Zabierz przedmiot', 'Anuluj'];
+const TEAM_SUB = ['Statystyki', 'Pobaw się', 'Zamień miejscami', 'Daj przedmiot', 'Zabierz przedmiot', 'Anuluj'];
 // co Solek może nosić: przedmioty do noszenia i jagody (oprócz Złotej Figi)
 const holdables = () => BAG_ORDER.filter(k => state.bag[k] > 0 && (ITEMS[k].hold || (ITEMS[k].berry && !ITEMS[k].levelUp)));
 function giveHeld(m, k) {
-  const c = CREATURES[m.id];
   if (m.held) state.bag[m.held]++;
   state.bag[k]--; m.held = k; save();
-  return `${c.name} niesie teraz: ${ITEMS[k].name}.` + (ITEMS[k].berry ? ' Zje ją sam, gdy trzeba.' : '');
+  return `${monName(m)} niesie teraz: ${ITEMS[k].name}.` + (ITEMS[k].berry ? ' Zje ją sam, gdy trzeba.' : '');
 }
 function useOutside(id, m) {
-  const it = ITEMS[id], c = CREATURES[m.id], max = statsOf(m).maxHp;
+  const it = ITEMS[id], max = statsOf(m).maxHp;
   if (!state.bag[id]) return `Nie masz już: ${it.name}.`;
   if (it.heal) {
-    if (m.hp === 0) return `${c.name} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
-    if (m.hp >= max) return `${c.name} jest w pełni sił.`;
+    if (m.hp === 0) return `${monName(m)} jest zmęczony. Najpierw potrzebuje Odżywki albo Domu Uzdrowiciela.`;
+    if (m.hp >= max) return `${monName(m)} jest w pełni sił.`;
     state.bag[id]--; m.hp = Math.min(max, m.hp + it.heal); save(); sfx('heal');
-    return it.berry ? `${c.name} zjada: ${it.name}. Mniam!` : `${c.name} wypija: ${it.name}. Pycha!`;
+    return it.berry ? `${monName(m)} zjada: ${it.name}. Mniam!` : `${monName(m)} wypija: ${it.name}. Pycha!`;
   }
   if (it.levelUp) {
-    if (m.level >= 100) return `${c.name} ma już najwyższy poziom.`;
+    if (m.level >= 100) return `${monName(m)} ma już najwyższy poziom.`;
     state.bag[id]--;
     ownMoves(m);
     const before = movesOf(m), oldMax = statsOf(m).maxHp;
@@ -109,22 +108,26 @@ function useOutside(id, m) {
     if (evolutionOf(m)) { team.pendingEvo = m; }
     const missed = missedMoves(m);
     if (missed.length) { m.pendingLearn = [...(m.pendingLearn || []), ...missed]; runPendingLearn(() => {}); }
-    return `${c.name} zjada Złotą Figę i wskakuje na poziom ${m.level}!` + (learned.length ? ` Nowy ruch: ${learned.join(', ')}.` : '') + (evolutionOf(m) ? ' Coś się dzieje... (Esc)' : '');
+    return `${monName(m)} zjada Złotą Figę i wskakuje na poziom ${m.level}!` + (learned.length ? ` Nowy ruch: ${learned.join(', ')}.` : '') + (evolutionOf(m) ? ' Coś się dzieje... (Esc)' : '');
   }
   if (it.boost) return 'Ta jagoda działa tylko w walce: daj ją Solkowi w Plecaku podczas walki.';
   if (it.revive) {
-    if (m.hp > 0) return `${c.name} wcale nie jest zmęczony.`;
+    if (m.hp > 0) return `${monName(m)} wcale nie jest zmęczony.`;
     state.bag[id]--; m.hp = Math.floor(max / 2); save();
-    return `${c.name} zjada Odżywkę i znowu ma siłę!`;
+    return `${monName(m)} zjada Odżywkę i znowu ma siłę!`;
   }
   return 'Tego nie można tu użyć.';
 }
 MODE_KEYS.team = e => {
   if (dialog) return dialogKey(e);
   const n = state.team.length;
-  if (team.view === 'stats') {
+  if (team.view === 'stats' || team.view === 'memories') {
+    const dir=KEY_DIR[e.code];
+    if(dir==='left'||dir==='right'){
+      team.view=team.view==='stats'?'memories':'stats'; return;
+    }
+    if(team.view==='memories'&&(isBack(e)||isOk(e))){team.view='stats';return}
     if (isBack(e) || isOk(e) || e.code === 'KeyM') team.view = 'list';
-    const d = KEY_DIR[e.code];
     team.sel = listNav(e, team.sel, n);
     return;
   }
@@ -141,14 +144,15 @@ MODE_KEYS.team = e => {
     if (isOk(e) && !e.repeat) {
       const s = team.sub; team.sub = null;
       if (s === 0) team.view = 'stats';
-      if (s === 1) { team.swap = team.sel; team.msg = 'Wybierz, z kim zamienić miejsce (Enter).'; }
+      if (s === 1) return openCare(state.team[team.sel]);
+      if (s === 2) { team.swap = team.sel; team.msg = 'Wybierz, z kim zamienić miejsce (Enter).'; }
       const m = state.team[team.sel];
-      if (s === 2) {
+      if (s === 3) {
         if (!holdables().length) team.msg = 'Nie masz nic do noszenia. Zerwij jagody albo zdobądź przedmioty!';
         else { team.view = 'give'; team.giveSel = 0; }
       }
-      if (s === 3) {
-        if (!m.held) team.msg = `${CREATURES[m.id].name} nic nie niesie.`;
+      if (s === 4) {
+        if (!m.held) team.msg = `${monName(m)} nic nie niesie.`;
         else { team.msg = `Zabierasz: ${ITEMS[m.held].name}. Wraca do plecaka.`; state.bag[m.held]++; m.held = null; save(); }
       }
     }
@@ -169,7 +173,7 @@ MODE_KEYS.team = e => {
     }
     if (m !== battle.me) {
       if (m.hp > 0) { const forced = team.force; mode = 'battle'; battle.menu = null; switchTo(m, forced); }
-      else team.msg = `${CREATURES[m.id].name} jest zmęczony i nie może walczyć.`;
+      else team.msg = `${monName(m)} jest zmęczony i nie może walczyć.`;
     } else if (!team.force) team.view = 'stats';
     return;
   }
@@ -184,16 +188,17 @@ MODE_KEYS.team = e => {
     team.swap = null;
     return;
   }
-  team.sub = 0;
+  team.msg=null; team.sub = 0;
 };
 function renderTeam(time) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = 'rgba(20,30,45,.55)'; ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  if (team.view === 'memories') return memoryCard(state.team[team.sel]);
   if (team.view === 'stats') return drawStatsCard(state.team[team.sel]);
   if (team.view === 'give') {
     const list = holdables(), m = state.team[team.sel];
     box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', '#c0501f');
-    panelTitle(`Co ma nieść ${CREATURES[m.id].name}?`, 38, 26);
+    panelTitle(`Co ma nieść ${monName(m)}?`, 38, 26);
     const top = scrollTop(team.giveSel, team.giveTop || 0, 6); team.giveTop = top;
     list.slice(top, top + 6).forEach((k, r) => {
       const i = top + r, y = 58 + r * 36, sel = i === team.giveSel;
@@ -218,7 +223,7 @@ function renderTeam(time) {
     text(String(i + 1), 46, y + 18, 'bold 12px', '#9a8a70', 'left', 'middle');
     ctx.drawImage(c.img, 56, y + 2, 32, 32);
     ctx.font = `bold 14px ${FONT}`;
-    const name = c.name.length > 16 ? c.name.slice(0, 15) + '…' : c.name;
+    const name = monName(m);
     text(name, 94, y + 18, 'bold 14px', '#2a1f14', 'left', 'middle');
     typePill(222, y + 10, c.type);
     text(`Poz. ${m.level}`, 300, y + 13, 'bold 13px', '#2a1f14', 'left', 'middle');
@@ -232,18 +237,18 @@ function renderTeam(time) {
     if (!tmMode) hpBar(352, y + 11, 60, 7, m.hp / st.maxHp);
     if (m.held) drawItemIcon(m.held, 428, y + 18);
     if (!tmMode) text(`${m.hp}/${st.maxHp}`, 352, y + 27, '12px', '#2a1f14', 'left', 'middle');
-    if (selected && team.sub !== null) {
-      const sx = 300, sy = Math.min(y + 30, SCREEN_H - 120);
-      box(sx, sy, 150, TEAM_SUB.length * 24 + 12, 8, '#fffaf0', '#3a2a1a');
-      TEAM_SUB.forEach((t, k) => text((k === team.sub ? '▶ ' : '   ') + t, sx + 10, sy + 8 + k * 24, 'bold 13px', k === team.sub ? '#c0501f' : '#2a1f14'));
-    }
   }
-  if (team.msg) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
+  if (team.sub !== null) {
+      const sx = 292, sy = Math.min(54+team.sel*40,146);
+      box(sx, sy, 160, TEAM_SUB.length * 24 + 12, 8, '#fffaf0', '#3a2a1a');
+      TEAM_SUB.forEach((t, k) => text((k === team.sub ? '▶ ' : '   ') + t, sx + 10, sy + 8 + k * 24, 'bold 13px', k === team.sub ? '#c0501f' : '#2a1f14'));
+  }
+  if (team.msg && team.sub===null) { box(36, SCREEN_H - 66, SCREEN_W - 72, 26, 8, '#fff3c4', '#d4a020'); text(team.msg, 46, SCREEN_H - 53, 'bold 12px', '#5a3a10', 'left', 'middle'); }
   footer(team.from === 'battle' && team.use ? 'Odżywka · Enter wybierz Solka z 0 HP · Esc wróć' : team.from === 'battle'
     ? (team.force ? 'Wybierz Solka, który walczy dalej (Enter)' : 'Enter – wyślij do walki · Esc – wróć')
     : team.special ? 'Enter – wybierz Solka · Esc – wyjdź'
     : team.from === 'bag' ? (team.tm ? 'Enter – naucz · Esc – wróć do plecaka' : 'Enter – użyj · Esc – wróć do plecaka')
-    : team.swap !== null ? 'Enter – zamień tutaj · Esc – anuluj' : 'Enter – statystyki lub zamiana miejsc · Esc – wróć');
+    : team.swap !== null ? 'Enter – zamień tutaj · Esc – anuluj' : 'Enter – opieka, statystyki i inne · Esc – wróć');
   if (dialog) drawDialog(time);
 }
 function drawStatsCard(m) {
@@ -251,7 +256,8 @@ function drawStatsCard(m) {
   box(20, 14, SCREEN_W - 40, SCREEN_H - 28, 12, '#fffaf0', c.typeColor);
   box(34, 28, 140, 140, 10, '#f1ead8');
   ctx.drawImage(c.img, 40, 34, 128, 128);
-  text(c.name, 34, 176, 'bold 18px', '#2a1f14');
+  text(heartLine(m), 438, 28, 'bold 17px','#af3348','right');
+  text(monName(m), 34, 176, 'bold 18px', '#2a1f14');
   typePill(34, 200, c.type);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#5a4a38';
   wrap(c.desc, 145).slice(0, 7).forEach((ln, i) => ctx.fillText(ln, 34, 224 + i * 15));
@@ -284,7 +290,7 @@ function drawStatsCard(m) {
     typePill(x + 130, y + 3, mv.type);
     text(mv.status ? 'Efekt' : `Moc ${mv.power}`, x + 196, y + 11, '12px', mv.status ? '#8e5bd0' : '#2a1f14', 'left', 'middle');
   });
-  text('↑ ↓ – inny Solek · Esc – wróć', SCREEN_W - 210, SCREEN_H - 34, '12px', '#7a6a55');
+  text('← → Pamiątki   ↑ ↓ Inny Solek   Esc Wróć', 196, SCREEN_H - 34, '12px', '#7a6a55');
 }
 
 // =====================================================================
@@ -554,19 +560,19 @@ MODE_KEYS.box = e => {
   if (boxUi.col === 0) {
     if (state.team.length <= 1) { boxUi.msg = 'Musisz mieć w drużynie co najmniej jednego Solka!'; return; }
     state.team.splice(i, 1); m.hp = statsOf(m).maxHp; state.box.push(m);
-    boxUi.msg = `${CREATURES[m.id].name} idzie odpocząć do skrzynki.`;
+    boxUi.msg = `${monName(m)} idzie odpocząć do skrzynki.`;
   } else {
     if (state.team.length >= 6) { boxUi.msg = 'Drużyna jest pełna (6 Solków). Najpierw odłóż kogoś.'; return; }
     state.box.splice(state.box.indexOf(m), 1); m.hp = statsOf(m).maxHp; state.team.push(m);
-    boxUi.msg = `${CREATURES[m.id].name} dołącza do drużyny!`;
+    boxUi.msg = `${monName(m)} dołącza do drużyny!`;
   }
   boxUi.sel[0] = Math.min(boxUi.sel[0], Math.max(0, state.team.length - 1));
   boxUi.sel[1] = Math.min(boxUi.sel[1], Math.max(0, boxList().length - 1));
   save();
 };
 function boxList() {
-  const list=state.box.filter(m=>(CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
-  if(boxUi.sort===1) list.sort((a,b)=>CREATURES[a.id].name.localeCompare(CREATURES[b.id].name,'pl'));
+  const list=state.box.filter(m=>(monName(m)+' '+CREATURES[m.id].name+' '+CREATURES[m.id].type).toLocaleLowerCase('pl').includes(boxUi.query));
+  if(boxUi.sort===1) list.sort((a,b)=>monName(a).localeCompare(monName(b),'pl'));
   if(boxUi.sort===2) list.sort((a,b)=>b.level-a.level);
   return list;
 }
@@ -584,7 +590,7 @@ function renderBox() {
       if (!m) continue;
       const sp = CREATURES[m.id];
       ctx.drawImage(sp.img, x + 4, y + 1, 30, 30);
-      text(sp.name, x + 38, y + 16, 'bold 13px', '#2a1f14', 'left', 'middle');
+      text(monName(m), x + 38, y + 16, 'bold 13px', '#2a1f14', 'left', 'middle');
       text(`Poz. ${m.level}`, x + 188, y + 16, 'bold 12px', '#5a4a38', 'right', 'middle');
     }
   };
@@ -599,7 +605,8 @@ function renderBox() {
 // =====================================================================
 const ending = { t: 0 };
 function startEnding() {
-  state.hall = state.team.map(m => ({ id: m.id, level: m.level }));
+  championFriends(); trail=null;
+  state.hall = state.team.map(m => ({ id: m.id, nickname:m.nickname, level: m.level }));
   state.flags.champion = true; save();
   ending.t = 0; mode = 'ending';
 }
@@ -633,7 +640,7 @@ function renderEnding(time) {
     if (!show) return;
     box(x - 34, y - 34, 68, 92, 8, 'rgba(255,250,240,.9)', c.typeColor);
     ctx.drawImage(c.img, x - 28, y - 30, 56, 56);
-    text(c.name.length > 11 ? c.name.slice(0, 10) + '…' : c.name, x, y + 30, 'bold 10px', '#2a1f14', 'center');
+    text(monName(m).length > 11 ? monName(m).slice(0, 10) + '…' : monName(m), x, y + 30, 'bold 10px', '#2a1f14', 'center');
     text(`Poz. ${m.level}`, x, y + 43, '10px', '#5a4a38', 'center');
   });
   text(`Odznaki: ${state.badges.length} · Złapane Solki: ${Object.keys(state.caught).length} / 150`, SCREEN_W / 2, 196, 'bold 13px', '#fff6dc', 'center');
@@ -646,19 +653,18 @@ function renderEnding(time) {
 // =====================================================================
 function openZapominajka(kind) { openTeam('npc'); team.special = kind; }
 function zapominajkaPick(m) {
-  const c = CREATURES[m.id];
   if (team.special === 'forget') {
     const moves = ownMoves(m);
-    if (moves.length <= 1) { team.msg = `${c.name} zna tylko jeden ruch. Nie może go zapomnieć!`; return; }
-    openDialog([`Który ruch ma zapomnieć ${c.name}?`], { name: 'Pani Zapominajka',
+    if (moves.length <= 1) { team.msg = `${monName(m)} zna tylko jeden ruch. Nie może go zapomnieć!`; return; }
+    openDialog([`Który ruch ma zapomnieć ${monName(m)}?`], { name: 'Pani Zapominajka',
       choice: [...moves.map(x => MOVES[x].name), 'Anuluj'],
       onChoice: i => { if (i >= moves.length) return; const old = MOVES[moves[i]].name; moves.splice(i, 1); save();
-        team.msg = `${c.name} zapomina ruch: ${old}. Można go potem przypomnieć!`; } });
+        team.msg = `${monName(m)} zapomina ruch: ${old}. Można go potem przypomnieć!`; } });
     return;
   }
   const rep = repertoire(m);
-  if (!rep.length) { team.msg = `${c.name} nie ma żadnych ruchów do przypomnienia.`; return; }
-  openDialog([`Który ruch ma sobie przypomnieć ${c.name}?`], { name: 'Pani Zapominajka',
+  if (!rep.length) { team.msg = `${monName(m)} nie ma żadnych ruchów do przypomnienia.`; return; }
+  openDialog([`Który ruch ma sobie przypomnieć ${monName(m)}?`], { name: 'Pani Zapominajka',
     choice: [...rep.map(x => `${MOVES[x].name} (${MOVES[x].status ? 'efekt' : 'moc ' + MOVES[x].power})`), 'Anuluj'],
     onChoice: i => { if (i >= rep.length) return; learnMove(m, rep[i], txt => { team.msg = txt; }); } });
 }

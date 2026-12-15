@@ -75,7 +75,7 @@ let settingIndex = 0;
 const settingsList = () => [
   ['Wspólne doświadczenie','expShare'],['Muzyka',null,sound.music],['Dźwięki',null,sound.sfx],
   ['Szybsze walki','fastBattle'],['Szybsze dialogi','fastText'],['Stały bieg','autoRun'],
-  ['Bez błysków przy wejściu do walki','noFlash'],['Pobierz kopię zapisu'],['Wróć']
+  ['Bez błysków przy wejściu do walki','noFlash'],['Pobierz kopię zapisu'],['Ukryj Solka na mapie','hideBuddy'],['Wróć']
 ];
 MODE_KEYS.settings = e => {
   const list = settingsList();
@@ -83,7 +83,7 @@ MODE_KEYS.settings = e => {
   if (isBack(e) || e.code==='KeyM') { mode='menu'; return; }
   if (!isOk(e) || e.repeat) return;
   const k = list[settingIndex][1];
-  if (k) { state[k] = !state[k]; save(); }
+  if (k) { if(k==='hideBuddy')trail=null; state[k] = !state[k]; save(); }
   else if (settingIndex === 1) toggleSound('music');
   else if (settingIndex === 2) toggleSound('sfx');
   else if (settingIndex === 7) openSaveExport(0,snapshot());
@@ -98,10 +98,10 @@ function pagePanel(title) {
 function renderSettings() {
   pagePanel('Ustawienia');
   settingsList().forEach(([name,k,status],i)=>{
-    const y=56+i*28;
+    const y=54+i*26;
     if (settingIndex===i) box(32,y-4,416,25,6,'#ffe6c7','#c0501f');
     text(name,44,y,'bold 14px','#52361e');
-    if (i<7) text((k ? state[k] : status) ? 'Tak' : 'Nie',430,y,'bold 14px','#186751','right');
+    if (k||i===1||i===2) text((k ? state[k] : status) ? 'Tak' : 'Nie',430,y,'bold 14px','#186751','right');
   });
   footer('↑ ↓ wybierz · Enter zmień · Esc wróć');
 }
